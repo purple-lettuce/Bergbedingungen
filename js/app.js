@@ -14,6 +14,7 @@ import { initSearch } from './search.js';
 import { initRoute } from './route.js';
 import { initDemView } from './dem_view.js';
 import { bindCollapse } from './collapse.js';
+import { initSideToggle } from './side_toggle.js';
 
 // ---------- Ereignisse ----------
 bindCollapse(document.getElementById('wx-toggle'), document.getElementById('wx-body'), true);
@@ -30,6 +31,7 @@ document.getElementById('wx-geo').addEventListener('click', function () {
 
 // ---------- Start ----------
 initLayout(map);
+initSideToggle(map);
 initSheet(map);
 var c0 = map.getCenter();
 loadWeather(c0.lat, c0.lng);

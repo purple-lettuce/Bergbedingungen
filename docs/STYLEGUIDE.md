@@ -363,6 +363,7 @@ Die Karten der Seitenleiste bestehen nur aus D3-Komponenten; eigene Regeln gibt 
 | Wetterwerte (Gefühlt, Wind / Böen, Nullgradgrenze, Standorthöhe) | `.mr-kv.mr-kv--stacked` mit `.mr-kv__item` |
 | Tageskacheln | `.mr-card.mr-card--tight` |
 | Aktionen (Für Kartenmitte, Mein Standort) | `.mr-cluster`, abgesetzt durch `.mr-divider-top`; Hinweistext `.mr-text-muted .mr-text-sm` |
+| Seitenleiste ausblenden (UX2b) | `button.mr-aside-toggle` (32×72 px, 44 px bei grobem Zeiger) am rechten Rand der Seitenleiste, mittig; Pfeil ‹ / › per `::before`; eingeklappt am linken Kartenrand; nur ab 1200 px; Fläche `--mr-surface`; Logik `js/side_toggle.js` |
 | Einklappbare Kartenüberschrift (UX2) | `h2.mr-label.mr-collapse` mit `button.mr-collapse__btn` (ganze Überschrift ist der Knopf, `aria-expanded`, `aria-controls`); Pfeilmarke ▾ / ▸ per `::after`; Inhalt in einem Container mit `hidden`; Logik `js/collapse.js`; Touch-Ziel 44 px (`.mr-card button`) |
 | Zählzeile (`#status`) | ruhige Meta-Zeile (gedämpft, ohne Kasten); Fehler (`.status.err`) bleiben als Kasten sichtbar |
 | Listeneintrag | `li.mr-card.mr-stack` mit 5 px Typrand (Sperrung/Hinweis), `.mr-badge` im `.mr-cluster`, Hover `--mr-primary-soft`, aktiv mit Umriss |

@@ -50,7 +50,7 @@
 </section>
 <main>
   <div id="map" role="application" aria-label="Karte mit Sperrungen und Hinweisen"></div>
-  <aside>
+  <aside id="sheet" aria-label="Wetter und Sperrungen">
     <div id="warn" class="status err" hidden role="alert"></div>
     <section class="mr-card mr-stack" id="wx-card" aria-live="polite">
       <h2 class="mr-label mr-collapse"><button id="wx-toggle" class="mr-collapse__btn" type="button" aria-expanded="true" aria-controls="wx-body">Wetter</button></h2>
@@ -91,6 +91,7 @@
       <ul id="list"></ul>
     </section>
   </aside>
+  <button id="aside-toggle" class="mr-aside-toggle" type="button" aria-controls="sheet" aria-expanded="true" aria-label="Seitenleiste ausblenden" title="Seitenleiste ausblenden"></button>
 </main>
 <footer>
   Kartendaten © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a> ·
