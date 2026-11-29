@@ -52,15 +52,17 @@
   <div id="map" role="application" aria-label="Karte mit Sperrungen und Hinweisen"></div>
   <aside>
     <div id="warn" class="status err" hidden role="alert"></div>
-    <section class="mr-card mr-stack" aria-live="polite">
-      <h2 class="mr-label">Wetter</h2>
-      <div id="wx" class="mr-stack"><span class="muted">Wird geladen …</span></div>
-      <div class="mr-stack mr-gap-sm mr-divider-top">
-        <div class="mr-cluster">
-          <button id="wx-center" type="button">Für Kartenmitte</button>
-          <button id="wx-geo" type="button">Mein Standort</button>
+    <section class="mr-card mr-stack" id="wx-card" aria-live="polite">
+      <h2 class="mr-label mr-collapse"><button id="wx-toggle" class="mr-collapse__btn" type="button" aria-expanded="true" aria-controls="wx-body">Wetter</button></h2>
+      <div id="wx-body" class="mr-stack">
+        <div id="wx" class="mr-stack"><span class="muted">Wird geladen …</span></div>
+        <div class="mr-stack mr-gap-sm mr-divider-top">
+          <div class="mr-cluster">
+            <button id="wx-center" type="button">Für Kartenmitte</button>
+            <button id="wx-geo" type="button">Mein Standort</button>
+          </div>
+          <p class="mr-text-muted mr-text-sm mr-m-0">Tipp: Auf eine freie Stelle der Karte klicken, um das Wetter dort zu laden.</p>
         </div>
-        <p class="mr-text-muted mr-text-sm mr-m-0">Tipp: Auf eine freie Stelle der Karte klicken, um das Wetter dort zu laden.</p>
       </div>
     </section>
 
@@ -85,7 +87,6 @@
 
     <section class="mr-card mr-stack">
       <h2 class="mr-label">Sperrungen und Hinweise</h2>
-      <input id="q" type="search" placeholder="Suchen, z. B. Steig, Forst" aria-label="Suchen">
       <div id="status" class="status" role="status">Karte wird vorbereitet …</div>
       <ul id="list"></ul>
     </section>

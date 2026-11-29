@@ -12,7 +12,6 @@ export var map = L.map('map', { zoomControl: true }).setView([47.2, 11.4], 10);
 export var el = {
   list: document.getElementById('list'),
   status: document.getElementById('status'),
-  q: document.getElementById('q'),
   wx: document.getElementById('wx')
 };
 

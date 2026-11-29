@@ -354,7 +354,7 @@ Regeln für die Verwendung:
 
 # Seitenleisten-Karten (seit D6)
 
-Beide Karten der rechten Seitenleiste bestehen nur aus D3-Komponenten; eigene Regeln gibt es nur für Textgrößen im Wetterblock und die Listeneinträge.
+Die Karten der Seitenleiste bestehen nur aus D3-Komponenten; eigene Regeln gibt es nur für Textgrößen im Wetterblock und die Listeneinträge.
 
 | Bereich | Komponenten |
 |---|---|
@@ -363,7 +363,7 @@ Beide Karten der rechten Seitenleiste bestehen nur aus D3-Komponenten; eigene Re
 | Wetterwerte (Gefühlt, Wind / Böen, Nullgradgrenze, Standorthöhe) | `.mr-kv.mr-kv--stacked` mit `.mr-kv__item` |
 | Tageskacheln | `.mr-card.mr-card--tight` |
 | Aktionen (Für Kartenmitte, Mein Standort) | `.mr-cluster`, abgesetzt durch `.mr-divider-top`; Hinweistext `.mr-text-muted .mr-text-sm` |
-| Suchfeld | `input[type=search]` in `.mr-card`: Radius `md`, Hintergrund `--mr-bg`, mind. 40 px (44 px bei Touch) |
+| Einklappbare Kartenüberschrift (UX2) | `h2.mr-label.mr-collapse` mit `button.mr-collapse__btn` (ganze Überschrift ist der Knopf, `aria-expanded`, `aria-controls`); Pfeilmarke ▾ / ▸ per `::after`; Inhalt in einem Container mit `hidden`; Logik `js/collapse.js`; Touch-Ziel 44 px (`.mr-card button`) |
 | Zählzeile (`#status`) | ruhige Meta-Zeile (gedämpft, ohne Kasten); Fehler (`.status.err`) bleiben als Kasten sichtbar |
 | Listeneintrag | `li.mr-card.mr-stack` mit 5 px Typrand (Sperrung/Hinweis), `.mr-badge` im `.mr-cluster`, Hover `--mr-primary-soft`, aktiv mit Umriss |
 
@@ -515,7 +515,7 @@ Bedienung: Wischen am Griff (rastet am nächsten Zustand ein, bei schneller Gest
 - **Popups:** `js/layout.js` hält die Ränder für Autopan (oben 106 px für Zoom und Knopf, unten Sheet plus Legendenkarte und Quellenangabe) und die Höhe des Popup-Inhalts aktuell, auch wenn sich die Quellenangabe ändert (z. B. bei eingeblendeter Lawinenlage).
 - **Fußzeile im Sheet:** Die Quellenangaben sind lang (bis zu 10 Zeilen) und würden unter der Karte Platz wegnehmen. Mobil stehen sie am Ende des Sheets, die Kartenquelle (OSM/Leaflet) bleibt als Leaflet-Attribution über dem Sheet. Beim Wechsel über 820 px zieht die Fußzeile zurück unter die Karte.
 - **Bedienfeld verschiebt sich:** Mobil sitzt `.kl-dock` in `main` (nicht im Leaflet-Kartenelement), damit die Abdunklung das Bottom Sheet überdeckt (Stapelreihenfolge); beim Wechsel zurück zieht es wieder ins Kartenelement.
-- **Touch-Ziele 44 px immer** (nicht nur bei `pointer: coarse`): Schalter, Segmente, Abschnittstitel, Filter-Schalter, „Alle“/„Keine“, Schaltflächen und Suchfeld im Sheet, Griff, Layer-Knopf, Legendenkopf, Zoom, Schließen-Knopf der Popups, Statusleiste. **Ausnahme:** Links im Fließtext (Quellenangaben, Links in Popups, Leaflet-Attribution) sind Inline-Links (WCAG 2.5.8, Ausnahme „im Satz“).
+- **Touch-Ziele 44 px immer** (nicht nur bei `pointer: coarse`): Schalter, Segmente, Abschnittstitel, Filter-Schalter, „Alle“/„Keine“, Schaltflächen im Sheet, Griff, Layer-Knopf, Legendenkopf, Zoom, Schließen-Knopf der Popups, Statusleiste. **Ausnahme:** Links im Fließtext (Quellenangaben, Links in Popups, Leaflet-Attribution) sind Inline-Links (WCAG 2.5.8, Ausnahme „im Satz“).
 
 **Bewusst unverändert:** Inhalte, Reihenfolge und Texte von Wetter, Sperrungen, Suche, Layern, Filtern, Legenden und Popups; Datenmodelle, APIs, Layer-, Such-, Wetter-, Schutzgebiets- und Lawinenlogik; Desktop (ab 821 px; Geometrie und berechnete Stile gegen `main` verglichen); der Kartenstil (D12) und die Suche (D13). Nicht gelöst: Smartphones quer mit mehr als 820 px Breite nutzen das klassische Layout wie zuvor. Sehr niedrige mobile Fenster (z. B. 667 × 375 quer) sind nutzbar, aber eng: Popups scrollen dort stark und die Legendenkarte kann sie teilweise überdecken. Sicherheitsabstände (Notch, Home-Indikator) sind nicht umgesetzt (`viewport-fit=cover` fehlt bewusst).
 

@@ -130,7 +130,6 @@ function intersects(r, b) {
   return x[0] <= b.getEast() && x[2] >= b.getWest() && x[1] <= b.getNorth() && x[3] >= b.getSouth();
 }
 function visibleRecords() {
-  var q = el.q.value.trim().toLowerCase();
   var bounds = map.getBounds().pad(0.1);
   var cc = map.getCenter();
   var arr = [];
@@ -140,8 +139,7 @@ function visibleRecords() {
     if (st === 'upcoming' && !closureFilter.upcoming) return;
     var k = kindOf(r);
     if (!closureFilter[k]) return;
-    if (q) { if ((titleOf(r) + ' ' + descOf(r)).toLowerCase().indexOf(q) === -1) return; }
-    else if (!intersects(r, bounds)) return;
+    if (!intersects(r, bounds)) return;
     arr.push(r);
   });
   function dist(r) {
@@ -228,13 +226,12 @@ export function render() {
     el.list.appendChild(li);
   });
 
-  var q = el.q.value.trim();
   var info = dataInfo ? ' · Datenstand ' + dataInfo : '';
   var n = arr.length;
   if (!n) {
-    setStatus((q ? 'Keine Treffer für „' + q + '“.' : 'Im sichtbaren Kartenausschnitt liegen keine aktuellen oder geplanten Sperrungen oder Hinweise vor.') + info);
+    setStatus('Im sichtbaren Kartenausschnitt liegen keine aktuellen oder geplanten Sperrungen oder Hinweise vor.' + info);
   } else {
-    var txt = n + (n === 1 ? ' Eintrag' : ' Einträge') + (q ? ' gefunden' : ' im Kartenausschnitt');
+    var txt = n + (n === 1 ? ' Eintrag' : ' Einträge') + ' im Kartenausschnitt';
     if (!detailed) txt += ' (die Karte zeigt nur Punkte, zum Anzeigen der Verläufe näher heranzoomen)';
     if (n > LIST_LIMIT) txt += ', die Liste zeigt die ersten ' + LIST_LIMIT;
     setStatus(txt + info);
