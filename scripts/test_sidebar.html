@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Tests Seitenleiste (UX2): einklappbares Wetter, deckende Karten, kein Suchfeld</title>
+<title>Tests Seitenleiste (UX2, UX2b): einklappbares Wetter, Spalte ausblenden, deckende Karten, kein Suchfeld</title>
 <pre id="result">läuft …</pre>
 <div id="frames"></div>
 <script>
@@ -9,11 +9,15 @@
 // - das Suchfeld der Seitenleiste ist weg (die globale Suche im Header bleibt),
 // - die Wetterkarte lässt sich ein- und ausklappen (aria-expanded, aria-controls, hidden, Tastatur über den Knopf),
 // - die Karten der Seitenleiste sind deckend (Hintergrund ohne Durchsichtigkeit, keine Deckkraft unter 1, kein Weichzeichner).
+// - die ganze Spalte lässt sich ausblenden (UX2b, ab 1200 px): Reiter am Rand, Zoom rückt an den Rand, Popup-Abstand folgt, Zustand wird gemerkt;
+//   unter 1200 px (klassisch, mobil) ist der Knopf nicht sichtbar.
 // Braucht keine Netzwerkverbindung.
 var results = [];
 function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+var KEY = 'mr-aside-collapsed';
 function openFrame(w, h) {
+  try { localStorage.removeItem(KEY); } catch (e) {}
   return new Promise(function (resolve) {
     var f = document.createElement('iframe');
     f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
@@ -47,13 +51,38 @@ async function check(name, w, h) {
     if (alphaOf(s.backgroundColor) !== 1 || parseFloat(s.opacity) !== 1 || (s.backdropFilter && s.backdropFilter !== 'none')) bad.push(i + ':' + s.backgroundColor + '/' + s.opacity + '/' + s.backdropFilter);
   });
   ok(t + 'Karten der Seitenleiste sind deckend (kein Alpha, keine Deckkraft, kein Weichzeichner)', cards.length === 3 && !bad.length, bad.join('; '));
+  var tg = d.getElementById('aside-toggle');
+  if (w >= 1200) {
+    var M = await win.eval("import(" + JSON.stringify(new URL('../js/layout.js', location.href).href) + ")"), map = (await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")")).map;
+    var r0 = tg.getBoundingClientRect(), aside = d.querySelector('main > aside'), zoom = d.querySelector('.leaflet-control-zoom'), z0 = zoom.getBoundingClientRect().left, in0 = M.coveredInsets(map).left;
+    ok(t + 'Reiter zum Ausblenden ist sichtbar, am rechten Rand der Spalte, in der Mitte', r0.width >= 30 && r0.height >= 60 && r0.left >= aside.getBoundingClientRect().right - 40 && Math.abs((r0.top + r0.height / 2) - (d.querySelector('main').getBoundingClientRect().top + d.querySelector('main').clientHeight / 2)) < 4, JSON.stringify(r0));
+    ok(t + 'Reiter ist ein Knopf mit Beschriftung und aria-controls auf die Seitenleiste', tg.tagName === 'BUTTON' && tg.getAttribute('aria-label') === 'Seitenleiste ausblenden' && tg.getAttribute('aria-expanded') === 'true' && d.getElementById(tg.getAttribute('aria-controls')) === aside);
+    tg.click();
+    var r1 = tg.getBoundingClientRect(), z1 = zoom.getBoundingClientRect().left;
+    ok(t + 'Klick blendet die ganze Spalte aus (nicht erreichbar, nimmt keinen Platz)', d.body.classList.contains('mr-aside-collapsed') && win.getComputedStyle(aside).display === 'none');
+    ok(t + 'Reiter wechselt an den linken Kartenrand und ist umbeschriftet', r1.left <= 1 && r1.height > 0 && tg.getAttribute('aria-expanded') === 'false' && tg.getAttribute('aria-label') === 'Seitenleiste einblenden', JSON.stringify(r1));
+    ok(t + 'Zoomknöpfe rücken an den linken Rand', z1 < z0 - 200 && z1 < 100, z0 + ' -> ' + z1);
+    var in1 = M.coveredInsets(map).left;
+    ok(t + 'verdeckter Streifen links (für Popups und Ansichtswechsel) schrumpft auf den Reiter', in0 > 300 && in1 < 70, in0 + ' -> ' + in1);
+    ok(t + 'Zustand wird gemerkt', localStorage.getItem(KEY) === '1');
+    tg.click();
+    ok(t + 'zweiter Klick blendet die Spalte wieder ein, Zoom und Abstand wie vorher', !d.body.classList.contains('mr-aside-collapsed') && win.getComputedStyle(aside).display !== 'none' && Math.abs(zoom.getBoundingClientRect().left - z0) < 2 && Math.abs(M.coveredInsets(map).left - in0) < 2 && localStorage.getItem(KEY) === '0');
+    // gemerkter Zustand beim nächsten Laden
+    localStorage.setItem(KEY, '1');
+    var f2 = document.createElement('iframe'); f2.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px'; f2.src = '../app.html'; document.getElementById('frames').appendChild(f2);
+    await new Promise(function (r) { f2.addEventListener('load', r); }); await wait(1500);
+    ok(t + 'beim Laden mit gemerktem Zustand ist die Spalte ausgeblendet', f2.contentDocument.body.classList.contains('mr-aside-collapsed') && f2.contentDocument.getElementById('aside-toggle').getAttribute('aria-expanded') === 'false');
+    f2.remove(); localStorage.removeItem(KEY);
+  } else {
+    ok(t + 'Knopf zum Ausblenden der Spalte ist nicht sichtbar (Bottom Sheet bzw. klassisches Layout)', win.getComputedStyle(tg).display === 'none');
+  }
   f.remove();
 }
 
 if (location.protocol === 'file:') {
   document.getElementById('result').textContent = JSON.stringify({ passed: 0, failed: 1, results: [{ name: 'Testlauf', ok: false, error: 'Diese Testseite über den lokalen Webserver öffnen: python3 scripts/run_js_tests.py' }] });
 } else (async function () {
-  try { await check('Desktop', 1440, 900); await check('Mobil', 390, 844); }
+  try { await check('Desktop', 1440, 900); await check('Klassisch', 1000, 800); await check('Mobil', 390, 844); }
   catch (e) { results.push({ name: 'Testlauf', ok: false, error: String(e && e.message || e) }); }
   var failed = results.filter(function (r) { return !r.ok; });
   document.getElementById('result').textContent = JSON.stringify({ passed: results.length - failed.length, failed: failed.length, results: results });

@@ -43,7 +43,10 @@ export function coveredInsets(map) {
   if (!isFloating()) return out;
   var side = document.querySelector('main > aside');
   var dock = document.querySelector('.kl-dock');
-  if (side) out.left = Math.max(0, side.getBoundingClientRect().right - m.left) + GAP;
+  // Ist die Spalte ausgeblendet (UX2b), belegt nur noch der Knopf am Rand einen Streifen
+  var tab = document.body.classList.contains('mr-aside-collapsed') ? document.getElementById('aside-toggle') : null;
+  var edge = tab || side;
+  if (edge) out.left = Math.max(0, edge.getBoundingClientRect().right - m.left) + GAP;
   if (dock) out.right = Math.max(0, m.right - dock.getBoundingClientRect().left) + GAP;
   return out;
 }

@@ -439,6 +439,8 @@ footer a { color: var(--accent); }
 @media (pointer: coarse) { .mr-switch, .mr-segment__opt span { min-height: 44px; } }
 @media (forced-colors: active) { .mr-switch__track { border: 1px solid CanvasText; } .mr-segment__opt input:checked + span { outline: 2px solid Highlight; } }
 
+.mr-aside-toggle { display: none; }   /* nur im Layout mit schwebenden Karten (ab 1200 px, siehe unten) */
+
 /* Seitenleisten-Karten (D6): Bedienelemente innerhalb von .mr-card (Suchfeld, Schaltflächen) */
 .mr-card button { padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-md); font-weight: 500; }
 .mr-card button:hover { border-color: var(--mr-link); }
@@ -487,6 +489,16 @@ footer a { color: var(--accent); }
 
   /* Kartensteuerung: Zoom rechts neben der linken Spalte, Dock rechts über der Quellenangabe */
   .mr-floating .leaflet-top.leaflet-left { left: calc(var(--mr-float-side-w) + 2 * var(--mr-float-gap)); }
+
+  /* Seitenleiste ausblenden (UX2b): Knopf als senkrechter Reiter am rechten Rand der Spalte, ausgeblendet am linken Kartenrand */
+  .mr-floating .mr-aside-toggle { display: flex; align-items: center; justify-content: center; position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); left: calc(var(--mr-float-side-w) + var(--mr-float-gap)); width: 32px; height: 72px; padding: 0; border: 1px solid var(--mr-line); border-left: 0; border-radius: 0 var(--mr-radius-md) var(--mr-radius-md) 0; background: var(--mr-surface); color: var(--mr-text); box-shadow: var(--mr-shadow-md); }
+  .mr-floating .mr-aside-toggle::before { content: "‹"; font-size: 24px; line-height: 1; }
+  .mr-floating .mr-aside-toggle:hover { color: var(--mr-link); }
+  .mr-floating .mr-aside-toggle:focus-visible { outline: 2px solid var(--mr-link); outline-offset: 2px; }
+  .mr-floating.mr-aside-collapsed .mr-aside-toggle { left: 0; }
+  .mr-floating.mr-aside-collapsed .mr-aside-toggle::before { content: "›"; }
+  .mr-floating.mr-aside-collapsed aside { display: none; }
+  .mr-floating.mr-aside-collapsed .leaflet-top.leaflet-left { left: calc(var(--mr-float-gap) + 32px); }
   .mr-floating .leaflet-top.leaflet-left .leaflet-control { margin: var(--mr-float-gap) 0 0; }
   .mr-floating .leaflet-top.leaflet-right { bottom: var(--mr-space-xl); }
   .mr-floating .kl-dock { display: flex; flex-direction: column; gap: var(--mr-float-gap); width: var(--mr-float-dock-w); max-height: calc(100% - var(--mr-float-gap)); margin: var(--mr-float-gap) var(--mr-float-gap) 0 0; pointer-events: none; }
@@ -502,7 +514,7 @@ footer a { color: var(--accent); }
   .mr-floating .kl-head[aria-expanded="true"], .mr-floating .kl-card-head[aria-expanded="true"] { border-radius: calc(var(--mr-radius-lg) - 1px) calc(var(--mr-radius-lg) - 1px) 0 0; }
   .mr-floating .kl-card-list { flex: 1 1 auto; min-height: 0; max-height: min(30vh, 240px); padding-top: var(--mr-space-md); }
 }
-@media (min-width: 1200px) and (pointer: coarse) { .mr-floating .kl-head, .mr-floating .kl-card-head { min-height: 44px; } }
+@media (min-width: 1200px) and (pointer: coarse) { .mr-floating .kl-head, .mr-floating .kl-card-head, .mr-floating .mr-aside-toggle { min-height: 44px; } .mr-floating .mr-aside-toggle { width: 44px; } }
 
 /* ==========================================================================
    Mobil (D11): bis 820 px Breite (gleiche Grenze wie MOBILE_QUERY in js/layout.js)
