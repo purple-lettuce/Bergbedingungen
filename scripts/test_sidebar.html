@@ -1,0 +1,61 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Seitenleiste (UX2): einklappbares Wetter, deckende Karten, kein Suchfeld</title>
+<pre id="result">läuft …</pre>
+<div id="frames"></div>
+<script>
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
+// Lädt die echte Anwendung (app.html) in einem Rahmen (Desktop 1440 px, Mobil 390 px) und prüft:
+// - das Suchfeld der Seitenleiste ist weg (die globale Suche im Header bleibt),
+// - die Wetterkarte lässt sich ein- und ausklappen (aria-expanded, aria-controls, hidden, Tastatur über den Knopf),
+// - die Karten der Seitenleiste sind deckend (Hintergrund ohne Durchsichtigkeit, keine Deckkraft unter 1, kein Weichzeichner).
+// Braucht keine Netzwerkverbindung.
+var results = [];
+function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function openFrame(w, h) {
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
+    f.src = '../app.html';
+    f.addEventListener('load', function () { wait(2000).then(function () { resolve(f); }); });
+    document.getElementById('frames').appendChild(f);
+  });
+}
+// Alpha eines CSS-Farbwerts (rgb, rgba): 1 = deckend
+function alphaOf(c) { var m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return 0; var p = m[1].split(/[ ,\/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; }
+
+async function check(name, w, h) {
+  var f = await openFrame(w, h), d = f.contentDocument, win = f.contentWindow, t = name + ': ';
+  ok(t + 'Suchfeld der Seitenleiste ist entfernt', !d.getElementById('q') && !d.querySelector('main > aside input[type=search]'));
+  ok(t + 'globale Suche im Header ist vorhanden', !!d.getElementById('gs'));
+  ok(t + 'Seitenleiste hat weiter Wetter, Route und Sperrungen', d.querySelectorAll('main > aside > .mr-card').length === 3);
+
+  var btn = d.getElementById('wx-toggle'), body = d.getElementById('wx-body');
+  ok(t + 'Wetterknopf ist ein Knopf in der Überschrift mit aria-controls auf den Inhalt', !!btn && btn.tagName === 'BUTTON' && btn.closest('h2') && btn.getAttribute('aria-controls') === 'wx-body' && !!body);
+  ok(t + 'Wetterkarte ist zu Beginn ausgeklappt', btn.getAttribute('aria-expanded') === 'true' && !body.hidden);
+  ok(t + 'Wetter und Schaltflächen liegen im einklappbaren Inhalt', body.contains(d.getElementById('wx')) && body.contains(d.getElementById('wx-center')) && body.contains(d.getElementById('wx-geo')));
+  btn.click();
+  ok(t + 'Klick klappt die Wetterkarte ein (aria-expanded false, Inhalt verborgen)', btn.getAttribute('aria-expanded') === 'false' && body.hidden && win.getComputedStyle(body).display === 'none');
+  ok(t + 'Überschrift bleibt eingeklappt sichtbar', btn.getBoundingClientRect().height > 0 && d.getElementById('wx-card').querySelector('h2').textContent.trim() === 'Wetter');
+  btn.click();
+  ok(t + 'zweiter Klick klappt wieder aus', btn.getAttribute('aria-expanded') === 'true' && !body.hidden);
+
+  var cards = Array.prototype.slice.call(d.querySelectorAll('main > aside > .mr-card')), bad = [];
+  cards.forEach(function (c, i) {
+    var s = win.getComputedStyle(c);
+    if (alphaOf(s.backgroundColor) !== 1 || parseFloat(s.opacity) !== 1 || (s.backdropFilter && s.backdropFilter !== 'none')) bad.push(i + ':' + s.backgroundColor + '/' + s.opacity + '/' + s.backdropFilter);
+  });
+  ok(t + 'Karten der Seitenleiste sind deckend (kein Alpha, keine Deckkraft, kein Weichzeichner)', cards.length === 3 && !bad.length, bad.join('; '));
+  f.remove();
+}
+
+if (location.protocol === 'file:') {
+  document.getElementById('result').textContent = JSON.stringify({ passed: 0, failed: 1, results: [{ name: 'Testlauf', ok: false, error: 'Diese Testseite über den lokalen Webserver öffnen: python3 scripts/run_js_tests.py' }] });
+} else (async function () {
+  try { await check('Desktop', 1440, 900); await check('Mobil', 390, 844); }
+  catch (e) { results.push({ name: 'Testlauf', ok: false, error: String(e && e.message || e) }); }
+  var failed = results.filter(function (r) { return !r.ok; });
+  document.getElementById('result').textContent = JSON.stringify({ passed: results.length - failed.length, failed: failed.length, results: results });
+})();
+</script>

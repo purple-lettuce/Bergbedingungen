@@ -440,11 +440,15 @@ footer a { color: var(--accent); }
 @media (forced-colors: active) { .mr-switch__track { border: 1px solid CanvasText; } .mr-segment__opt input:checked + span { outline: 2px solid Highlight; } }
 
 /* Seitenleisten-Karten (D6): Bedienelemente innerhalb von .mr-card (Suchfeld, Schaltflächen) */
-.mr-card input[type=search] { min-height: calc(var(--mr-space-2xl) + var(--mr-space-sm)); padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-md); background: var(--mr-bg); }
-.mr-card input[type=search]::placeholder { color: var(--mr-text-muted); opacity: 1; }
 .mr-card button { padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-md); font-weight: 500; }
 .mr-card button:hover { border-color: var(--mr-link); }
-@media (pointer: coarse) { .mr-card input[type=search], .mr-card button { min-height: 44px; } }
+/* Einklappbare Kartenüberschrift (UX2): der ganze Kopf ist der Knopf, die Pfeilmarke folgt aria-expanded */
+.mr-collapse { margin: 0; }
+.mr-card .mr-collapse__btn { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--mr-space-sm); padding: 0; border: 0; border-radius: var(--mr-radius-sm); background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; }
+.mr-card .mr-collapse__btn:hover { border: 0; color: var(--mr-link); }
+.mr-collapse__btn::after { content: "▾"; color: var(--mr-text-muted); }
+.mr-collapse__btn[aria-expanded="false"]::after { content: "▸"; }
+@media (pointer: coarse) { .mr-card button { min-height: 44px; } }
 
 /* Legendenkarte (D9): kompakte Legende unten rechts, zeigt nur Legenden eingeblendeter Ebenen; die ausführliche Fassung bleibt im Bedienfeld */
 .kl-card { width: min(220px, calc(100vw - 32px)); padding: 0; font-family: var(--font-body); font-size: var(--mr-text-sm); }
@@ -478,7 +482,7 @@ footer a { color: var(--accent); }
   .mr-floating aside > .mr-card { flex: none; border-radius: var(--mr-radius-lg); }
   /* Die Liste füllt den Rest der Spalte und scrollt für sich; die Karte „Sperrungen und Hinweise“ ist nur so hoch wie nötig */
   .mr-floating aside > .mr-card:last-child { flex: 0 1 auto; min-height: calc(var(--mr-space-2xl) * 5); }
-  .mr-floating aside > .mr-card:last-child #q, .mr-floating aside > .mr-card:last-child #status { flex: none; }
+  .mr-floating aside > .mr-card:last-child #status { flex: none; }
   .mr-floating #list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--mr-space-xs); margin: calc(-1 * var(--mr-space-xs)); }   /* Rand für Fokus- und Auswahlrahmen der Einträge */
 
   /* Kartensteuerung: Zoom rechts neben der linken Spalte, Dock rechts über der Quellenangabe */

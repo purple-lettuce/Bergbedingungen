@@ -13,11 +13,12 @@ import { initSheet } from './sheet.js';
 import { initSearch } from './search.js';
 import { initRoute } from './route.js';
 import { initDemView } from './dem_view.js';
+import { bindCollapse } from './collapse.js';
 
 // ---------- Ereignisse ----------
+bindCollapse(document.getElementById('wx-toggle'), document.getElementById('wx-body'), true);
 map.on('moveend', scheduleRender);
 map.on('click', function (ev) { loadWeather(ev.latlng.lat, ev.latlng.lng); });
-el.q.addEventListener('input', render);
 document.getElementById('wx-center').addEventListener('click', function () { var c = map.getCenter(); loadWeather(c.lat, c.lng); });
 document.getElementById('wx-geo').addEventListener('click', function () {
   if (!navigator.geolocation) { el.wx.innerHTML = '<span class="muted">Standort wird von diesem Browser nicht unterstützt.</span>'; return; }

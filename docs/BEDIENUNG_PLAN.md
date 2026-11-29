@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1 umgesetzt; UX2–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1 und UX2 umgesetzt; UX3–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -57,7 +57,7 @@ Status: Umgesetzt. Schicht: Anzeige (CSS/Markup), kein neues Verhalten.
 
 # UX2 – Seitenleiste aufräumen
 
-Status: Geplant. Schicht: Anzeige.
+Status: Umgesetzt. Schicht: Anzeige.
 
 **Ziel:** Das Wetterfenster ist einklappbar und deckend; das überflüssige Suchfeld entfällt.
 
@@ -73,6 +73,8 @@ Status: Geplant. Schicht: Anzeige.
 **Risiken:** Das Feld filtert die Sperrungsliste (Anzeige „85 Einträge im Kartenausschnitt“) (`js/map.js`, Element `q`); mit Entfernen entfällt dieser Filter. Gegenmaßnahme: Verhalten der globalen Suche vorher prüfen und im PR benennen. Einklappbarer Zustand und Bottom Sheet (D11) dürfen sich nicht stören.
 
 **Abhängigkeiten:** D10/D11 (Layout), D13 (globale Suche).
+
+**Umsetzung:** Die Wetterkarte hat einen Knopf in der Überschrift (`#wx-toggle`, `aria-expanded`, `aria-controls="wx-body"`, Pfeilmarke per CSS wie bei den übrigen einklappbaren Bereichen); Logik in `js/collapse.js` (`bindCollapse`), zu Beginn ausgeklappt, der Zustand wird nicht gespeichert. Das Suchfeld `#q` ist samt Filterlogik in `js/closures.js`, Listener in `js/app.js` und toten CSS-Regeln entfernt; die Liste zeigt immer die Einträge im Kartenausschnitt, die Texte „gefunden“ und „Keine Treffer“ entfallen. **Zur Durchsichtigkeit:** Die Karten der Seitenleiste waren schon deckend (Hintergrund `--mr-surface`, Deckkraft 1, kein Weichzeichner, gemessen in der echten Anwendung); durchsichtig ist nur der Zwischenraum der Spalte, durch den die Karte sichtbar bleibt (schwebende Karten, D10). Neu abgesichert durch `scripts/test_sidebar.html`: ein Test schlägt an, sobald eine Karte der Seitenleiste durchsichtig würde. Mit der einklappbaren Wetterkarte sinkt zudem der Platzbedarf der Spalte.
 
 **Definition of Done:** Wetterfenster einklappbar und deckend, Suchfeld entfernt, Tests angepasst (Layout, globale Suche), Screenshots, ROADMAP (Landkarte) und STYLEGUIDE aktualisiert, PR gemerged.
 
