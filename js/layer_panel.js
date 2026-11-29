@@ -35,7 +35,8 @@ export function createLayerPanel(map) {
   body.id = 'kl-body';
   box.appendChild(head);
   box.appendChild(body);
-  var dock = make('div', 'kl-dock');   // Behälter im Kartenelement; mobil (D11) das Sheet über der Karte (Klasse `is-open`, Stil in style.css)
+  var dock = make('div', 'kl-dock');
+  dock.id = 'kl-dock';   // Behälter im Kartenelement; mobil (D11) das Sheet über der Karte (Klasse `is-open`, Stil in style.css)
   var setPanel = bindToggle(head, body, !isMobile(), function (show) {
     dock.classList.toggle('is-open', show);
     box.classList.toggle('is-collapsed', !show);

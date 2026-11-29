@@ -498,6 +498,11 @@ footer a { color: var(--accent); }
   .mr-floating.mr-aside-collapsed .mr-aside-toggle { left: 0; }
   .mr-floating.mr-aside-collapsed .mr-aside-toggle::before { content: "›"; }
   .mr-floating.mr-aside-collapsed aside { display: none; }
+  .mr-floating .mr-dock-toggle { left: auto; right: calc(var(--mr-float-dock-w) + var(--mr-float-gap)); border: 1px solid var(--mr-line); border-right: 0; border-radius: var(--mr-radius-md) 0 0 var(--mr-radius-md); }
+  .mr-floating .mr-dock-toggle::before { content: "›"; }
+  .mr-floating.mr-dock-collapsed .mr-dock-toggle { left: auto; right: 0; }
+  .mr-floating.mr-dock-collapsed .mr-dock-toggle::before { content: "‹"; }
+  .mr-floating.mr-dock-collapsed .kl-dock { display: none; }
   .mr-floating.mr-aside-collapsed .leaflet-top.leaflet-left { left: calc(var(--mr-float-gap) + 32px); }
   .mr-floating .leaflet-top.leaflet-left .leaflet-control { margin: var(--mr-float-gap) 0 0; }
   .mr-floating .leaflet-top.leaflet-right { bottom: var(--mr-space-xl); }

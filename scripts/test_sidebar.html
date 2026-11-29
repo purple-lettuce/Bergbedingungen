@@ -15,9 +15,9 @@
 var results = [];
 function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-var KEY = 'mr-aside-collapsed';
+var KEY = 'mr-aside-collapsed', KEY2 = 'mr-dock-collapsed';
 function openFrame(w, h) {
-  try { localStorage.removeItem(KEY); } catch (e) {}
+  try { localStorage.removeItem(KEY); localStorage.removeItem(KEY2); } catch (e) {}
   return new Promise(function (resolve) {
     var f = document.createElement('iframe');
     f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
@@ -73,8 +73,26 @@ async function check(name, w, h) {
     await new Promise(function (r) { f2.addEventListener('load', r); }); await wait(1500);
     ok(t + 'beim Laden mit gemerktem Zustand ist die Spalte ausgeblendet', f2.contentDocument.body.classList.contains('mr-aside-collapsed') && f2.contentDocument.getElementById('aside-toggle').getAttribute('aria-expanded') === 'false');
     f2.remove(); localStorage.removeItem(KEY);
+    // UX2c: rechtes Dock (Kartenmenü und Legende)
+    var dt = d.getElementById('dock-toggle'), dock = d.querySelector('.kl-dock'), zr = d.querySelector('.leaflet-control-zoom'), rr0 = dt.getBoundingClientRect(), dr0 = dock.getBoundingClientRect(), rin0 = M.coveredInsets(map).right, W = d.documentElement.clientWidth;
+    ok(t + 'Dock: Reiter ist sichtbar, links vom Dock, in der Mitte', rr0.width >= 30 && rr0.height >= 60 && rr0.right <= dr0.left + 2 && rr0.right >= dr0.left - 40, JSON.stringify(rr0));
+    ok(t + 'Dock: Reiter ist ein Knopf mit Beschriftung und aria-controls auf das Dock', dt.tagName === 'BUTTON' && dt.getAttribute('aria-label') === 'Kartenmenü und Legende ausblenden' && dt.getAttribute('aria-expanded') === 'true' && d.getElementById(dt.getAttribute('aria-controls')) === dock);
+    dt.click();
+    var rr1 = dt.getBoundingClientRect();
+    ok(t + 'Dock: Klick blendet Kartenmenü und Legende aus', d.body.classList.contains('mr-dock-collapsed') && win.getComputedStyle(dock).display === 'none');
+    ok(t + 'Dock: Reiter wechselt an den rechten Kartenrand und ist umbeschriftet', W - rr1.right <= 1 && rr1.height > 0 && dt.getAttribute('aria-expanded') === 'false' && dt.getAttribute('aria-label') === 'Kartenmenü und Legende einblenden', JSON.stringify(rr1));
+    var rin1 = M.coveredInsets(map).right;
+    ok(t + 'Dock: verdeckter Streifen rechts schrumpft auf den Reiter', rin0 > 300 && rin1 < 70, rin0 + ' -> ' + rin1);
+    ok(t + 'Dock: Zustand wird gemerkt, linke Spalte bleibt unberührt', localStorage.getItem(KEY2) === '1' && !d.body.classList.contains('mr-aside-collapsed'));
+    dt.click();
+    ok(t + 'Dock: zweiter Klick blendet wieder ein, Abstand wie vorher', !d.body.classList.contains('mr-dock-collapsed') && win.getComputedStyle(dock).display !== 'none' && Math.abs(M.coveredInsets(map).right - rin0) < 2 && localStorage.getItem(KEY2) === '0');
+    localStorage.setItem(KEY2, '1');
+    var f3 = document.createElement('iframe'); f3.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px'; f3.src = '../app.html'; document.getElementById('frames').appendChild(f3);
+    await new Promise(function (r) { f3.addEventListener('load', r); }); await wait(1500);
+    ok(t + 'Dock: beim Laden mit gemerktem Zustand ausgeblendet', f3.contentDocument.body.classList.contains('mr-dock-collapsed') && f3.contentDocument.getElementById('dock-toggle').getAttribute('aria-expanded') === 'false');
+    f3.remove(); localStorage.removeItem(KEY2);
   } else {
-    ok(t + 'Knopf zum Ausblenden der Spalte ist nicht sichtbar (Bottom Sheet bzw. klassisches Layout)', win.getComputedStyle(tg).display === 'none');
+    ok(t + 'Knopf zum Ausblenden der Spalte ist nicht sichtbar (Bottom Sheet bzw. klassisches Layout)', win.getComputedStyle(tg).display === 'none' && win.getComputedStyle(d.getElementById('dock-toggle')).display === 'none');
   }
   f.remove();
 }
