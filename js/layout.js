@@ -47,7 +47,10 @@ export function coveredInsets(map) {
   var tab = document.body.classList.contains('mr-aside-collapsed') ? document.getElementById('aside-toggle') : null;
   var edge = tab || side;
   if (edge) out.left = Math.max(0, edge.getBoundingClientRect().right - m.left) + GAP;
-  if (dock) out.right = Math.max(0, m.right - dock.getBoundingClientRect().left) + GAP;
+  // Ausgeblendetes Dock (UX2c): nur der Knopf am rechten Rand belegt einen Streifen
+  var rtab = document.body.classList.contains('mr-dock-collapsed') ? document.getElementById('dock-toggle') : null;
+  var redge = rtab || dock;
+  if (redge) out.right = Math.max(0, m.right - redge.getBoundingClientRect().left) + GAP;
   return out;
 }
 
