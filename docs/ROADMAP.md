@@ -99,7 +99,7 @@ Stand: 27.11.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design) | Befundmodell und Befundliste (RI16, RI17), Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
 | **Mountain Radar Toolbox** | Website: nur Wetter am Punkt; Mobile: Zukunft | Website-Werkzeuge WEB-T2 bis T6 (Phase 1), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
-| **Bedienung und Karte** | UX1, UX2, UX2b, UX2c und UX3a umgesetzt: Routenmenü am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX3b Höhenprofil und Routenblöcke ins Routenmenü, UX4 Punktinfo per Klick (Koordinaten, Höhe, Wetter), UX5–UX8 Karten und Maßstab, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
+| **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a und UX3b umgesetzt: Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX4 Punktinfo per Klick (Koordinaten, Höhe, Wetter), UX5–UX8 Karten und Maßstab, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
 | **Landing Experience** | LP1–LP8b erledigt: Startseite mit Erklärung, Quellen, Vision, Navigation, SEO, absolute Metadaten (öffentliche Adresse GitHub Pages) | Texte an ausgelieferte Funktionen anpassen (RI-L); Sharing-Vorschau mit Debugger prüfen | Checkliste, Abschnitt „Landing Experience“ |
 | **Daten und Infrastruktur** | DTP, Closures, Euregio, SLF, Open-Meteo, OSM-Kacheln produktiv | OSM Overpass, Basemap.at, GeoSphere; Unfalllayer, Unfall-Heatmap, Digiway Absturzrisiko (Recherche und Konzept, Phase 3) | DATENQUELLEN |
 | **Mobile App, PWA, Offline** | Zukunft | Nach Phase 4 | – |
@@ -330,7 +330,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] UX2b Seitenleiste komplett ausblenden (ab 1200 px, Reiter am Rand, Zustand im Browser gemerkt; `js/side_toggle.js`)
 - [x] UX2c Kartenmenü und Legende (rechtes Dock) ausblenden, gleiches Muster, Zustand getrennt gemerkt
 - [x] UX3a Routenmenü unten: GPX laden, andere GPX laden, Route entfernen, auf diesem Gerät speichern (ab 1200 px am unteren Kartenrand, darunter in der Seitenleiste; `js/route_bar.js`)
-- [ ] UX3b Routenmenü: Höhenprofil, Statistik und Kontextblöcke ins neue Menü
+- [x] UX3b Routenmenü: Höhenprofil, Statistik und Kontextblöcke ins neue Menü
 - [ ] UX4a Punktinfo per Klick: Koordinaten und Höhe (WEB-T2, WEB-T3)
 - [ ] UX4b Punktinfo per Klick: Wetter im selben Popup (WEB-T7)
 - [ ] UX5 Karten im Kartenmenü klar benennen
@@ -420,6 +420,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.43 | 2026-12-01 | UX3b umgesetzt: Höhenprofil, Statistik, „Entlang der Route“, Lawinenlage, Wetter und „Meine Routen“ als Abschnitte im Routenmenü (ein- und ausklappbar, wächst nach oben); Karte „Routendetails“ entfällt; Tests in `scripts/test_routebar.html` |
 | 4.42 | 2026-12-01 | UX3a umgesetzt: Routenmenü (GPX laden, andere GPX laden, Route entfernen, speichern) als schwebende Karte am unteren Kartenrand ab 1200 px; Karte „Routendetails“ in der Seitenleiste bis UX3b; Tests `scripts/test_routebar.html` |
 | 4.41 | 2026-11-29 | UX2c: rechtes Dock (Kartenmenü und Legende) per Reiter an den rechten Rand ausblendbar, getrennter gemerkter Zustand, Tests in `scripts/test_sidebar.html` |
 | 4.40 | 2026-11-29 | UX2b: gesamte Seitenleiste per Reiter an den linken Rand einklappbar (ab 1200 px), Zustand in `localStorage`, Tests in `scripts/test_sidebar.html` |

@@ -440,8 +440,15 @@ footer a { color: var(--accent); }
 @media (forced-colors: active) { .mr-switch__track { border: 1px solid CanvasText; } .mr-segment__opt input:checked + span { outline: 2px solid Highlight; } }
 
 .mr-aside-toggle { display: none; }
-.mr-routebar { display: flex; flex-direction: column; gap: var(--mr-space-md); }   /* Routenmenü (UX3a): in der Seitenleiste eine Karte, ab 1200 px am unteren Kartenrand */
-#route-details:not(:has(> div:not([hidden]))) { display: none; }   /* Routendetails ohne sichtbaren Inhalt (keine Route, keine gespeicherten Routen): keine leere Karte */   /* nur im Layout mit schwebenden Karten (ab 1200 px, siehe unten) */
+.mr-routebar { display: flex; flex-direction: column; gap: var(--mr-space-md); }   /* Routenmenü (UX3a/b): in der Seitenleiste eine Karte, ab 1200 px am unteren Kartenrand */
+.mr-routebar__head { display: flex; align-items: center; gap: var(--mr-space-md); }
+.mr-routebar__head > .mr-label { flex: none; }
+.mr-routebar__head > .mr-cluster { flex: 1 1 0; min-width: 0; }
+.mr-routebar .mr-routebar__toggle { display: flex; align-items: center; justify-content: center; flex: none; margin-left: auto; width: 36px; height: 36px; padding: 0; }
+.mr-routebar .mr-routebar__toggle::before { content: "▾"; font-size: 14px; line-height: 1; }
+.mr-routebar .mr-routebar__toggle[aria-expanded="false"]::before { content: "▴"; }
+.mr-routebar__details:not(:has(> div:not([hidden]))) { display: none; }   /* ohne sichtbaren Inhalt (keine Route, keine gespeicherten Routen): kein leerer Bereich */
+.mr-routebar:not(:has(.mr-routebar__details > div:not([hidden]))) .mr-routebar__toggle { display: none; }
 
 /* Seitenleisten-Karten (D6): Bedienelemente innerhalb von .mr-card (Suchfeld, Schaltflächen) */
 .mr-card button { padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-md); font-weight: 500; }
@@ -505,11 +512,12 @@ footer a { color: var(--accent); }
   .mr-floating.mr-dock-collapsed .mr-dock-toggle { left: auto; right: 0; }
   .mr-floating.mr-dock-collapsed .mr-dock-toggle::before { content: "‹"; }
   .mr-floating.mr-dock-collapsed .kl-dock { display: none; }
-  /* Routenmenü (UX3a): schwebende Karte am unteren Kartenrand, rechts neben der Spalte und links vom Dock */
-  .mr-floating main > .mr-routebar { position: absolute; z-index: 2; bottom: var(--mr-float-gap); left: calc(var(--mr-float-side-w) + 2 * var(--mr-float-gap)); max-width: calc(100% - var(--mr-float-side-w) - var(--mr-float-dock-w) - 4 * var(--mr-float-gap)); flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--mr-space-md); padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-lg); box-shadow: var(--mr-shadow-md); }
-  .mr-floating.mr-aside-collapsed main > .mr-routebar { left: calc(2 * var(--mr-float-gap) + 32px); max-width: calc(100% - var(--mr-float-dock-w) - 4 * var(--mr-float-gap) - 32px); }
-  .mr-floating.mr-dock-collapsed main > .mr-routebar { max-width: calc(100% - var(--mr-float-side-w) - 4 * var(--mr-float-gap) - 32px); }
-  .mr-floating.mr-aside-collapsed.mr-dock-collapsed main > .mr-routebar { max-width: calc(100% - 6 * var(--mr-float-gap) - 64px); }
+  /* Routenmenü (UX3a/b): schwebende Karte am unteren Kartenrand, rechts neben der Spalte und links vom Dock; die Details wachsen nach oben und scrollen für sich */
+  .mr-floating { --mr-bar-l: calc(var(--mr-float-side-w) + 2 * var(--mr-float-gap) + 32px); --mr-bar-r: calc(var(--mr-float-dock-w) + 2 * var(--mr-float-gap) + 32px); }   /* Platz bis zu den Reitern (32 px) von Seitenleiste und Dock */
+  .mr-floating.mr-aside-collapsed { --mr-bar-l: calc(2 * var(--mr-float-gap) + 32px); }
+  .mr-floating.mr-dock-collapsed { --mr-bar-r: calc(2 * var(--mr-float-gap) + 32px); }
+  .mr-floating main > .mr-routebar { position: absolute; z-index: 2; bottom: var(--mr-float-gap); left: var(--mr-bar-l); width: 640px; max-width: calc(100% - var(--mr-bar-l) - var(--mr-bar-r)); max-height: calc(100% - 2 * var(--mr-float-gap)); padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-lg); box-shadow: var(--mr-shadow-md); }
+  .mr-floating .mr-routebar__details { flex: 0 1 auto; min-height: 0; max-height: min(52vh, 460px); overflow-y: auto; overscroll-behavior: contain; padding-top: var(--mr-space-sm); border-top: 1px solid var(--mr-line); }
   .mr-floating.mr-aside-collapsed .leaflet-top.leaflet-left { left: calc(var(--mr-float-gap) + 32px); }
   .mr-floating .leaflet-top.leaflet-left .leaflet-control { margin: var(--mr-float-gap) 0 0; }
   .mr-floating .leaflet-top.leaflet-right { bottom: var(--mr-space-xl); }
