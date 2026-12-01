@@ -1,0 +1,73 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Routenmenü (UX3a): Knöpfe am unteren Kartenrand, Verhalten unverändert</title>
+<pre id="result">läuft …</pre>
+<div id="frames"></div>
+<script>
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
+// Lädt die echte Anwendung (app.html) in einem Rahmen und prüft:
+// - ab 1200 px liegt das Routenmenü als schwebende Karte am unteren Kartenrand (nicht mehr in der Seitenleiste), links neben dem Dock,
+//   überdeckt weder Seitenleiste noch Dock; coveredInsets kennt den belegten Streifen; Ausblenden der Spalte (UX2b) verschiebt es mit,
+// - darunter (klassisch, mobil) bleibt es in der Seitenleiste,
+// - ohne Route ist nur „GPX laden“ sichtbar und die Karte „Routendetails“ ist nicht da,
+// - mit einer Route (Datei über das Auswahlfeld) erscheinen „Andere GPX laden“, „Route entfernen“ und „Auf diesem Gerät speichern“ im Menü,
+//   die Routendetails erscheinen, „Route entfernen“ stellt den Anfangszustand wieder her.
+// Braucht keine Netzwerkverbindung für die Prüfungen (Wetter, Lawinenlage und Höhen entlang der Route dürfen scheitern).
+var results = [];
+function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function openFrame(w, h) {
+  try { localStorage.removeItem('mr-aside-collapsed'); localStorage.removeItem('mr-dock-collapsed'); } catch (e) {}
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
+    f.src = '../app.html';
+    f.addEventListener('load', function () { wait(2000).then(function () { resolve(f); }); });
+    document.getElementById('frames').appendChild(f);
+  });
+}
+var GPX = '<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Testroute</name><trkseg>' +
+  [[47.20, 11.40, 1000], [47.205, 11.405, 1100], [47.21, 11.41, 1250], [47.215, 11.415, 1400], [47.22, 11.42, 1500]].map(function (p) { return '<trkpt lat="' + p[0] + '" lon="' + p[1] + '"><ele>' + p[2] + '</ele></trkpt>'; }).join('') + '</trkseg></trk></gpx>';
+
+async function check(w, h, label, floating) {
+  var t = label + ': ';
+  var f = await openFrame(w, h), win = f.contentWindow, d = f.contentDocument;
+  var bar = d.getElementById('route-bar'), aside = d.querySelector('main > aside'), main = d.querySelector('main'), details = d.getElementById('route-details');
+  var load = d.getElementById('route-load'), clear = d.getElementById('route-clear'), save = d.getElementById('route-save');
+  ok(t + 'Knöpfe des Routenmenüs sind vorhanden', bar && load && clear && save && d.getElementById('route-file'));
+  ok(t + 'ohne Route ist nur „GPX laden“ sichtbar', win.getComputedStyle(load).display !== 'none' && clear.hidden && save.hidden && load.textContent === 'GPX laden');
+  ok(t + 'ohne Route gibt es keine leere Karte „Routendetails“', win.getComputedStyle(details).display === 'none' || details.getBoundingClientRect().height === 0);
+  var M = await win.eval("import(" + JSON.stringify(new URL('../js/layout.js', location.href).href) + ")"), map = (await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")")).map;
+  if (floating) {
+    var rb = bar.getBoundingClientRect(), mr = main.getBoundingClientRect(), sr = aside.getBoundingClientRect(), dock = d.querySelector('.kl-dock').getBoundingClientRect();
+    ok(t + 'Routenmenü liegt im Kartenbereich, nicht in der Seitenleiste', bar.parentNode === main && !aside.contains(bar));
+    ok(t + 'Routenmenü sitzt am unteren Kartenrand', mr.bottom - rb.bottom < 30 && rb.height > 30, JSON.stringify(rb));
+    ok(t + 'Routenmenü überlappt weder Seitenleiste noch Dock', rb.left >= sr.right - 1 && rb.right <= dock.left + 1, rb.left + '..' + rb.right + ' / ' + sr.right + ' / ' + dock.left);
+    ok(t + 'verdeckter Streifen unten (Popups, Ansichtswechsel) enthält das Menü', M.coveredInsets(map).bottom >= rb.height, String(M.coveredInsets(map).bottom));
+    d.getElementById('aside-toggle').click();
+    var rb2 = bar.getBoundingClientRect();
+    ok(t + 'mit ausgeblendeter Seitenleiste rückt das Menü an den linken Rand', rb2.left < rb.left - 200 && rb2.left > 0, rb.left + ' -> ' + rb2.left);
+    d.getElementById('aside-toggle').click();
+  } else {
+    ok(t + 'Routenmenü bleibt in der Seitenleiste, vor den Routendetails', aside.contains(bar) && bar.nextElementSibling === details);
+  }
+  // Route laden über das Auswahlfeld
+  var input = d.getElementById('route-file'), dt = new win.DataTransfer();
+  dt.items.add(new win.File([GPX], 'test.gpx', { type: 'application/gpx+xml' }));
+  input.files = dt.files; input.dispatchEvent(new win.Event('change', { bubbles: true }));
+  await wait(2500);
+  ok(t + 'mit Route: „Andere GPX laden“, „Route entfernen“, „Auf diesem Gerät speichern“ im Menü', load.textContent === 'Andere GPX laden' && !clear.hidden && !save.hidden && bar.contains(clear) && bar.contains(save), load.textContent);
+  ok(t + 'mit Route: Routendetails sichtbar mit Name', win.getComputedStyle(details).display !== 'none' && /Testroute/.test(d.getElementById('route-info').textContent));
+  clear.click(); await wait(300);
+  ok(t + 'Route entfernen stellt den Anfangszustand wieder her', load.textContent === 'GPX laden' && clear.hidden && save.hidden && (win.getComputedStyle(details).display === 'none' || details.getBoundingClientRect().height === 0));
+  f.remove();
+}
+
+(async function () {
+  await check(1440, 900, 'Desktop 1440', true);
+  await check(1000, 800, 'Klassisch 1000', false);
+  await check(390, 800, 'Mobil 390', false);
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

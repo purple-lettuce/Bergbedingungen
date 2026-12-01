@@ -15,6 +15,7 @@ import { initRoute } from './route.js';
 import { initDemView } from './dem_view.js';
 import { bindCollapse } from './collapse.js';
 import { initSideToggle } from './side_toggle.js';
+import { initRouteBar } from './route_bar.js';
 
 // ---------- Ereignisse ----------
 bindCollapse(document.getElementById('wx-toggle'), document.getElementById('wx-body'), true);
@@ -38,6 +39,7 @@ loadWeather(c0.lat, c0.lng);
 
 initSearch([protectedAreasSearchSource, closuresSearchSource('closure', 'Sperrungen'), closuresSearchSource('notice', 'Hinweise')]);
 
+initRouteBar(map);
 initRoute();
 initDemView();
 

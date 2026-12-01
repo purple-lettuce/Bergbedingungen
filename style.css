@@ -439,7 +439,9 @@ footer a { color: var(--accent); }
 @media (pointer: coarse) { .mr-switch, .mr-segment__opt span { min-height: 44px; } }
 @media (forced-colors: active) { .mr-switch__track { border: 1px solid CanvasText; } .mr-segment__opt input:checked + span { outline: 2px solid Highlight; } }
 
-.mr-aside-toggle { display: none; }   /* nur im Layout mit schwebenden Karten (ab 1200 px, siehe unten) */
+.mr-aside-toggle { display: none; }
+.mr-routebar { display: flex; flex-direction: column; gap: var(--mr-space-md); }   /* Routenmenü (UX3a): in der Seitenleiste eine Karte, ab 1200 px am unteren Kartenrand */
+#route-details:not(:has(> div:not([hidden]))) { display: none; }   /* Routendetails ohne sichtbaren Inhalt (keine Route, keine gespeicherten Routen): keine leere Karte */   /* nur im Layout mit schwebenden Karten (ab 1200 px, siehe unten) */
 
 /* Seitenleisten-Karten (D6): Bedienelemente innerhalb von .mr-card (Suchfeld, Schaltflächen) */
 .mr-card button { padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-md); font-weight: 500; }
@@ -503,6 +505,11 @@ footer a { color: var(--accent); }
   .mr-floating.mr-dock-collapsed .mr-dock-toggle { left: auto; right: 0; }
   .mr-floating.mr-dock-collapsed .mr-dock-toggle::before { content: "‹"; }
   .mr-floating.mr-dock-collapsed .kl-dock { display: none; }
+  /* Routenmenü (UX3a): schwebende Karte am unteren Kartenrand, rechts neben der Spalte und links vom Dock */
+  .mr-floating main > .mr-routebar { position: absolute; z-index: 2; bottom: var(--mr-float-gap); left: calc(var(--mr-float-side-w) + 2 * var(--mr-float-gap)); max-width: calc(100% - var(--mr-float-side-w) - var(--mr-float-dock-w) - 4 * var(--mr-float-gap)); flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--mr-space-md); padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-lg); box-shadow: var(--mr-shadow-md); }
+  .mr-floating.mr-aside-collapsed main > .mr-routebar { left: calc(2 * var(--mr-float-gap) + 32px); max-width: calc(100% - var(--mr-float-dock-w) - 4 * var(--mr-float-gap) - 32px); }
+  .mr-floating.mr-dock-collapsed main > .mr-routebar { max-width: calc(100% - var(--mr-float-side-w) - 4 * var(--mr-float-gap) - 32px); }
+  .mr-floating.mr-aside-collapsed.mr-dock-collapsed main > .mr-routebar { max-width: calc(100% - 6 * var(--mr-float-gap) - 64px); }
   .mr-floating.mr-aside-collapsed .leaflet-top.leaflet-left { left: calc(var(--mr-float-gap) + 32px); }
   .mr-floating .leaflet-top.leaflet-left .leaflet-control { margin: var(--mr-float-gap) 0 0; }
   .mr-floating .leaflet-top.leaflet-right { bottom: var(--mr-space-xl); }
