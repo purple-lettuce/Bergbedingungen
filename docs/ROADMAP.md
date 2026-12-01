@@ -93,13 +93,13 @@ Stand: 27.11.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 |---|---|---|---|
 | **Kartenebenen** (Schutzgebiete, Wildlife, Sperrungen & Hinweise) | Umgesetzt: Layer, Legende, Filter nach Typ, Popups mit Regeln und Wildlife-Symbolen, globale Suche (Phase 1, nur vorhandene Daten) | Wildlife-Darstellung verbessern; Suche Phase 2 (Geocoding, eigenes Paket); Risikomodule (Phase 3) | DATENQUELLEN, WILDLIFE_ANALYSE |
 | **Lawinenlage** | Umgesetzt für Euregio und Schweiz (Provider-Framework, Popup, Layer); getestet mit archivierten Berichten | Test mit aktuellen Berichten ab Saisonstart 2026/27; weitere Länder als Provider (Phase 4) | AVALANCHE_ARCHITECTURE, LAWINENLAGE_ANALYSE |
-| **Wetter** | Wetter am Punkt (Open-Meteo, WEB-T1) und Wetter entlang der Route (RI10) | GeoSphere (Phase 2), Weather Intelligence Popup (WEB-T7, niedrige Priorität) | DATENQUELLEN |
+| **Wetter** | Wetter am Punkt (Open-Meteo, WEB-T1; im Klick-Popup seit UX4b, WEB-T7) und Wetter entlang der Route (RI10) | GeoSphere (Phase 2) | DATENQUELLEN |
 | **Route Intelligence, Ebene 2: eigene Route** | Umgesetzt (RI1–RI10): GPX lokal laden, Karte, Statistik, Höhenprofil, Routenverwaltung im Browser, Schutzgebiete, Sperrungen, Lawinenlage und Wetter entlang der Route | Saisontest der Lawinenanzeige (RI9b); Wegschwierigkeit (sac_scale, OSM) zurückgestellt | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz), noch ohne Anzeige | RI13 Steigung, RI14 Exposition, RI15 Gelände im Profil; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15f–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design) | Befundmodell und Befundliste (RI16, RI17), Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
-| **Mountain Radar Toolbox** | Website: Wetter, Koordinaten und Höhe am Punkt (UX4a); Mobile: Zukunft | Website-Werkzeuge WEB-T4 bis T6 (Phase 1; WEB-T2 und T3 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
+| **Mountain Radar Toolbox** | Website: Wetter, Koordinaten und Höhe am Punkt (UX4a); Mobile: Zukunft | Website-Werkzeuge WEB-T4 bis T6 (Phase 1; WEB-T2, T3 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
-| **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b und UX4a umgesetzt: Klick auf die Karte zeigt Koordinaten und Höhe im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX4b Wetter im Punktinfo-Popup, UX5–UX8 Karten und Maßstab, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
+| **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a und UX4b umgesetzt: Klick auf die Karte zeigt Koordinaten, Höhe und Wetter im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX4b Wetter im Punktinfo-Popup, UX5–UX8 Karten und Maßstab, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
 | **Landing Experience** | LP1–LP8b erledigt: Startseite mit Erklärung, Quellen, Vision, Navigation, SEO, absolute Metadaten (öffentliche Adresse GitHub Pages) | Texte an ausgelieferte Funktionen anpassen (RI-L); Sharing-Vorschau mit Debugger prüfen | Checkliste, Abschnitt „Landing Experience“ |
 | **Daten und Infrastruktur** | DTP, Closures, Euregio, SLF, Open-Meteo, OSM-Kacheln produktiv | OSM Overpass, Basemap.at, GeoSphere; Unfalllayer, Unfall-Heatmap, Digiway Absturzrisiko (Recherche und Konzept, Phase 3) | DATENQUELLEN |
 | **Mobile App, PWA, Offline** | Zukunft | Nach Phase 4 | – |
@@ -185,13 +185,13 @@ Datenquellen für alle Module sind in **DATENQUELLEN.md** dokumentiert.
 - **WEB-T4:** Entfernung zum Standort (Phase 1)
 - **WEB-T5:** Entfernung zwischen zwei Punkten (Phase 1)
 - **WEB-T6:** Höhenprofil entlang Linie (Phase 1)
-- **WEB-T7:** Weather Intelligence Popup 🟡 Geplant (nicht implementiert, Priorität niedriger als die laufende Design-Migration; siehe unten)
+- **WEB-T7:** Weather Intelligence Popup ✅ umgesetzt mit UX4b (Wetter im Punktinfo-Popup; siehe unten)
 
-### WEB-T7 — Weather Intelligence Popup (geplant)
+### WEB-T7 — Weather Intelligence Popup (umgesetzt mit UX4b)
 
 **Beschreibung:** Beim Klick auf die Karte erscheint optional ein Wetter-Popup direkt an der gewählten Position. Es baut auf dem gemeinsamen Popup-System von D8a–D8c auf (`mr-popup`, `.pa-pop`, `.pa-pop-head`, `.mr-kv`) und zeigt nur reale Wetterdaten, die heute bereits vorhanden sind.
 
-**Status:** Geplant, nicht implementiert. **Priorität:** nach der abgeschlossenen Design-Migration (D1–D13) frei planbar.
+**Status:** Umgesetzt (UX4b, 01.12.2026) als Abschnitt „Wetter“ im Punktinfo-Popup aus UX4a: eine Abfrage je Klick, geteilt mit der Wetterkarte; Niederschlag aktuell wird angezeigt; Standorthöhe des Wettermodells bewusst nicht (das Popup zeigt die Höhe des Höhenmodells); kein Schalter; Wetterkarte der Seitenleiste bleibt; Wetter-Pin bleibt nicht anklickbar. Die folgende Beschreibung gilt weiter als Regelwerk.
 
 **Einordnung:** Toolbox (WEB-T1 „Wetter am Punkt“ zeigt die Werte heute nur in der Wetter-Karte der Seitenleiste). Bewusst *nicht* unter „Wetterintegration (Phase 2)“: Phase 2 (GeoSphere, „Wetter-am-Punkt erweitert“, Wetterrisiko) bringt neue Daten und Modelle, dieses Feature stellt nur vorhandene Daten an der Kartenposition dar.
 
@@ -257,7 +257,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [ ] Wegschwierigkeit-Matching (sac_scale)
 - [ ] Website Toolbox: Koordinaten & Höhe
 - [ ] Website Toolbox: Entfernungsmessungen
-- [ ] Website Toolbox: Weather Intelligence Popup (WEB-T7, geplant, niedrige Priorität, nach der Design-Migration)
+- [x] Website Toolbox: Weather Intelligence Popup (WEB-T7, umgesetzt mit UX4b)
 - [ ] Basemap.at Integration
 
 ### Phase 2 — Status: IN PROGRESS
@@ -332,7 +332,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] UX3a Routenmenü unten: GPX laden, andere GPX laden, Route entfernen, auf diesem Gerät speichern (ab 1200 px am unteren Kartenrand, darunter in der Seitenleiste; `js/route_bar.js`)
 - [x] UX3b Routenmenü: Höhenprofil, Statistik und Kontextblöcke ins neue Menü
 - [x] UX4a Punktinfo per Klick: Koordinaten und Höhe (WEB-T2, WEB-T3)
-- [ ] UX4b Punktinfo per Klick: Wetter im selben Popup (WEB-T7)
+- [x] UX4b Punktinfo per Klick: Wetter im selben Popup (WEB-T7)
 - [ ] UX5 Karten im Kartenmenü klar benennen
 - [ ] UX6 Weitere Karten: Quellenentscheidung (freemap.eu, Freizeitkarte, OpenSlopeMap, Schummerung Österreich)
 - [ ] UX7 Weitere Karten einbinden (je bestätigter Karte ein PR)
@@ -420,6 +420,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.45 | 2026-12-01 | UX4b umgesetzt (WEB-T7): Wetter im Punktinfo-Popup, eine Abfrage je Klick geteilt mit der Wetterkarte, Fehlerzustand wie bisher; Tests `scripts/test_point_info*.html` erweitert |
 | 4.44 | 2026-12-01 | UX4a umgesetzt (WEB-T2, WEB-T3): Klick auf die Karte öffnet ein Popup mit Koordinaten und Höhe (Modellhöhe mit Quellenhinweis), Vorrang für Sperrungen, Schutzgebiete, Lawinenlage und Route; Tests `scripts/test_point_info*.html` |
 | 4.43 | 2026-12-01 | UX3b umgesetzt: Höhenprofil, Statistik, „Entlang der Route“, Lawinenlage, Wetter und „Meine Routen“ als Abschnitte im Routenmenü (ein- und ausklappbar, wächst nach oben); Karte „Routendetails“ entfällt; Tests in `scripts/test_routebar.html` |
 | 4.42 | 2026-12-01 | UX3a umgesetzt: Routenmenü (GPX laden, andere GPX laden, Route entfernen, speichern) als schwebende Karte am unteren Kartenrand ab 1200 px; Karte „Routendetails“ in der Seitenleiste bis UX3b; Tests `scripts/test_routebar.html` |

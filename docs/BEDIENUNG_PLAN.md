@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b und UX4a umgesetzt; UX4b–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a und UX4b umgesetzt; UX5–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -160,11 +160,13 @@ Status: Umgesetzt. Schicht: Logik zuerst, dann Anzeige. Ersetzt WEB-T2 (Koordina
 
 # UX4b – Punktinfo: Wetter im Popup
 
-Status: Geplant. Schicht: Anzeige. Entspricht WEB-T7 (Weather Intelligence Popup).
+Status: Umgesetzt. Schicht: Anzeige. Entspricht WEB-T7 (Weather Intelligence Popup).
 
 **Ziel:** Das Wetter am angeklickten Punkt erscheint im selben Popup wie Koordinaten und Höhe.
 
 **Umfang:** Nur vorhandene Wetterdaten (`js/weather.js`, eine Abfrage je Punkt), Regeln wie in WEB-T7: keine neue Quelle, keine zweite Abfrage, Fehlerzustand wie heute.
+
+**Umsetzung und Entscheidungen:** Das Popup aus UX4a hat einen dritten Abschnitt „Wetter“ (Reihenfolge: Koordinaten, Höhe, Wetter, Kopieren). `loadWeather` gibt jetzt die Vorhersage zurück; `initPointInfo(map, loadWeather)` ruft es bei jedem Kartenklick einmal auf und trägt dieselbe Antwort ins Popup ein, die auch die Wetterkarte füllt (der frühere Klick-Handler in `js/app.js` entfällt, es gibt keine zweite Abfrage). Angezeigt werden Temperatur und Zustand, gefühlt, Wind/Böen, Niederschlag (bisher abgefragt, aber unsichtbar), Nullgradgrenze und „Stand HH:MM Uhr · Open-Meteo“; fehlende Werte als „–“, Fehlerfall mit dem bisherigen Text „Wetterdaten sind gerade nicht abrufbar.“ (Anzeige in Popup und Wetterkarte, Zustand in der Datenstatus-Leiste wie bisher). Die Standorthöhe laut Wettermodell steht nicht im Popup, dort gilt die Modellhöhe des Höhenmodells (zwei Höhenangaben nebeneinander würden verwirren). Entscheidungen zu den offenen Punkten aus WEB-T7: kein Schalter, das Wetter gehört fest zum Punktinfo-Popup; „Für Kartenmitte“ und „Mein Standort“ aktualisieren nur die Wetterkarte (kein Popup); der Wetter-Pin bleibt nicht anklickbar. **Die Wetterkarte der Seitenleiste bleibt** (Startwert, Kartenmitte, Standort, Viertagesausblick); bei eingeklappter Seitenleiste ist das Wetter eines Klicks jetzt im Popup sichtbar, womit die in UX2b genannte Lücke geschlossen ist. Vorrang: Auch bei einem Klick auf eine Sperrung, ein Schutzgebiet, die Lawinenlage oder die Route wird das Wetter wie früher für die Wetterkarte geladen, das Popup bleibt aber deren eigenes.
 
 **Nicht im Umfang:** neue Wettermodelle, GeoSphere (UX10), Wetterlogik erweitern.
 

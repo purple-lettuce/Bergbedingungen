@@ -2,6 +2,7 @@
 // Koordinaten als Dezimalgrad, Höhentexte mit Hinweis auf Art und Quelle des Höhenwerts, Regel, welche Klicks ein Punktinfo-Popup öffnen.
 
 import { ERR_TEXT } from './dem_logic.js';
+import { WX_CODES } from './weather_api.js';
 
 export var DECIMALS = 5;   // etwa 1 m; mehr Stellen täuschen eine Genauigkeit vor, die der Klick nicht hat
 
@@ -41,6 +42,30 @@ export function elevationView(res) {
     return { state: 'ok', value: meters(res.ele), note: 'Modellhöhe aus der Ersatzquelle AWS Terrain Tiles (gröber als Copernicus GLO-30); kann von der Höhe vor Ort deutlich abweichen.' };
   }
   return { state: 'ok', value: meters(res.ele), note: 'Modellhöhe Copernicus GLO-30 (Oberflächenmodell, ca. 30 m Raster, inklusive Bewuchs und Gebäude); kann von der Gipfelhöhe oder der Höhe vor Ort abweichen.' };
+}
+
+function round(n, unit) { return n == null || !isFinite(n) ? '–' : Math.round(n) + unit; }
+
+// Anzeige des Wetters (UX4b) aus der Antwort von loadWeather/parseForecast. Nur vorhandene Werte, fehlende als „–“ (Regeln WEB-T7).
+// Eingabe: Vorhersage-Objekt, null = wird geladen, false = Abruf fehlgeschlagen. Ausgabe: { state, temp, desc, rows: [[Beschriftung, Wert]], stand, text }
+export function weatherView(d) {
+  if (d === null || d === undefined) return { state: 'loading', text: 'Wetter wird geladen …', rows: [] };
+  if (d === false) return { state: 'error', text: 'Wetterdaten sind gerade nicht abrufbar.', rows: [] };
+  var fl = d.freezingLevel;
+  var precip = d.precipitation == null || !isFinite(d.precipitation) ? '–' : d.precipitation.toFixed(1).replace('.', ',') + ' mm';
+  return {
+    state: 'ok',
+    temp: round(d.temperature, ' °C'),
+    desc: WX_CODES[d.code] || '',
+    rows: [
+      ['Gefühlt', round(d.apparent, ' °C')],
+      ['Wind / Böen', d.wind == null && d.gust == null ? '–' : round(d.wind, '') + ' / ' + round(d.gust, '') + ' km/h'],
+      ['Niederschlag', precip],
+      ['Nullgradgrenze', fl == null || !isFinite(fl) ? '–' : Math.round(fl / 10) * 10 + ' m']
+    ],
+    stand: typeof d.time === 'string' && d.time.length >= 16 ? 'Stand ' + d.time.slice(11, 16) + ' Uhr' : '',
+    text: ''
+  };
 }
 
 // Soll ein Klick ein Punktinfo-Popup öffnen? Nicht, wenn er eine Sperrung, ein Schutzgebiet, die Lawinenlage oder die Route trifft:

@@ -10,6 +10,7 @@
 // - Fehlerfall: Höhenmodell nicht erreichbar → „nicht verfügbar“ mit Grund, Koordinaten bleiben,
 // - ein zweiter Klick ersetzt das Popup; ein spät eintreffendes Ergebnis des ersten Klicks überschreibt das zweite nicht,
 // - Vorrang: ein echter Klick auf eine Fläche mit eigenem Popup öffnet nur dieses (kein Punktinfo-Popup),
+// - Wetter im selben Popup aus derselben Antwort wie die Wetterkarte (genau eine Abfrage je Klick), Fehlerfall wie heute, späte Antworten überschreiben nichts,
 // - Koordinaten kopieren meldet Erfolg oder Misserfolg, nichts bleibt stumm.
 // Braucht keine Netzwerkverbindung.
 var results = [];
@@ -38,9 +39,18 @@ function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.rou
   var DL = await win.eval("import(" + JSON.stringify(base + 'dem_logic.js') + ")");
   DEM.configure({ fetchImage: function () { return (gate || Promise.resolve()).then(function () { if (mode === 'fail') throw new DL.DemError(DL.ERR.NETWORK, 'test'); return img(1234); }); } });
   function click(lat, lng, target) { map.fire('click', { latlng: L.latLng(lat, lng), containerPoint: map.latLngToContainerPoint([lat, lng]), originalEvent: { target: target || map.getContainer() } }); }
-  function pop() { return d.querySelector('.mr-popup--point'); }
+  function pop() { var l = d.querySelectorAll('.mr-popup--point'); return l.length ? l[l.length - 1] : null; }   // ein geschlossenes Popup blendet kurz aus (Fade), das aktuelle ist das letzte
   function text() { var p = pop(); return p ? p.textContent : ''; }
 
+  // Open-Meteo ersetzen: zählt Abfragen, kann verzögert oder fehlerhaft antworten
+  var wxCount = 0, wxMode = 'ok', wxGate = null, origFetch = win.fetch.bind(win);
+  var FCBODY = { elevation: 1900, current: { time: '2026-12-01T12:30', temperature_2m: 3.4, apparent_temperature: 0.6, precipitation: 0.2, wind_speed_10m: 12.2, wind_gusts_10m: 30.4, weather_code: 2 },
+    hourly: { time: ['2026-12-01T12:00'], freezing_level_height: [2104] }, daily: { time: ['2026-12-01'], temperature_2m_max: [5], temperature_2m_min: [-1], precipitation_sum: [0.4], wind_gusts_10m_max: [40], weather_code: [2] } };
+  win.fetch = function (url) {
+    if (!/open-meteo/.test(String(url))) return origFetch(url);
+    wxCount++;
+    return (wxGate || Promise.resolve()).then(function () { return wxMode === 'ok' ? { ok: true, json: function () { return Promise.resolve(FCBODY); } } : { ok: false, status: 500 }; });
+  };
   map.setView([47.2, 11.4], 12, { animate: false });
   gate = new Promise(function (r) { window.__release = r; });
   click(47.2654321, 11.3948512);
@@ -64,12 +74,29 @@ function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.rou
   release1(); await wait(600);
   ok('spät eintreffendes Ergebnis des ersten Klicks überschreibt das zweite Popup nicht', /47,15000° N/.test(text()) && /1\.234 m/.test(text()));
 
+  // Wetter im Popup
+  wxCount = 0; click(47.21, 11.41); await wait(700);
+  ok('Wetter erscheint im Popup: Temperatur, Zustand, Wind, Niederschlag, Nullgradgrenze, Stand', /3 °C/.test(text()) && /Wolkig/.test(text()) && /12 \/ 30 km\/h/.test(text()) && /0,2 mm/.test(text()) && /2100 m/.test(text()) && /Stand 12:30/.test(text()), text());
+  ok('Reihenfolge der Abschnitte: Koordinaten, Höhe, Wetter', text().indexOf('Breite') < text().indexOf('Höhe') && text().indexOf('Höhe') < text().indexOf('Wetter'), text());
+  ok('Klick löst genau eine Wetterabfrage aus (Popup und Wetterkarte teilen sie)', wxCount === 1, String(wxCount));
+  ok('Wetterkarte der Seitenleiste zeigt dieselben Werte', /3 °C/.test(d.getElementById('wx').textContent) && /Wolkig/.test(d.getElementById('wx').textContent), d.getElementById('wx').textContent.slice(0, 80));
+  wxMode = 'fail'; click(47.22, 11.42); await wait(700);
+  ok('Wetter-Fehler: Meldung wie heute im Popup und in der Wetterkarte, Höhe bleibt', /Wetterdaten sind gerade nicht abrufbar/.test(text()) && /1\.234 m/.test(text()) && /Wetterdaten sind gerade nicht abrufbar/.test(d.getElementById('wx').textContent), text());
+  wxMode = 'ok';
+  wxGate = new Promise(function (r) { window.__relw = r; });
+  click(47.23, 11.43); var relw = window.__relw; wxGate = null;
+  ok('Wetter wird geladen: Hinweis im Popup', /Wetter wird geladen/.test(text()), text());
+  click(47.24, 11.44); await wait(700);
+  relw(); await wait(500);
+  ok('spät eintreffendes Wetter des ersten Klicks überschreibt das zweite Popup nicht', /47,24000° N/.test(text()) && /3 °C/.test(text()) && d.querySelectorAll('.mr-popup--point').length === 1, text());
+
   // Vorrang: echte Fläche mit eigenem Popup
   var poly = L.polygon([[47.30, 11.30], [47.30, 11.40], [47.36, 11.40], [47.36, 11.30]]).addTo(map).bindPopup('<b>Testsperrung</b>');
   map.setView([47.33, 11.35], 12, { animate: false }); await wait(500);
   var el = poly.getElement(), pt = map.latLngToContainerPoint([47.33, 11.35]), r = map.getContainer().getBoundingClientRect();
   el.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + pt.x, clientY: r.top + pt.y, view: win }));
   await wait(500);
+  wxCount = 0;
   ok('Vorrang: Klick auf eine Fläche öffnet nur deren Popup, kein Punktinfo-Popup', /Testsperrung/.test(d.querySelector('.leaflet-popup') ? d.querySelector('.leaflet-popup').textContent : '') && !pop(), d.querySelectorAll('.leaflet-popup').length + ' Popups');
   map.removeLayer(poly);
   map.closePopup();

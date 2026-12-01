@@ -1,10 +1,10 @@
 // Punktinfo (UX4a): Ein Klick auf eine freie Stelle der Karte öffnet ein Popup mit Koordinaten und Höhe des Punkts.
-// Die Koordinaten erscheinen sofort, die Höhe (js/dem.js, elevationAt) wird nachgeladen und ersetzt „wird geladen …“,
-// auch im Fehlerfall mit einer Meldung. Sperrungen, Schutzgebiete, Lawinenlage und Route behalten ihre Popups (Vorrang, siehe point_info_logic.js).
+// Die Koordinaten erscheinen sofort, die Höhe (js/dem.js, elevationAt) und das Wetter (UX4b, dieselbe Antwort, die auch die Wetterkarte der
+// Seitenleiste füllt, keine zweite Abfrage) werden nachgeladen und ersetzen „wird geladen …“, auch im Fehlerfall mit einer Meldung. Sperrungen, Schutzgebiete, Lawinenlage und Route behalten ihre Popups (Vorrang, siehe point_info_logic.js).
 // Leaflet (`L`) wird vorher über vendor/leaflet/leaflet.js global geladen.
 
 import { elevationAt } from './dem.js';
-import { formatCoords, coordsCopyText, elevationView, opensPointInfo, wrapLon } from './point_info_logic.js';
+import { formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo, wrapLon } from './point_info_logic.js';
 
 function build(lat, lon) {
   var root = document.createElement('div');
@@ -21,6 +21,14 @@ function build(lat, lon) {
   });
   var note = document.createElement('p');
   note.className = 'mr-text-muted mr-text-sm mr-m-0';
+  var wx = document.createElement('div');
+  wx.className = 'mr-stack mr-gap-xs mr-divider-top mr-pointinfo__wx';
+  var wxh = document.createElement('h3');
+  wxh.className = 'mr-label'; wxh.textContent = 'Wetter';
+  var wxb = document.createElement('div');
+  wxb.className = 'mr-stack mr-gap-xs';
+  wxb.setAttribute('aria-live', 'polite');
+  wx.append(wxh, wxb);
   var copy = document.createElement('button');
   copy.type = 'button';
   copy.textContent = 'Koordinaten kopieren';
@@ -33,24 +41,41 @@ function build(lat, lon) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
     else done(false);
   });
-  root.append(kv, note, copy, live);
-  return { root: root, setElevation: function (view) { dds[2].textContent = view.value; note.textContent = view.note; root.dataset.elevation = view.state; } };
+  root.append(kv, note, wx, copy, live);
+  function setWeather(view) {
+    root.dataset.weather = view.state;
+    wxb.textContent = '';
+    if (view.state !== 'ok') { var m = document.createElement('p'); m.className = 'mr-text-muted mr-text-sm mr-m-0'; m.textContent = view.text; wxb.append(m); return; }
+    var now = document.createElement('p');
+    now.className = 'mr-m-0';
+    var t = document.createElement('b'); t.textContent = view.temp;
+    now.append(t, view.desc ? ' · ' + view.desc : '');
+    var dl = document.createElement('dl'); dl.className = 'mr-kv';
+    view.rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.append(dt, dd); });
+    wxb.append(now, dl);
+    if (view.stand) { var s = document.createElement('p'); s.className = 'mr-text-muted mr-text-sm mr-m-0'; s.textContent = view.stand + ' · Open-Meteo'; wxb.append(s); }
+  }
+  return { root: root, setWeather: setWeather, setElevation: function (view) { dds[2].textContent = view.value; note.textContent = view.note; root.dataset.elevation = view.state; } };
 }
 
-export function initPointInfo(map) {
+// loadWeather(lat, lon): lädt das Wetter für die Wetterkarte und liefert die Vorhersage (oder null). Es wird bei jedem Klick aufgerufen,
+// auch wenn ein Sperrungs-, Schutzgebiets-, Lawinen- oder Routen-Popup Vorrang hat (die Wetterkarte folgt wie früher jedem Klick).
+export function initPointInfo(map, loadWeather) {
   var current = 0;   // nur das Ergebnis des zuletzt geöffneten Popups wird eingetragen
   map.on('click', function (ev) {
     var oe = ev.originalEvent;
-    if (!opensPointInfo(oe && oe.target)) return;
     var lat = ev.latlng.lat, lon = wrapLon(ev.latlng.lng);
+    var weather = loadWeather ? loadWeather(lat, lon) : Promise.resolve(null);
+    if (!opensPointInfo(oe && oe.target)) return;
     var token = ++current;
     var ui = build(lat, lon);
     ui.setElevation(elevationView(null));
+    ui.setWeather(weatherView(null));
     var popup = L.popup({ className: 'mr-popup mr-popup--point', maxWidth: 320, minWidth: 220 }).setLatLng([lat, lon]).setContent(ui.root).openOn(map);
-    elevationAt(lat, lon).then(function (res) { return res; }, function (e) { return { error: e && e.code }; }).then(function (res) {
-      if (token !== current || !map.hasLayer(popup)) return;
-      ui.setElevation(elevationView(res));
-      popup.update();
-    });
+    function fill(apply) { return function (res) { if (token !== current || !map.hasLayer(popup)) return; apply(res); popup.update(); }; }
+    elevationAt(lat, lon).then(function (res) { return res; }, function (e) { return { error: e && e.code }; })
+      .then(fill(function (res) { ui.setElevation(elevationView(res)); }));
+    Promise.resolve(weather).then(function (d) { return d || false; }, function () { return false; })
+      .then(fill(function (d) { ui.setWeather(weatherView(d)); }));
   });
 }
