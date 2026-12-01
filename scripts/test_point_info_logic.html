@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests point_info_logic.js (Punktinfo, UX4a)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+import { wrapLon, formatCoords, coordsCopyText, elevationView, opensPointInfo } from '../js/point_info_logic.js';
+
+var results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+
+test('wrapLon: Werte im Bereich bleiben, Kartenkopien der Welt werden zurückgeholt', function () {
+  eq([wrapLon(11.5), wrapLon(-11.5), wrapLon(371.5), wrapLon(-348.5), wrapLon(180), wrapLon(-180), wrapLon(540)], [11.5, -11.5, 11.5, 11.5, 180, -180, 180]);
+});
+test('formatCoords: Dezimalgrad mit Komma, fünf Stellen, Himmelsrichtung', function () {
+  eq(formatCoords(47.265432, 11.394851), { lat: '47,26543° N', lon: '11,39485° O', text: '47,26543° N, 11,39485° O' });
+});
+test('formatCoords: Süd und West ohne Vorzeichen, Länge wird zurückgeholt', function () {
+  eq(formatCoords(-33.5, -70.25), { lat: '33,50000° S', lon: '70,25000° W', text: '33,50000° S, 70,25000° W' });
+  eq(formatCoords(47, 371.5).lon, '11,50000° O');
+});
+test('coordsCopyText: Punkt als Trennzeichen, einfügbar in Karten-Apps', function () {
+  eq(coordsCopyText(47.265432, 11.394851), '47.26543, 11.39485');
+  eq(coordsCopyText(-33.5, 290), '-33.50000, -70.00000');
+});
+test('elevationView: noch nicht geladen', function () {
+  eq(elevationView(null), { state: 'loading', value: 'wird geladen …', note: '' });
+});
+test('elevationView: Copernicus-Wert mit Hinweis auf Modellhöhe und Abweichung vom Gipfel', function () {
+  var v = elevationView({ ele: 1234.4, source: 'copernicus', kind: 'surface' });
+  eq(v.state, 'ok'); eq(v.value, '1.234 m');
+  if (!/Copernicus GLO-30/.test(v.note) || !/Oberflächenmodell/.test(v.note) || !/Gipfelhöhe/.test(v.note)) throw new Error(v.note);
+});
+test('elevationView: Ersatzquelle Terrain Tiles wird benannt', function () {
+  var v = elevationView({ ele: 2999.6, source: 'terrain', kind: 'mixed' });
+  eq(v.value, '3.000 m');
+  if (!/Terrain Tiles/.test(v.note) || /Copernicus/.test(v.note.replace('Copernicus GLO-30)', ''))) throw new Error(v.note);
+});
+test('elevationView: NoData und Fehler sagen „nicht verfügbar“ mit Grund', function () {
+  eq(elevationView({ ele: null, source: 'copernicus' }).state, 'none');
+  var e = elevationView({ error: 'network' });
+  eq([e.state, e.value, e.note], ['error', 'nicht verfügbar', 'Höhe nicht verfügbar: Höhenmodell nicht abrufbar.']);
+  eq(elevationView({ error: 'outside' }).note, 'Höhe nicht verfügbar: außerhalb der Abdeckung.');
+  eq(elevationView({ error: 'unbekannt' }).note, 'Höhe nicht verfügbar.');
+});
+test('elevationView: Höhe 0 m und negative Höhen sind gültige Werte', function () {
+  eq(elevationView({ ele: 0, source: 'copernicus' }).value, '0 m');
+  eq(elevationView({ ele: -12.4, source: 'copernicus' }).state, 'ok');
+});
+test('opensPointInfo: freie Fläche ja; Sperrung, Schutzgebiet, Route, Popup und Bedienelemente nein', function () {
+  var map = document.createElement('div'); map.className = 'leaflet-container';
+  var pane = document.createElement('div'); var path = document.createElement('div'); path.className = 'leaflet-interactive';
+  var inner = document.createElement('span'); path.append(inner); pane.append(path); map.append(pane);
+  var popup = document.createElement('div'); popup.className = 'leaflet-popup'; var pc = document.createElement('b'); popup.append(pc); map.append(popup);
+  var ctl = document.createElement('div'); ctl.className = 'leaflet-control'; map.append(ctl);
+  eq([opensPointInfo(map), opensPointInfo(pane), opensPointInfo(null)], [true, true, true]);
+  eq([opensPointInfo(path), opensPointInfo(inner), opensPointInfo(pc), opensPointInfo(ctl)], [false, false, false, false]);
+});
+
+document.getElementById('result').textContent = JSON.stringify({ passed: results.filter(function (r) { return r.ok; }).length, failed: results.filter(function (r) { return !r.ok; }).length, results: results });
+</script>

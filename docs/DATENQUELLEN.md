@@ -585,6 +585,7 @@ Alpine Risk Engine (Zielmodul)
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.0 | 2026-12-01 | UX4a: Höhen aus Copernicus GLO-30 (Ersatz Terrain Tiles) erscheinen jetzt im Klick-Popup der Karte, mit Hinweis auf Modellhöhe; Quellen und Lizenzhinweis unverändert |
 | 2.9 | 2026-11-27 | Statusübersicht mit ROADMAP abgeglichen (DEM, ALBINA, SLF), Kopfzeile aktualisiert |
 | 2.8 | 2026-11-26 | RI12: Copernicus von OpenTopography im Einsatz, Lizenzhinweis in der Fußzeile, Terrain Tiles als Ersatzquelle (Zoom 12) |
 | 2.7 | 2026-11-26 | RI11: Messergebnis 26.11. eingetragen (OpenTopography-Kopie, BEV 8,09 GB je Kachel, swissALTI3D 2 m 177 KB), E7 bestätigt |
