@@ -66,7 +66,7 @@
       </div>
     </section>
 
-    <section class="mr-card mr-stack" aria-labelledby="route-h">
+    <section id="route-bar" class="mr-card mr-routebar" aria-labelledby="route-h">
       <h2 class="mr-label" id="route-h">Route</h2>
       <div class="mr-cluster">
         <button id="route-load" type="button">GPX laden</button>
@@ -74,6 +74,10 @@
         <button id="route-save" type="button" hidden>Auf diesem Gerät speichern</button>
       </div>
       <input id="route-file" type="file" accept=".gpx,.xml,application/gpx+xml,text/xml" hidden aria-label="GPX-Datei auswählen">
+    </section>
+
+    <section id="route-details" class="mr-card mr-stack" aria-labelledby="route-details-h">
+      <h2 class="mr-label" id="route-details-h">Routendetails</h2>
       <div id="route-info" class="mr-stack mr-gap-xs" role="status" hidden></div>
       <div id="route-profile" class="mr-stack mr-gap-xs" hidden></div>
       <div id="route-context" class="mr-stack mr-gap-xs mr-divider-top" aria-live="polite" hidden></div>

@@ -363,6 +363,7 @@ Die Karten der Seitenleiste bestehen nur aus D3-Komponenten; eigene Regeln gibt 
 | Wetterwerte (Gefühlt, Wind / Böen, Nullgradgrenze, Standorthöhe) | `.mr-kv.mr-kv--stacked` mit `.mr-kv__item` |
 | Tageskacheln | `.mr-card.mr-card--tight` |
 | Aktionen (Für Kartenmitte, Mein Standort) | `.mr-cluster`, abgesetzt durch `.mr-divider-top`; Hinweistext `.mr-text-muted .mr-text-sm` |
+| Routenmenü (UX3a) | `section.mr-card.mr-routebar` mit Mikro-Label „Route“ und `mr-cluster`-Knöpfen; ab 1200 px schwebend am unteren Kartenrand (`--mr-float-gap` Abstand, `--mr-shadow-md`, `--mr-radius-lg`) zwischen Spalte und Dock, darunter normale Karte der Seitenleiste; `js/route_bar.js` |
 | Dock ausblenden (UX2c) | gleicher Reiter `button.mr-aside-toggle.mr-dock-toggle` am linken Rand des Docks, Pfeil › / ‹, eingeklappt am rechten Kartenrand; Klasse `mr-dock-collapsed` |
 | Seitenleiste ausblenden (UX2b) | `button.mr-aside-toggle` (32×72 px, 44 px bei grobem Zeiger) am rechten Rand der Seitenleiste, mittig; Pfeil ‹ / › per `::before`; eingeklappt am linken Kartenrand; nur ab 1200 px; Fläche `--mr-surface`; Logik `js/side_toggle.js` |
 | Einklappbare Kartenüberschrift (UX2) | `h2.mr-label.mr-collapse` mit `button.mr-collapse__btn` (ganze Überschrift ist der Knopf, `aria-expanded`, `aria-controls`); Pfeilmarke ▾ / ▸ per `::after`; Inhalt in einem Container mit `hidden`; Logik `js/collapse.js`; Touch-Ziel 44 px (`.mr-card button`) |

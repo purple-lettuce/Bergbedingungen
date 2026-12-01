@@ -33,7 +33,7 @@ async function check(name, w, h) {
   var f = await openFrame(w, h), d = f.contentDocument, win = f.contentWindow, t = name + ': ';
   ok(t + 'Suchfeld der Seitenleiste ist entfernt', !d.getElementById('q') && !d.querySelector('main > aside input[type=search]'));
   ok(t + 'globale Suche im Header ist vorhanden', !!d.getElementById('gs'));
-  ok(t + 'Seitenleiste hat weiter Wetter, Route und Sperrungen', d.querySelectorAll('main > aside > .mr-card').length === 3);
+  ok(t + 'Seitenleiste und Kartenbereich haben weiter Wetter, Routenmenü, Routendetails und Sperrungen', d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar').length === 4);
 
   var btn = d.getElementById('wx-toggle'), body = d.getElementById('wx-body');
   ok(t + 'Wetterknopf ist ein Knopf in der Überschrift mit aria-controls auf den Inhalt', !!btn && btn.tagName === 'BUTTON' && btn.closest('h2') && btn.getAttribute('aria-controls') === 'wx-body' && !!body);
@@ -45,12 +45,12 @@ async function check(name, w, h) {
   btn.click();
   ok(t + 'zweiter Klick klappt wieder aus', btn.getAttribute('aria-expanded') === 'true' && !body.hidden);
 
-  var cards = Array.prototype.slice.call(d.querySelectorAll('main > aside > .mr-card')), bad = [];
+  var cards = Array.prototype.slice.call(d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar')), bad = [];
   cards.forEach(function (c, i) {
     var s = win.getComputedStyle(c);
     if (alphaOf(s.backgroundColor) !== 1 || parseFloat(s.opacity) !== 1 || (s.backdropFilter && s.backdropFilter !== 'none')) bad.push(i + ':' + s.backgroundColor + '/' + s.opacity + '/' + s.backdropFilter);
   });
-  ok(t + 'Karten der Seitenleiste sind deckend (kein Alpha, keine Deckkraft, kein Weichzeichner)', cards.length === 3 && !bad.length, bad.join('; '));
+  ok(t + 'Karten der Seitenleiste sind deckend (kein Alpha, keine Deckkraft, kein Weichzeichner)', cards.length === 4 && !bad.length, bad.join('; '));
   var tg = d.getElementById('aside-toggle');
   if (w >= 1200) {
     var M = await win.eval("import(" + JSON.stringify(new URL('../js/layout.js', location.href).href) + ")"), map = (await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")")).map;

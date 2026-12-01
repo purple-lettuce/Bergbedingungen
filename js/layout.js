@@ -47,6 +47,9 @@ export function coveredInsets(map) {
   var tab = document.body.classList.contains('mr-aside-collapsed') ? document.getElementById('aside-toggle') : null;
   var edge = tab || side;
   if (edge) out.left = Math.max(0, edge.getBoundingClientRect().right - m.left) + GAP;
+  // Routenmenü am unteren Kartenrand (UX3a), nur solange es dort liegt
+  var rbar = document.getElementById('route-bar');
+  if (rbar && rbar.parentNode === document.querySelector('main')) out.bottom = Math.max(0, m.bottom - rbar.getBoundingClientRect().top) + GAP;
   // Ausgeblendetes Dock (UX2c): nur der Knopf am rechten Rand belegt einen Streifen
   var rtab = document.body.classList.contains('mr-dock-collapsed') ? document.getElementById('dock-toggle') : null;
   var redge = rtab || dock;
@@ -87,5 +90,7 @@ export function initLayout(map) {
     // ohne dass sich die Karte ändert. Die Popup-Ränder müssen dem folgen.
     var bottom = document.querySelector('.leaflet-bottom.leaflet-right');
     if (bottom) new ResizeObserver(function () { refreshPopupLayout(map); }).observe(bottom);
+    var rb = document.getElementById('route-bar');   // Routenmenü (UX3a): Höhe ändert sich beim Umbruch der Knöpfe
+    if (rb) new ResizeObserver(function () { refreshPopupLayout(map); }).observe(rb);
   }
 }

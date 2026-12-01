@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b und UX2c umgesetzt; UX3–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c und UX3a umgesetzt; UX3b–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -86,7 +86,7 @@ Status: Umgesetzt. Schicht: Anzeige.
 
 # UX3a – Routenmenü unten: Struktur und Knöpfe
 
-Status: Geplant. Schicht: Anzeige und Struktur, keine neue Analyse.
+Status: Umgesetzt. Schicht: Anzeige und Struktur, keine neue Analyse.
 
 **Ziel:** Die Route bekommt ein eigenes Menü am unteren Rand statt der Karte „Route“ in der Seitenleiste.
 
@@ -102,6 +102,8 @@ Status: Geplant. Schicht: Anzeige und Struktur, keine neue Analyse.
 **Risiken:** Platz am unteren Rand: Legendenkarte, Attribution, Maßstab (UX8), Bottom Sheet (mobil) und Statusleiste konkurrieren; Überdeckungsabstände in `js/layout.js` (`coveredInsets`, `fitPadded`) müssen die neue Fläche kennen. Bedienung muss ohne Route sinnvoll leer sein (nur „GPX laden“).
 
 **Abhängigkeiten:** D10, D11, RI3, RI6.
+
+**Umsetzung:** Neue Karte `#route-bar` („Route“) mit den vier Knöpfen (Ids und Logik unverändert, `js/route.js` nicht angefasst). Ab 1200 px liegt sie als schwebende Karte am unteren Kartenrand (rechts neben der Seitenleiste, links vom Dock, folgt dem Ausblenden der Spalten aus UX2b/UX2c); `js/route_bar.js` verschiebt das Element nur. `coveredInsets` zählt den belegten Streifen unten mit. **Abweichung vom Plan, bewusst:** Unter 1200 px (klassisch, mobil) bleibt das Menü als eigene Karte in der Seitenleiste bzw. im Bottom Sheet, weil am unteren Rand mobil das Sheet liegt; ein zweites Menü darüber würde Sheet, Legende und Quellenangabe überdecken. Die übrigen Routenblöcke (Statistik, Profil, Kontext, Lawinenlage, Wetter, „Meine Routen“) bleiben bis UX3b in der Seitenleiste in der Karte „Routendetails“, die ohne sichtbaren Inhalt nicht angezeigt wird. Bei ausgeblendeter Seitenleiste sind diese Details bis UX3b nicht sichtbar.
 
 **Definition of Done:** Alle Routenknöpfe im neuen Menü, Verhalten unverändert (Tests RI3, RI6 grün), Überdeckungs- und Layouttests ergänzt, Screenshots Desktop und Mobil, ROADMAP und STYLEGUIDE aktualisiert, PR gemerged.
 
