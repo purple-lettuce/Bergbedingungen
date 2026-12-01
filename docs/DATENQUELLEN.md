@@ -31,7 +31,8 @@ Bergbedingungen
 | SLF Forschungsdaten | 🔬 Geplant | Unfall-Hotspots | 🔴 Sehr hoch |
 | BMI Alpinpolizei | 🔬 Recherche | Unfallstatistiken | 🟠 Hoch |
 | Tirol Data Hub | 🔬 Recherche | Schutzgebiete, Wildlife | 🟡 Mittel |
-| Basemap.at | 🟡 Geplant | Kartografie | 🟡 Mittel |
+| Basemap.at (Gelände, Oberfläche) | 🟡 Entscheidung UX6: ja, Einbau mit UX7a nach Messung der Endpunkte (Spike) | Schummerung Österreich als Karte | 🟡 Mittel |
+| Freemap, OpenSlopeMap, Freizeitkarte (Kartenkacheln) | 🔬 UX6 entschieden: Freemap und OpenSlopeMap später (Rückfrage beim Betreiber), Freizeitkarte nein | weitere Karten im Kartenmenü | 🟡 Mittel |
 | Leaflet Plugins | ✅ In Umsetzung | Frontend | 🟡 Mittel |
 | Météo-France Lawinenlage | 🔬 Recherche | Lawinenlage FR | 🟠 Mittel |
 | AINEVA (Italien) | 🔬 Recherche | Lawinenlage IT | 🟠 Mittel |
@@ -385,12 +386,27 @@ data/avalanche/index.json          (Verzeichnis für Frontend)
 | **Beschreibung** | Österreichische Grundkarten und Hintergrundlayer |
 | **Fachlicher Nutzen** | Hintergrundkarten, Orthofotos, Schummerung, Terrain-Kontext |
 | **Geplanter Einsatz** | Kartendarstellung, UI/UX-Kontext |
-| **Lizenzsituation** | Open Data (CC BY 4.0) ✅ |
+| **Lizenzsituation** | Open Government Data Austria, CC BY 4.0; „for any purpose, even commercially“ ✅ (belegt UX6, siehe unten) |
 | **Priorität** | 🟡 Mittel |
 | **Roadmap-Phase** | Phase 1 (Grundlagen) |
 | **Zugeordnete Module** | GPX Analyse (UI) |
-| **Status** | Geplant |
+| **Status** | Entscheidung UX6: Gelände und Oberfläche ja (Einbau UX7a nach Spike) |
 | **Notizen** | Ergänzt OSM-Daten mit amtlichen Kartographien |
+
+### Weitere Kartenquellen für das Kartenmenü (UX6, Recherche am 01.12.2026, kein Code in der Anwendung)
+
+Maßstab laut Arbeitsplan: keine Karte ohne belegte Nutzungserlaubnis. Wichtig vorab: Leaflet lädt Kartenkacheln als Bilder (`<img>`), dafür ist **kein CORS** nötig; CORS betrifft nur Abrufe per `fetch` (Beschreibungen, Höhenraster). Die Kachel-URLs wurden aus dem Arbeitsrechner nicht abgerufen (Netzwerk gesperrt), die Messung im Browser übernimmt `scripts/spike_tile_sources.html`.
+
+| Quelle | Kachelschema und URL | Zoom, Abdeckung | Lizenz, Namensnennung | Nutzungsbedingungen, Kosten, Last | Aktualität | Entscheidung |
+|---|---|---|---|---|---|---|
+| **basemap.at Gelände** (Schummerung) und **Oberfläche** (Höhe von Bäumen und Gebäuden) | WMTS, `google3857` (Web-Mercator), JPEG, Graustufen: `https://maps1.wien.gv.at/basemap/bmapgelaende/grau/google3857/{z}/{y}/{x}.jpeg` (bzw. `bmapoberflaeche`). Die offizielle Seite nennt als Endpunkt der Beschreibung `https://mapsneu.wien.gv.at/basemapneu/1.0.0/WMTSCapabilities.xml`; die abgerufene ältere Beschreibung (`…/basemap/1.0.0/…`) nennt die Hosts `maps1` bis `maps4.wien.gv.at`. Welcher Host gilt, klärt der Spike | Zoom 0 bis 17 (1 m Auflösung); Österreich mit Randgebieten (Länge 8,78 bis 17,5 Ost, Breite 46,36 bis 49,04 Nord), also ohne Schweiz, Trentino und Südtirol südlich von Bozen | Open Government Data Austria und CC BY 4.0, „for any purpose, even commercially“; Namensnennung „Datenquelle: basemap.at“ mit Link auf basemap.at | Keine Gebühren; keine eigenen Bedingungen für Kachelabruf aus Webanwendungen, keine Ratenbegrenzung angegeben; gemeinsame Infrastruktur aller Nutzer, Verfügbarkeit 99,985 %, kein Exklusivvertrag | Gelände und Oberfläche jährlich | **Ja**, vorbehaltlich Spike (Endpunkt); nur für Österreich |
+| **Freemap** (freemap.eu, Freemap Slovakia), Ebene Outdoor | `https://outdoor.tiles.freemap.sk/{z}/{x}/{y}` (auch `@2x` bis `@4x`) | Zoombereich nicht dokumentiert; Premium-Nutzer erhalten „higher zoom levels on selected map layers“; Outdoor-Karte für 46 europäische Länder, Relief aus nationalen Geländemodellen in 18 Ländern | Kartografie CC BY-SA 2.0; vorgeschrieben: „Mapový vizuál: (c) Freemap Slovakia, CC-BY-SA 2.0“ und „© OpenStreetMap contributors“, bei Kacheln mit ODbL- und CC-BY-SA-Hinweis; DMR20-Relief nur als Bitmap zusammen mit der Freemap-Karte weitergebbar | „The tile sets are free, but please contact the team before using them in larger or high-traffic projects.“ Eine Kachel-API mit Bedingungen wird nicht beschrieben | laufend (OSM-basiert) | **Später**: erst nach Rückfrage beim Team (Betrieb, erwartete Last) und Messung, ob die Zoomstufen ohne Premium reichen und die Alpen abgedeckt sind |
+| **OpenSlopeMap** (openslopemap.org, Hangneigung für Skitouren) | WMTS `https://wmts.openslopemap.org/wmts`; Kartenbezeichnungen und Kachelvorlage stehen nicht auf den gelesenen Seiten, sie kommen aus der Beschreibung (Spike) | Zoom nicht genannt; Österreich, Südtirol, Trentino, Bayern, Slowenien (Projektbericht 2017/18 und Lizenzseite; Schweiz separat); Höhendaten je Land 5 bis 50 m aus offenen Landesdaten | CC BY-SA; Namensnennung „OpenSlopeMap.org“ (Link) | „Eine entgeltliche Weitergabe oder Verwendung in sonstigen Projekten/Webangeboten/Webseiten“ ist ohne ausdrückliche Zustimmung nicht erlaubt; privater Gebrauch frei; keine Lastgrenzen genannt; kostenlos | Datenstände je Land, ohne Datum | **Später**: Zustimmung des Betreibers einholen (Verwendung in einem Webangebot), danach Beschreibung lesen und Layer festlegen. Hängt davon ab, ob Mountain Radar als nicht-kommerzielles Projekt auftritt (Betreiberstatus bestätigen) |
+| **Freizeitkarte OSM** (freizeitkarte-osm.de) | **kein Online-Kachelserver**; angeboten werden Downloads (Garmin, Android/Mapsforge) | – | Karten frei für beliebige Zwecke, Daten ODbL, Höhendaten Sonny (CC BY 4.0), USGS (Public Domain), JAXA (CC BY 4.0) | Nutzung auf eigene Gefahr; Spenden freiwillig | Download-Stände | **Nein** für das Kartenmenü (keine Kacheln zum Abruf; eigene Kachelerzeugung nicht im Umfang) |
+
+**Schummerungskarten Österreich:** Der Wunsch wurde als basemap.at Gelände (Schummerung) gelesen. Ein gleichnamiger Beitrag steht in den Neuigkeiten von OpenSlopeMap, der Inhalt war nicht abrufbar; die Schummerung der Länder (z. B. Steiermark als WMS) wäre ein anderer Weg und ist nicht Teil dieser Entscheidung.
+
+**Quellen der Recherche:** basemap.at (Startseite, Rasterprodukte, Produkte), WMTS-Beschreibung `mapsneu.wien.gv.at/basemap/1.0.0/WMTSCapabilities.xml`, OSM-Wiki „AT/basemap“; Freemap (Wiki `wiki.freemap.sk/Copyright`, OSM-Wiki „Freemap Slovakia“, `freemap.sk/llms.txt`); OpenSlopeMap (Seiten „Lizenzen“ und „OpenSlopeMap via WMTS“, Powderguide-Bericht, ODIN-Handbuch); Freizeitkarte (Impressum der Android-Seite). Das Netzwerk des Arbeitsrechners erreicht die Kachelserver nicht; die Aussagen stammen aus den gelesenen Seiten und sind vor dem Einbau einer Karte durch den Spike und, wo nötig, durch Anfrage beim Betreiber zu bestätigen.
 
 ### Leaflet Plugins
 
@@ -532,7 +548,10 @@ Alpine Risk Engine (Zielmodul)
 | DEM Copernicus (OpenTopography) / Terrain Tiles | je Quelle, siehe oben | Nutzungsbedingungen von OpenTopography und Namensnennung vor Einbau zu bestätigen |
 | OSM | ODbL 1.0 ✅ | Klar |
 | GeoSphere | CC BY 4.0 ✅ | Klar |
-| Basemap.at | CC BY 4.0 ✅ | Klar |
+| Basemap.at | CC BY 4.0 und OGD Austria, auch kommerziell ✅ | Klar (UX6), Namensnennung „Datenquelle: basemap.at“ |
+| Freemap (Kacheln) | CC BY-SA 2.0 (Kartografie), ODbL (Daten) | Nutzung frei, Rückfrage bei größerem Einsatz (UX6) |
+| OpenSlopeMap | CC BY-SA | Verwendung in Webangeboten nur mit Zustimmung (UX6) |
+| Freizeitkarte OSM | frei, ODbL | keine Kacheln (UX6) |
 | ALBINA/SLF | CC BY 4.0 ✅ | Klar |
 | Meteostat | CC0 ✅ | Klar |
 | Tirol Hub | CC BY 4.0 (meist) ✅ | Klar |
@@ -585,6 +604,7 @@ Alpine Risk Engine (Zielmodul)
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.1 | 2026-12-01 | UX6: Kartenquellen recherchiert (basemap.at Gelände/Oberfläche, Freemap, OpenSlopeMap, Freizeitkarte), Entscheidungen und Belege eingetragen, Messseite `scripts/spike_tile_sources.html` |
 | 3.0 | 2026-12-01 | UX4a: Höhen aus Copernicus GLO-30 (Ersatz Terrain Tiles) erscheinen jetzt im Klick-Popup der Karte, mit Hinweis auf Modellhöhe; Quellen und Lizenzhinweis unverändert |
 | 2.9 | 2026-11-27 | Statusübersicht mit ROADMAP abgeglichen (DEM, ALBINA, SLF), Kopfzeile aktualisiert |
 | 2.8 | 2026-11-26 | RI12: Copernicus von OpenTopography im Einsatz, Lizenzhinweis in der Fußzeile, Terrain Tiles als Ersatzquelle (Zoom 12) |

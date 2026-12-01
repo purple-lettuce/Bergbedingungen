@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a und UX4b und UX5 umgesetzt; UX6–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5 und UX6 umgesetzt; UX7–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -216,11 +216,22 @@ Begründung: Der Name sagt zuerst, was es für eine Karte ist (Straßenkarte, To
 
 # UX6 – Weitere Karten: Quellenentscheidung und Spike
 
-Status: Geplant. Schicht: Recherche/Entscheidung, Prototyp außerhalb der Anwendung.
+Status: Umgesetzt (Entscheidungen getroffen; die Messung im Browser steht aus). Schicht: Recherche/Entscheidung, Prototyp außerhalb der Anwendung.
 
 **Ziel:** Für jede gewünschte Karte klären, ob und wie sie rechtlich und technisch einbindbar ist.
 
 **Umfang:** Kandidaten: freemap.eu (die verlinkte Ansicht trägt „premium“, Nutzungsbedingungen prüfen), Freizeitkarte OSM, OpenSlopeMap, Schummerungskarten Österreich. Je Quelle: Kachelschema und URL, Auflösung und Zoomstufen, Abdeckung, Lizenz und Namensnennung, Nutzungsbedingungen für Kachelserver (Produktivbetrieb und Last), Abruf aus dem Browser (CORS), Kosten, Aktualität. Ergebnis: Entscheidungsvorlage und Einträge in DATENQUELLEN.
+
+**Ergebnis** (Belege und Einzelheiten in DATENQUELLEN, Abschnitt 7 „Weitere Kartenquellen für das Kartenmenü“):
+
+| Karte | Entscheidung | Beleg, Bedingung |
+|---|---|---|
+| basemap.at Gelände (Schummerung Österreich) und Oberfläche | **Ja** | CC BY 4.0 und OGD Austria, auch kommerziell, Namensnennung „Datenquelle: basemap.at“, keine Gebühren; Zoom 0–17; nur Österreich mit Randgebieten; Endpunkt/Host per Spike bestätigen |
+| Freemap (freemap.eu), Outdoor | **Später** | Kacheln frei, aber „contact the team before using them in larger or high-traffic projects“; Zoombereich und Premium-Grenzen unklar; Namensnennung CC-BY-SA 2.0 und OSM; Rückfrage beim Team, dann Spike |
+| OpenSlopeMap | **Später** | CC BY-SA; Verwendung „in sonstigen Projekten/Webangeboten/Webseiten“ ohne ausdrückliche Zustimmung nicht erlaubt; Zustimmung einholen, danach WMTS-Beschreibung lesen |
+| Freizeitkarte OSM | **Nein** | kein Online-Kachelserver, nur Downloads für Garmin und Android |
+
+Wichtige Erkenntnis: Kartenkacheln brauchen kein CORS (Leaflet lädt sie als Bilder), die in RI11 gefundene CORS-Lage der Höhendaten blockiert die Karten also nicht. Annahmen zur Bestätigung durch den Nutzer: (1) „Schummerungskarten Österreich“ ist basemap.at Gelände; (2) Mountain Radar tritt als nicht-kommerzielles Projekt auf (entscheidend für OpenSlopeMap und Freemap). Das Netzwerk des Arbeitsrechners erreicht die Kachelserver nicht, daher misst `scripts/spike_tile_sources.html` im Browser: Laden, Größe, Abdeckung, WMTS-Beschreibung.
 
 **Nicht im Umfang:** Einbindung in die Anwendung (UX7), eigene Kachelerzeugung.
 
@@ -241,6 +252,8 @@ Status: Geplant (nach UX6). Schicht: Anzeige und Konfiguration. Je bestätigter 
 **Ziel:** Bestätigte Karten stehen im Kartenmenü zur Wahl.
 
 **Umfang:** Kachelebene, Name nach UX5, Namensnennung in Kartenquellenangabe und Fußzeile, Legende falls nötig (z. B. Hangneigungsfarben bei OpenSlopeMap), Hell/Dunkel-Verhalten, Wirkung auf die Kartenoptik (D12) prüfen.
+
+**Anpassung nach UX6:** UX7 gilt nur für bestätigte Karten. Jetzt freigegeben ist **UX7a basemap.at Gelände (Schummerung Österreich), optional Oberfläche**: Name nach UX5-Muster („Schummerung Österreich“, zweite Zeile „Gelände 1 m · basemap.at“), Namensnennung „Datenquelle: basemap.at“ mit Link in Kartenquelle und Fußzeile; die graue JPEG-Kachel ist undurchsichtig, also Basiskarte oder Layer mit Transparenz (prüfen, ob `mix-blend-mode: multiply` über der Straßenkarte trägt); über Zoom 17 und außerhalb Österreichs fehlen Kacheln (`maxNativeZoom` 17, Verhalten und Hinweis festlegen). **UX7b Freemap Outdoor** und **UX7c OpenSlopeMap** erst nach Antwort der Betreiber, je ein eigener PR. Freizeitkarte entfällt.
 
 **Nicht im Umfang:** nicht bestätigte Karten, eigene Kachelerzeugung.
 

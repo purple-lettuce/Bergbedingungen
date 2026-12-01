@@ -516,7 +516,7 @@ Status:
 
 Status:
 
-💡 Idee
+💡 Idee, für Österreich entschieden: basemap.at Gelände als Karte (UX6, Einbau UX7a); Details in DATENQUELLEN, Abschnitt 7
 
 ---
 
