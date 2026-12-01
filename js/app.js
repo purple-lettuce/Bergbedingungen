@@ -16,6 +16,7 @@ import { initDemView } from './dem_view.js';
 import { bindCollapse } from './collapse.js';
 import { initSideToggle } from './side_toggle.js';
 import { initRouteBar } from './route_bar.js';
+import { initPointInfo } from './point_info.js';
 
 // ---------- Ereignisse ----------
 bindCollapse(document.getElementById('wx-toggle'), document.getElementById('wx-body'), true);
@@ -42,6 +43,7 @@ initSearch([protectedAreasSearchSource, closuresSearchSource('closure', 'Sperrun
 initRouteBar(map);
 initRoute();
 initDemView();
+initPointInfo(map);
 
 initClosuresFilter();
 initClosuresLegend();

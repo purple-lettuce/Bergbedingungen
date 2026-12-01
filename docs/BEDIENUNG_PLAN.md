@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a und UX3b umgesetzt; UX4a–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b und UX4a umgesetzt; UX4b–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -135,7 +135,7 @@ Status: Umgesetzt. Schicht: Anzeige.
 
 # UX4a – Punktinfo: Koordinaten und Höhe
 
-Status: Geplant. Schicht: Logik zuerst, dann Anzeige. Ersetzt WEB-T2 (Koordinaten) und WEB-T3 (Höhe) der Toolbox.
+Status: Umgesetzt. Schicht: Logik zuerst, dann Anzeige. Ersetzt WEB-T2 (Koordinaten) und WEB-T3 (Höhe) der Toolbox.
 
 **Ziel:** Ein Klick auf die Karte zeigt Koordinaten und Höhe des Punkts in einem Popup.
 
@@ -143,6 +143,8 @@ Status: Geplant. Schicht: Logik zuerst, dann Anzeige. Ersetzt WEB-T2 (Koordinate
 - Reine Logik: Koordinatenformatierung (Dezimalgrad; weitere Formate nur, wenn gewünscht), Kopieren in die Zwischenablage.
 - Höhe über `elevationAt` (RI12), mit dem Hinweis auf Quelle und Art (Oberflächenmodell kann von der Gipfelhöhe abweichen, Quelle Copernicus GLO-30, Namensnennung in der Fußzeile).
 - Popup im gemeinsamen Popup-System (`.mr-popup`, `.mr-kv`); Vorrang bleibt bei Sperrungen, Schutzgebieten und Lawinenlage (deren Popups werden nicht verdrängt).
+
+**Umsetzung:** `js/point_info_logic.js` (Koordinatenformat, Kopiertext, Höhentexte, Vorrangregel), `js/point_info.js` (Klick, Popup, Nachladen der Höhe). Koordinaten in Dezimalgrad mit fünf Stellen („47,26543° N, 11,39485° O“; Kopiertext mit Punkt „47.26543, 11.39485“, direkt in Karten-Apps einfügbar), Länge wird auf −180 bis 180 zurückgeholt. Die Höhe kommt aus `elevationAt` und erscheint nach „wird geladen …“; Fehler und NoData zeigen „nicht verfügbar“ mit Grund. Der Quellenhinweis steht im Popup (Copernicus GLO-30 als Oberflächenmodell, Ersatzquelle Terrain Tiles benannt, Abweichung von der Gipfelhöhe), die Namensnennung bleibt in der Fußzeile. Vorrang: Ein Klick, der ein Element mit `leaflet-interactive` trifft (Sperrung, Hinweis, Schutzgebiet, Lawinenregion, Route), öffnet nur dessen Popup; ebenso öffnet ein Klick in ein Popup oder auf ein Bedienelement kein Punktinfo-Popup. Ein spät eintreffendes Höhenergebnis überschreibt das Popup eines neueren Klicks nicht. Der Wetterabruf bei Kartenklick bleibt unverändert (Wetterkarte), bis UX4b das Wetter ins Popup holt. Nicht umgesetzt: weitere Koordinatenformate (UTM, Grad/Minuten), weil der Plan sie nur auf Wunsch vorsah.
 
 **Nicht im Umfang:** Wetter im Popup (UX4b), weitere Infos, Messwerkzeuge (Entfernungen: WEB-T4, WEB-T5 bleiben eigene Pakete).
 

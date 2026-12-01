@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Punktinfo (UX4a): Klick-Popup mit Koordinaten und Höhe</title>
+<pre id="result">läuft …</pre>
+<div id="frames"></div>
+<script>
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
+// Lädt die echte Anwendung (app.html) und ersetzt das Netzwerk des Höhenmodells durch eine künstliche Kachel (1234 m):
+// - Klick auf eine freie Stelle: Popup mit Koordinaten sofort, Höhe „wird geladen …“, danach „1.234 m“ mit Quellenhinweis,
+// - Fehlerfall: Höhenmodell nicht erreichbar → „nicht verfügbar“ mit Grund, Koordinaten bleiben,
+// - ein zweiter Klick ersetzt das Popup; ein spät eintreffendes Ergebnis des ersten Klicks überschreibt das zweite nicht,
+// - Vorrang: ein echter Klick auf eine Fläche mit eigenem Popup öffnet nur dieses (kein Punktinfo-Popup),
+// - Koordinaten kopieren meldet Erfolg oder Misserfolg, nichts bleibt stumm.
+// Braucht keine Netzwerkverbindung.
+var results = [];
+function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function openFrame(w, h) {
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
+    f.src = '../app.html';
+    f.addEventListener('load', function () { wait(2000).then(function () { resolve(f); }); });
+    document.getElementById('frames').appendChild(f);
+  });
+}
+function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.round((m + 32768) * 256); for (var i = 0; i < 256 * 256; i++) { d[i * 4] = (v >> 16) & 255; d[i * 4 + 1] = (v >> 8) & 255; d[i * 4 + 2] = v & 255; d[i * 4 + 3] = 255; } return { data: d, width: 256, height: 256 }; }
+
+(async function () {
+  var f = await openFrame(1440, 900), win = f.contentWindow, d = f.contentDocument, L = win.L;
+  var base = new URL('../js/', location.href).href;
+  var map = (await win.eval("import(" + JSON.stringify(base + 'map.js') + ")")).map;
+  var DEM = await win.eval("import(" + JSON.stringify(base + 'dem.js') + ")");
+  var gate = null, mode = 'ok';
+  DEM.clearCache();
+  DEM.configure({ providers: { copernicus: false, terrain: true } });
+  // Fehler müssen DemError sein: aus dem Modul holen
+  var DL = await win.eval("import(" + JSON.stringify(base + 'dem_logic.js') + ")");
+  DEM.configure({ fetchImage: function () { return (gate || Promise.resolve()).then(function () { if (mode === 'fail') throw new DL.DemError(DL.ERR.NETWORK, 'test'); return img(1234); }); } });
+  function click(lat, lng, target) { map.fire('click', { latlng: L.latLng(lat, lng), containerPoint: map.latLngToContainerPoint([lat, lng]), originalEvent: { target: target || map.getContainer() } }); }
+  function pop() { return d.querySelector('.mr-popup--point'); }
+  function text() { var p = pop(); return p ? p.textContent : ''; }
+
+  map.setView([47.2, 11.4], 12, { animate: false });
+  gate = new Promise(function (r) { window.__release = r; });
+  click(47.2654321, 11.3948512);
+  ok('Klick auf freie Stelle öffnet das Punktinfo-Popup mit Koordinaten sofort', !!pop() && /47,26543° N/.test(text()) && /11,39485° O/.test(text()), text());
+  ok('Höhe zeigt zunächst „wird geladen …“', /wird geladen/.test(text()));
+  window.__release(); gate = null; await wait(600);
+  ok('danach erscheint die Höhe mit Hinweis auf Quelle und Modellhöhe', /1\.234 m/.test(text()) && /Terrain Tiles/.test(text()), text());
+
+  mode = 'fail'; DEM.clearCache();
+  click(47.3, 11.5); await wait(600);
+  ok('Fehlerfall: „nicht verfügbar“ mit Grund, Koordinaten bleiben', /nicht verfügbar/.test(text()) && /Höhenmodell nicht abrufbar/.test(text()) && /47,30000° N/.test(text()), text());
+  mode = 'ok'; DEM.clearCache();
+
+  // Reihenfolge: erster Klick wartet, zweiter Klick liefert sofort
+  gate = new Promise(function (r) { window.__release = r; });
+  click(47.1, 11.1);
+  var release1 = window.__release;
+  gate = null; DEM.clearCache();
+  click(47.15, 11.15); await wait(600);
+  ok('zweiter Klick ersetzt das Popup (genau eines offen)', d.querySelectorAll('.mr-popup--point').length === 1 && /47,15000° N/.test(text()), text());
+  release1(); await wait(600);
+  ok('spät eintreffendes Ergebnis des ersten Klicks überschreibt das zweite Popup nicht', /47,15000° N/.test(text()) && /1\.234 m/.test(text()));
+
+  // Vorrang: echte Fläche mit eigenem Popup
+  var poly = L.polygon([[47.30, 11.30], [47.30, 11.40], [47.36, 11.40], [47.36, 11.30]]).addTo(map).bindPopup('<b>Testsperrung</b>');
+  map.setView([47.33, 11.35], 12, { animate: false }); await wait(500);
+  var el = poly.getElement(), pt = map.latLngToContainerPoint([47.33, 11.35]), r = map.getContainer().getBoundingClientRect();
+  el.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, clientX: r.left + pt.x, clientY: r.top + pt.y, view: win }));
+  await wait(500);
+  ok('Vorrang: Klick auf eine Fläche öffnet nur deren Popup, kein Punktinfo-Popup', /Testsperrung/.test(d.querySelector('.leaflet-popup') ? d.querySelector('.leaflet-popup').textContent : '') && !pop(), d.querySelectorAll('.leaflet-popup').length + ' Popups');
+  map.removeLayer(poly);
+  map.closePopup();
+
+  // Kopieren
+  click(47.2654321, 11.3948512); await wait(600);
+  var btn = Array.prototype.find.call(pop().querySelectorAll('button'), function (b) { return /kopieren/.test(b.textContent); });
+  ok('Knopf „Koordinaten kopieren“ ist ein Knopf im Popup', !!btn && btn.type === 'button');
+  var copied = null;
+  Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { copied = t; return Promise.resolve(); } } });
+  btn.click(); await wait(200);
+  ok('Kopieren legt „47.26543, 11.39485“ in die Zwischenablage und meldet es', copied === '47.26543, 11.39485' && /kopiert/.test(text()), copied + ' / ' + text());
+  Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: function () { return Promise.reject(new Error('verweigert')); } } });
+  btn.click(); await wait(200);
+  ok('Kopieren fehlgeschlagen: Meldung mit den Koordinaten statt Stille', /Kopieren nicht möglich/.test(text()) && /47\.26543/.test(text()), text());
+
+  f.remove();
+  var passed = results.filter(function (x) { return x.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>
