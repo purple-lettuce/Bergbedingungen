@@ -9,6 +9,8 @@ import { fetchForecasts, WX_CODES } from './weather_api.js';
 var wxMarker = null;
 var wxSeq = 0;
 
+// Gibt die Vorhersage zurück (parseForecast-Form) oder null bei Fehler; das Punktinfo-Popup (UX4b) nutzt dieselbe Antwort, es gibt keine zweite Abfrage.
+// Die Wetterkarte der Seitenleiste zeigt nur das Ergebnis der jüngsten Abfrage, der Rückgabewert gehört immer zur eigenen.
 export async function loadWeather(lat, lon) {
   var seq = ++wxSeq;
   if (wxMarker) wxMarker.setLatLng([lat, lon]);
@@ -18,7 +20,7 @@ export async function loadWeather(lat, lon) {
   try {
     var d = (await fetchForecasts([{ lat: lat, lon: lon }], { forecastDays: 4 }))[0];
     if (!d) throw new Error('Antwort ohne aktuelle Werte');
-    if (seq !== wxSeq) return;
+    if (seq !== wxSeq) return d;
     var st = weatherStatus(d.time);
     setSourceStatus('weather', st.state, st.text);
     var fl = d.freezingLevel;
@@ -39,9 +41,11 @@ export async function loadWeather(lat, lon) {
       '<div class="mr-kv__item"><dt>Standorthöhe</dt><dd>' + (d.elevation != null ? Math.round(d.elevation) + ' m' : '–') + '</dd></div>' +
       '</dl><div class="days">' + days + '</div>' +
       '<p class="mr-text-muted mr-text-sm mr-m-0">Gelände-Höhe laut Wettermodell, kann von der Gipfelhöhe abweichen.</p>';
+    return d;
   } catch (e) {
-    if (seq !== wxSeq) return;
+    if (seq !== wxSeq) return null;
     el.wx.innerHTML = '<span class="muted">Wetterdaten sind gerade nicht abrufbar.</span>';
     setSourceStatus('weather', 'unavailable', 'nicht abrufbar');
+    return null;
   }
 }

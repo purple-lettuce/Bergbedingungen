@@ -21,7 +21,6 @@ import { initPointInfo } from './point_info.js';
 // ---------- Ereignisse ----------
 bindCollapse(document.getElementById('wx-toggle'), document.getElementById('wx-body'), true);
 map.on('moveend', scheduleRender);
-map.on('click', function (ev) { loadWeather(ev.latlng.lat, ev.latlng.lng); });
 document.getElementById('wx-center').addEventListener('click', function () { var c = map.getCenter(); loadWeather(c.lat, c.lng); });
 document.getElementById('wx-geo').addEventListener('click', function () {
   if (!navigator.geolocation) { el.wx.innerHTML = '<span class="muted">Standort wird von diesem Browser nicht unterstützt.</span>'; return; }
@@ -43,7 +42,7 @@ initSearch([protectedAreasSearchSource, closuresSearchSource('closure', 'Sperrun
 initRouteBar(map);
 initRoute();
 initDemView();
-initPointInfo(map);
+initPointInfo(map, loadWeather);   // Klick auf die Karte: Wetterkarte und Punktinfo-Popup (UX4b) teilen eine Abfrage
 
 initClosuresFilter();
 initClosuresLegend();
