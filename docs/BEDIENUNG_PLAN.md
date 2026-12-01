@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c und UX3a umgesetzt; UX3b–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a und UX3b umgesetzt; UX4a–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -111,13 +111,15 @@ Status: Umgesetzt. Schicht: Anzeige und Struktur, keine neue Analyse.
 
 # UX3b – Routenmenü: Höhenprofil, Statistik und Kontext
 
-Status: Geplant. Schicht: Anzeige.
+Status: Umgesetzt. Schicht: Anzeige.
 
 **Ziel:** Höhenprofil und die übrigen Routenblöcke ziehen ins neue Menü.
 
 **Umfang:**
 - Höhenprofil (RI5) im Routenmenü mit Hover, Touch und Tastatur wie bisher.
 - Statistik, „Entlang der Route“, Lawinenlage und Wetter entlang der Route (RI4, RI8 bis RI10) und „Meine Routen“: Platzierung im Menü festlegen (Reiter oder Abschnitte); Entscheidung vor der Umsetzung im PR dokumentieren.
+
+**Entscheidung zur Platzierung (Umsetzung):** Abschnitte statt Reiter. Alle Blöcke stehen untereinander in einem Bereich `#route-details` innerhalb der Karte `#route-bar`; jeder Block blendet sich wie bisher selbst aus (`hidden`), damit Reiter nicht mit der Sichtbarkeit der Module abgeglichen werden müssen. Ab 1200 px wächst das Menü vom unteren Kartenrand nach oben (Breite bis 640 px, Details höchstens 52 vh bzw. 460 px, scrollt für sich) und lässt die Reiter von Seitenleiste und Dock frei. Ein Knopf (`#route-details-toggle`, `aria-expanded`, `aria-controls`) klappt die Details ein und aus und erscheint nur, wenn es etwas anzuzeigen gibt; eine neu geladene Route klappt sie wieder auf. Unter 1200 px steht dieselbe Karte in der Seitenleiste bzw. im Bottom Sheet (Entscheidung aus UX3a). Die Karte „Routendetails“ aus UX3a entfällt; Blöcke, Ids und Module (`js/route*.js`) sind unverändert, ebenso Texte und Berechnungen. Damit sind die Routendetails auch bei ausgeblendeter Seitenleiste sichtbar.
 
 **Nicht im Umfang:** neue Analysen, geänderte Texte oder Berechnungen.
 

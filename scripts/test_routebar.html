@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Tests Routenmenü (UX3a): Knöpfe am unteren Kartenrand, Verhalten unverändert</title>
+<title>Tests Routenmenü (UX3a, UX3b): Knöpfe und Routendetails am unteren Kartenrand, Verhalten unverändert</title>
 <pre id="result">läuft …</pre>
 <div id="frames"></div>
 <script>
@@ -9,7 +9,8 @@
 // - ab 1200 px liegt das Routenmenü als schwebende Karte am unteren Kartenrand (nicht mehr in der Seitenleiste), links neben dem Dock,
 //   überdeckt weder Seitenleiste noch Dock; coveredInsets kennt den belegten Streifen; Ausblenden der Spalte (UX2b) verschiebt es mit,
 // - darunter (klassisch, mobil) bleibt es in der Seitenleiste,
-// - ohne Route ist nur „GPX laden“ sichtbar und die Karte „Routendetails“ ist nicht da,
+// - ohne Route ist nur „GPX laden“ sichtbar und es gibt keinen leeren Detailbereich,
+// - Routendetails (Statistik, Höhenprofil usw., UX3b) stehen im Menü und lassen sich ein- und ausklappen; das Menü wächst nach oben,
 // - mit einer Route (Datei über das Auswahlfeld) erscheinen „Andere GPX laden“, „Route entfernen“ und „Auf diesem Gerät speichern“ im Menü,
 //   die Routendetails erscheinen, „Route entfernen“ stellt den Anfangszustand wieder her.
 // Braucht keine Netzwerkverbindung für die Prüfungen (Wetter, Lawinenlage und Höhen entlang der Route dürfen scheitern).
@@ -36,7 +37,8 @@ async function check(w, h, label, floating) {
   var load = d.getElementById('route-load'), clear = d.getElementById('route-clear'), save = d.getElementById('route-save');
   ok(t + 'Knöpfe des Routenmenüs sind vorhanden', bar && load && clear && save && d.getElementById('route-file'));
   ok(t + 'ohne Route ist nur „GPX laden“ sichtbar', win.getComputedStyle(load).display !== 'none' && clear.hidden && save.hidden && load.textContent === 'GPX laden');
-  ok(t + 'ohne Route gibt es keine leere Karte „Routendetails“', win.getComputedStyle(details).display === 'none' || details.getBoundingClientRect().height === 0);
+  var toggle = d.getElementById('route-details-toggle');
+  ok(t + 'ohne Route gibt es keinen leeren Detailbereich und keinen Knopf dafür', win.getComputedStyle(details).display === 'none' && win.getComputedStyle(toggle).display === 'none');
   var M = await win.eval("import(" + JSON.stringify(new URL('../js/layout.js', location.href).href) + ")"), map = (await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")")).map;
   if (floating) {
     var rb = bar.getBoundingClientRect(), mr = main.getBoundingClientRect(), sr = aside.getBoundingClientRect(), dock = d.querySelector('.kl-dock').getBoundingClientRect();
@@ -49,7 +51,7 @@ async function check(w, h, label, floating) {
     ok(t + 'mit ausgeblendeter Seitenleiste rückt das Menü an den linken Rand', rb2.left < rb.left - 200 && rb2.left > 0, rb.left + ' -> ' + rb2.left);
     d.getElementById('aside-toggle').click();
   } else {
-    ok(t + 'Routenmenü bleibt in der Seitenleiste, vor den Routendetails', aside.contains(bar) && bar.nextElementSibling === details);
+    ok(t + 'Routenmenü bleibt in der Seitenleiste, vor den Routendetails', aside.contains(bar) && bar.contains(details) && bar.nextElementSibling === d.getElementById('list').closest('.mr-card'));
   }
   // Route laden über das Auswahlfeld
   var input = d.getElementById('route-file'), dt = new win.DataTransfer();
@@ -57,9 +59,21 @@ async function check(w, h, label, floating) {
   input.files = dt.files; input.dispatchEvent(new win.Event('change', { bubbles: true }));
   await wait(2500);
   ok(t + 'mit Route: „Andere GPX laden“, „Route entfernen“, „Auf diesem Gerät speichern“ im Menü', load.textContent === 'Andere GPX laden' && !clear.hidden && !save.hidden && bar.contains(clear) && bar.contains(save), load.textContent);
-  ok(t + 'mit Route: Routendetails sichtbar mit Name', win.getComputedStyle(details).display !== 'none' && /Testroute/.test(d.getElementById('route-info').textContent));
+  ok(t + 'mit Route: Routendetails stehen im Routenmenü, sichtbar mit Name, Statistik und Höhenprofil', bar.contains(details) && win.getComputedStyle(details).display !== 'none' && /Testroute/.test(d.getElementById('route-info').textContent) && !d.getElementById('route-profile').hidden && d.getElementById('route-profile').querySelector('svg'));
+  var h1 = bar.getBoundingClientRect().height;
+  ok(t + 'Knopf blendet die Details aus und ein (aria-expanded, aria-controls, Beschriftung)', win.getComputedStyle(toggle).display !== 'none' && toggle.getAttribute('aria-controls') === 'route-details' && toggle.getAttribute('aria-expanded') === 'true');
+  toggle.click(); await wait(100);
+  ok(t + 'ausgeblendete Details: Menü wird niedriger, Knopf umbeschriftet, Routenknöpfe bleiben', details.hidden && toggle.getAttribute('aria-expanded') === 'false' && toggle.getAttribute('aria-label') === 'Routendetails einblenden' && bar.getBoundingClientRect().height < h1 - 50 && !clear.hidden, h1 + ' -> ' + bar.getBoundingClientRect().height);
+  toggle.click(); await wait(100);
+  ok(t + 'eingeblendete Details: wieder wie zuvor', !details.hidden && Math.abs(bar.getBoundingClientRect().height - h1) < 3);
+  if (floating) {
+    var rb3 = bar.getBoundingClientRect(), mr3 = main.getBoundingClientRect(), dock3 = d.querySelector('.kl-dock').getBoundingClientRect(), side3 = aside.getBoundingClientRect();
+    var at = d.getElementById('aside-toggle').getBoundingClientRect(), dtb = d.getElementById('dock-toggle').getBoundingClientRect();
+    ok(t + 'Menü mit Details verdeckt die Reiter von Seitenleiste und Dock nicht', rb3.left >= at.right - 1 && rb3.right <= dtb.left + 1, rb3.left + '..' + rb3.right + ' / ' + at.right + ' / ' + dtb.left);
+    ok(t + 'Menü mit Details wächst nach oben, bleibt in der Karte und überlappt weder Seitenleiste noch Dock', rb3.top >= mr3.top && rb3.bottom <= mr3.bottom && rb3.left >= side3.right - 1 && rb3.right <= dock3.left + 1 && M.coveredInsets(map).bottom >= rb3.height, JSON.stringify(rb3));
+  }
   clear.click(); await wait(300);
-  ok(t + 'Route entfernen stellt den Anfangszustand wieder her', load.textContent === 'GPX laden' && clear.hidden && save.hidden && (win.getComputedStyle(details).display === 'none' || details.getBoundingClientRect().height === 0));
+  ok(t + 'Route entfernen stellt den Anfangszustand wieder her', load.textContent === 'GPX laden' && clear.hidden && save.hidden && win.getComputedStyle(details).display === 'none');
   f.remove();
 }
 
