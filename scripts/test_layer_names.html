@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Kartenmenü (UX5): Basiskarten und Layer klar benannt</title>
+<pre id="result">läuft …</pre>
+<div id="frames"></div>
+<script>
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
+// Lädt die echte Anwendung (app.html) und prüft das Bedienfeld "Karten & Layer":
+// - Reihenfolge: Basiskarte, Layer, danach Filter und Legenden; keine englischen Begriffe (Overlay, Kartenstil),
+// - jede Basiskarte und jeder Layer hat einen Namen und eine zweite Zeile mit Inhalt bzw. Quelle,
+// - die Namen der Layer stimmen mit Filter, Legende und Statusleiste überein,
+// - die Quellen stehen in der Namensnennung (Fußzeile bzw. Kartenquelle der Basiskarte),
+// - die Bedienung ist unverändert: genau eine Basiskarte aktiv, Layer ein- und ausschaltbar, Zähler stimmt.
+var results = [];
+function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function openFrame(w, h) {
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
+    f.src = '../app.html';
+    f.addEventListener('load', function () { wait(2000).then(function () { resolve(f); }); });
+    document.getElementById('frames').appendChild(f);
+  });
+}
+function txt(e) { return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+
+async function check(w, h, label) {
+  var t = label + ': ';
+  var f = await openFrame(w, h), win = f.contentWindow, d = f.contentDocument;
+  var secs = Array.prototype.map.call(d.querySelectorAll('.kl-dock .kl-sec > .kl-h'), txt);
+  ok(t + 'Reihenfolge der Abschnitte: Basiskarte, Layer, Filter, Legenden', JSON.stringify(secs.slice(0, 3)) === JSON.stringify(['Basiskarte', 'Layer', 'Filter Sperrungen & Hinweise']) && secs[secs.length - 1] === 'Legende Lawinenlage', secs.join(' | '));
+  var opts = Array.prototype.map.call(d.querySelectorAll('.kl-segment .mr-segment__opt'), function (o) { return [txt(o.querySelector('.kl-name')), txt(o.querySelector('.kl-detail'))]; });
+  ok(t + 'Basiskarten heißen „Straßenkarte“ (OpenStreetMap) und „Topokarte“ (OpenTopoMap, Höhenlinien)', JSON.stringify(opts) === JSON.stringify([['Straßenkarte', 'OpenStreetMap'], ['Topokarte', 'OpenTopoMap, Höhenlinien']]), JSON.stringify(opts));
+  ok(t + 'Gruppe der Basiskarten ist als „Basiskarte“ beschriftet (Radiogruppe)', d.querySelector('.kl-segment').getAttribute('role') === 'radiogroup' && d.querySelector('.kl-segment').getAttribute('aria-label') === 'Basiskarte');
+  var layers = Array.prototype.map.call(d.querySelectorAll('.kl-layer'), function (c) { return [txt(c.querySelector('.kl-name')), txt(c.querySelector('.kl-detail'))]; });
+  ok(t + 'jeder Layer hat Namen und zweite Zeile mit Inhalt und Quelle', layers.length === 3 && layers.every(function (l) { return l[0] && l[1].indexOf('·') > 0; }), JSON.stringify(layers));
+  var names = layers.map(function (l) { return l[0]; });
+  ok(t + 'Namen der Layer: Sperrungen & Hinweise, Schutzgebiete, Lawinenlage', JSON.stringify(names) === JSON.stringify(['Sperrungen & Hinweise', 'Schutzgebiete', 'Lawinenlage']), JSON.stringify(names));
+  ok(t + 'Filter und Legenden verwenden dieselben Namen wie die Layer', names.every(function (n) { return secs.indexOf('Legende ' + n) >= 0; }) && secs.indexOf('Filter Sperrungen & Hinweise') >= 0 && secs.indexOf('Filter Schutzgebiete') >= 0, secs.join(' | '));
+  var bar = txt(d.getElementById('status-bar') || d.querySelector('.mr-statusbar') || d.body).toLowerCase();
+  ok(t + 'Statusleiste nennt dieselben Layer (Sperrungen & Hinweise, Schutzgebiete, Lawinenlage)', ['sperrungen & hinweise', 'schutzgebiete', 'lawinenlage'].every(function (n) { return bar.indexOf(n) >= 0; }));
+  var foot = txt(d.querySelector('footer'));
+  ok(t + 'Fußzeile nennt die Quellen von Straßenkarte, Sperrungen & Hinweise und Lawinenlage', /OpenStreetMap/.test(foot) && /Digitize the Planet/.test(foot) && /Lawinenwarndienste/.test(foot), foot.slice(0, 120));
+  var Mp = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")");
+  ok(t + 'Namensnennung der Topokarte (OpenTopoMap) steht in der Kartenquelle der Basiskarte', /OpenTopoMap/.test(Mp.topo.getAttribution()) && /OpenStreetMap/.test(Mp.osm.getAttribution()));
+  var panelText = txt(d.querySelector('.kl-dock'));
+  ok(t + 'keine englischen Begriffe „Overlay“ und „Kartenstil“ im Menü', !/overlay|kartenstil/i.test(panelText), panelText.slice(0, 100));
+  var sum = txt(d.querySelector('.kl-summary'));
+  ok(t + 'Zähler „Aktive Layer · N von 3“ stimmt mit dem Kartenzustand überein', /^Aktive Layer · \d von 3$/i.test(sum), sum);
+
+  // Bedienung unverändert
+  var M = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")"), map = M.map;
+  var radios = d.querySelectorAll('.kl-segment input[type=radio]');
+  radios[1].click(); radios[1].dispatchEvent(new win.Event('change', { bubbles: true }));
+  ok(t + 'Topokarte wählen: nur sie ist aktiv', map.hasLayer(M.topo) && !map.hasLayer(M.osm) && radios[1].checked && !radios[0].checked);
+  radios[0].click(); radios[0].dispatchEvent(new win.Event('change', { bubbles: true }));
+  ok(t + 'Straßenkarte wählen: wieder nur sie aktiv', map.hasLayer(M.osm) && !map.hasLayer(M.topo));
+  var sw = d.querySelectorAll('.kl-layer input')[2], before = txt(d.querySelector('.kl-summary'));
+  sw.click(); await wait(200);
+  var after = txt(d.querySelector('.kl-summary'));
+  ok(t + 'Lawinenlage einschalten: Zähler steigt, Karte zeigt den Layer', before !== after && map.hasLayer(M.avalancheLayer) && /AKTIV/i.test(txt(d.querySelectorAll('.kl-layer')[2])), before + ' -> ' + after);
+  sw.click(); await wait(200);
+  ok(t + 'Lawinenlage ausschalten: Zustand wie vorher', txt(d.querySelector('.kl-summary')) === before && !map.hasLayer(M.avalancheLayer));
+  f.remove();
+}
+
+(async function () {
+  await check(1440, 900, 'Desktop 1440');
+  await check(390, 800, 'Mobil 390');
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

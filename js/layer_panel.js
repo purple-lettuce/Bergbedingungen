@@ -1,6 +1,6 @@
-// Bedienfeld "Karten & Layer": die einzige Stelle für Kartenstil, Ebenen, Filter und Legenden.
+// Bedienfeld "Karten & Layer": die einzige Stelle für Basiskarte, Layer, Filter und Legenden.
 // Alles wird per Klick bedient (kein Hover), auch auf Touchgeräten. Das Feld kennt keine Fachlogik:
-// Ebenen, Kartenstile, Filter und Legenden werden in js/layers.js eingetragen.
+// Basiskarten, Layer, Filter und Legenden werden in js/layers.js eingetragen.
 
 import { isFloating, onFloatingChange, isMobile, onMobileChange } from './layout.js';
 
@@ -74,9 +74,13 @@ export function createLayerPanel(map) {
     return { label: lab, input: input, text: text };
   }
 
-  // Reihenfolge der Abschnitte: Layer, Kartenstil, danach Filter und Legenden in der Reihenfolge ihrer Anmeldung.
+  // Reihenfolge der Abschnitte (UX5): Basiskarte (liegt unten), Layer (liegen darauf), danach Filter und Legenden in der Reihenfolge ihrer Anmeldung.
+  var styleList = make('div', 'mr-segment kl-segment');   // Basiskarte als Segment-Control, genau eine ist aktiv
+  styleList.setAttribute('role', 'radiogroup');
+  styleList.setAttribute('aria-label', 'Basiskarte');
+  addSection('Basiskarte', true).appendChild(styleList);
   var layerContent = addSection('Layer', true);
-  var summary = make('p', 'mr-label kl-summary');   // „Aktive Overlays · N aktiv“, gezählt aus dem Kartenzustand
+  var summary = make('p', 'mr-label kl-summary');   // „Aktive Layer · N“, gezählt aus dem Kartenzustand
   summary.setAttribute('role', 'status');
   var layerList = make('ul', 'kl-options mr-stack mr-gap-sm');
   layerContent.appendChild(summary);
@@ -84,13 +88,8 @@ export function createLayerPanel(map) {
   var overlays = [];
   function updateSummary() {
     var n = overlays.filter(function (l) { return map.hasLayer(l); }).length;
-    summary.textContent = 'Aktive Overlays · ' + n + ' aktiv';
+    summary.textContent = 'Aktive Layer · ' + n + ' von ' + overlays.length;
   }
-  var styleList = make('div', 'mr-segment kl-segment');   // Kartenstil als Segment-Control
-  styleList.setAttribute('role', 'radiogroup');
-  styleList.setAttribute('aria-label', 'Kartenstil');
-  addSection('Kartenstil', true).appendChild(styleList);
-
   var basemaps = [];
 
   // Legendenkarte (D9): eigene Karte, einklappbar; sie zeigt nur Legenden eingeblendeter Ebenen.
@@ -113,14 +112,17 @@ export function createLayerPanel(map) {
   onFloatingChange(placeLegend);
 
   var panel = {
-    // Kartenstil: genau einer ist aktiv.
-    addBaseLayer: function (label, layer) {
+    // Basiskarte: genau eine ist aktiv. `detail` nennt die Quelle bzw. den Inhalt (zweite, kleinere Zeile).
+    addBaseLayer: function (label, layer, detail) {
       var opt = make('label', 'mr-segment__opt');
       var input = make('input');
       input.type = 'radio';
       input.name = 'kl-basemap';
       var span = make('span');
-      span.textContent = label;
+      var name = make('b', 'kl-name');
+      name.textContent = label;
+      span.appendChild(name);
+      if (detail) { var sub = make('small', 'kl-detail'); sub.textContent = detail; span.appendChild(sub); }
       opt.appendChild(input);
       opt.appendChild(span);
       styleList.appendChild(opt);
@@ -134,12 +136,15 @@ export function createLayerPanel(map) {
       layer.on('add', function () { input.checked = true; });
     },
 
-    // Ebene: unabhängig ein- und ausblendbar.
-    addOverlay: function (label, layer) {
+    // Layer: unabhängig ein- und ausblendbar. `detail` nennt Inhalt und Quelle (zweite, kleinere Zeile).
+    addOverlay: function (label, layer, detail) {
       var li = make('li');
       var card = make('div', 'mr-card mr-card--tight kl-layer');
       var sw = makeSwitch('kl-opt');
-      sw.text.textContent = label;
+      var oname = make('b', 'kl-name');
+      oname.textContent = label;
+      sw.text.appendChild(oname);
+      if (detail) { var osub = make('small', 'kl-detail'); osub.textContent = detail; sw.text.appendChild(osub); }
       var badge = make('span', 'mr-badge');
       card.appendChild(sw.label);
       card.appendChild(badge);

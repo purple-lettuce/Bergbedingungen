@@ -426,9 +426,9 @@ Das Bedienfeld „Karten & Layer“ ist nur visuell erneuert; Verhalten, Schnitt
 | Bereich | Komponenten |
 |---|---|
 | Abschnittstitel (einklappbar) | `button.kl-toggle.mr-label` |
-| Ebenen | je Ebene `.mr-card.mr-card--tight` mit `.mr-switch` (echte Checkbox, `role="switch"`) und `.mr-badge` („Aktiv“ grün / „Aus“ neutral); eingeschaltet: Rahmen `--mr-link`, Fläche `--mr-primary-soft` |
-| Status | `.mr-label` „Aktive Overlays · N aktiv“, gezählt aus `map.hasLayer`; keine neue Datenlogik |
-| Kartenstil | `.mr-segment` (`role="radiogroup"`, Radios unverändert), Optionen gleich breit |
+| Layer | je Layer `.mr-card.mr-card--tight` mit `.mr-switch` (Text: `.kl-name` und darunter `.kl-detail` mit Inhalt · Quelle) (echte Checkbox, `role="switch"`) und `.mr-badge` („Aktiv“ grün / „Aus“ neutral); eingeschaltet: Rahmen `--mr-link`, Fläche `--mr-primary-soft` |
+| Status | `.mr-label` „Aktive Layer · N von M“, gezählt aus `map.hasLayer`; keine neue Datenlogik |
+| Basiskarte (steht vor den Layern) | `.mr-segment` (`role="radiogroup"`, `aria-label="Basiskarte"`, Radios unverändert), Optionen gleich breit; je Option Name (`.kl-name`, fett) und Quelle (`.kl-detail`, klein, gedämpft, im gewählten Feld in der Farbe des Namens) untereinander |
 | Filter | Schalter je Eintrag mit Farbfeld, Name, Anzahl (`.kl-count`); „Alle“/„Keine“ als ruhige Textknöpfe (`.kl-link`); Status „N von M sichtbar“ gedämpft |
 | Hinweis „Ebene ausgeblendet“ | `.mr-card--tight` mit `.mr-text-muted` |
 | Legenden | ausführliche Fassung als einklappbare Abschnitte, Inhalt und Logik unverändert; kompakte Fassung als Legendenkarte (siehe unten) |
