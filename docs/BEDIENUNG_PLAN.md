@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a und UX4b umgesetzt; UX5–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a und UX4b und UX5 umgesetzt; UX6–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -182,11 +182,25 @@ Status: Umgesetzt. Schicht: Anzeige. Entspricht WEB-T7 (Weather Intelligence Pop
 
 # UX5 – Karten im Kartenmenü klar benennen
 
-Status: Geplant. Schicht: Anzeige (Texte).
+Status: Umgesetzt. Schicht: Anzeige (Texte).
 
 **Ziel:** Jede Karte im Menü „Karten & Layer“ hat einen eindeutigen Namen, der zeigt, was sie ist.
 
 **Umfang:** Bezeichnungen der Basiskarten und Overlays prüfen und eindeutig machen (z. B. Kartenstil und Quelle); Reihenfolge und Gruppierung (Basiskarte, Ebenen) klären. Keine neuen Karten.
+
+**Umsetzung und Textentscheidungen:**
+
+| Vorher | Nachher | Zweite Zeile (Inhalt, Quelle) |
+|---|---|---|
+| Abschnitt „Kartenstil“ | „Basiskarte“, steht jetzt **vor** „Layer“ (die Basiskarte liegt unten, die Layer darauf) | – |
+| OpenStreetMap | **Straßenkarte** | OpenStreetMap |
+| Topo mit Höhenlinien | **Topokarte** | OpenTopoMap, Höhenlinien |
+| Sperrungen & Hinweise | unverändert | Pins · Digitize the Planet |
+| Schutzgebiete | unverändert | Flächen mit Regeln · Digitize the Planet |
+| Lawinenlage | unverändert | Warnregionen · Lawinenwarndienste |
+| „Aktive Overlays · 2 aktiv“ | „Aktive Layer · 2 von 3“ | – |
+
+Begründung: Der Name sagt zuerst, was es für eine Karte ist (Straßenkarte, Topokarte), die Quelle steht darunter und stimmt mit der Namensnennung überein; „Overlay“ und „Kartenstil“ entfallen (der Nutzer sagt „Layer“, ein Stil ist es nicht). „Karten & Layer“ und „Layer“ bleiben, damit Hinweise wie „Unter „Layer“ einschalten“ und Doku gültig bleiben. Die Namen der Layer stimmen mit Filter, Legende und Datenstatus-Leiste überein, dort war nichts zu ändern; im Fließtext steht weiter „Sperrungen und Hinweise“, in Bezeichnungen „Sperrungen & Hinweise“. Technik: `addBaseLayer`/`addOverlay` in `js/layer_panel.js` nehmen eine optionale zweite Zeile (`detail`), eingetragen in `js/layers.js`. **Offener Punkt (Namensnennung):** Die Fußzeile nennt Digitize the Planet nur für „Sperrungen und Hinweise“, die Schutzgebiete kommen laut DATENQUELLEN ebenfalls von der DTP-Plattform; der Text der Fußzeile ist rechtlich relevant und wurde hier nicht geändert, die Anpassung ist vorzuschlagen und von Nutzer zu bestätigen.
 
 **Nicht im Umfang:** neue Karten (UX6, UX7), neue Funktionen.
 

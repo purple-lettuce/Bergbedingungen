@@ -1,5 +1,5 @@
-// Register für das Bedienfeld "Karten & Layer": hier werden Kartenstile, Ebenen, Filter und Legenden angemeldet.
-// Neue Ebene (z. B. Unfälle, Absturzrisiko, GPX): eine Zeile `panel.addOverlay(...)` und bei Bedarf eine
+// Register für das Bedienfeld "Karten & Layer": hier werden Basiskarten, Layer, Filter und Legenden angemeldet.
+// Neuer Layer (z. B. Unfälle, Absturzrisiko, GPX): eine Zeile `panel.addOverlay(name, layer, 'Inhalt · Quelle')` und bei Bedarf eine
 // Legende über `panel.addLegend(...)` oder ein Filter über `panel.addFilter(...)`. Den Inhalt setzt das Modul der
 // Ebene über `legends` bzw. `filters`.
 
@@ -8,14 +8,14 @@ import { createLayerPanel } from './layer_panel.js';
 
 export var panel = createLayerPanel(map);
 
-// Kartenstile
-panel.addBaseLayer('OpenStreetMap', osm);
-panel.addBaseLayer('Topo mit Höhenlinien', topo);
+// Basiskarten (UX5): Name nach Kartenart, zweite Zeile nennt die Quelle; dieselben Quellennamen stehen in der Fußzeile
+panel.addBaseLayer('Straßenkarte', osm, 'OpenStreetMap');
+panel.addBaseLayer('Topokarte', topo, 'OpenTopoMap, Höhenlinien');
 
-// Ebenen
-panel.addOverlay('Sperrungen & Hinweise', layerGroup);
-panel.addOverlay('Schutzgebiete', protectedAreasLayer);
-panel.addOverlay('Lawinenlage', avalancheLayer);
+// Layer (UX5): Name wie in Legende, Filter und Statusleiste, zweite Zeile nennt Inhalt und Quelle
+panel.addOverlay('Sperrungen & Hinweise', layerGroup, 'Pins · Digitize the Planet');
+panel.addOverlay('Schutzgebiete', protectedAreasLayer, 'Flächen mit Regeln · Digitize the Planet');
+panel.addOverlay('Lawinenlage', avalancheLayer, 'Warnregionen · Lawinenwarndienste');
 
 // Filter (stehen vor den Legenden)
 export var filters = {
