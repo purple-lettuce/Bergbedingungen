@@ -224,6 +224,7 @@ input[type=search] { flex: 1; min-width: 120px; }
 /* Gedämpfte Kartenoptik (D12): nur die Kacheln der Grundkarte, nie Overlays, Pins oder Popups (eigene Panes). Werte: Tokens `--mr-map-filter-*`. */
 .mr-basemap--osm { filter: var(--mr-map-filter-osm); }
 .mr-basemap--topo { filter: var(--mr-map-filter-topo); }
+.mr-relief { mix-blend-mode: multiply; }   /* UX7a: graue Schummerung dunkelt die Basiskarte ab, statt sie zu überdecken */
 footer { font-size: 12px; color: var(--muted); padding: 8px 16px; border-top: 1px solid var(--line); background: var(--panel); }
 footer a { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

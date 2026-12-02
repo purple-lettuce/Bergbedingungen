@@ -26,6 +26,7 @@ Ziel ist es, Entscheidungshilfe zu bieten, ohne dass Nutzer mehrere Websites, Ka
 - Schutzgebietskarten mit Kategorien, Regeln und Wildlife-Informationen, mit Symbolen im Popup und Filter nach Schutzgebietskategorie
 - Layer-basierte Darstellung für schnellere Orientierung auf der Karte
 - Bedienfeld „Karten & Layer” für Basiskarte (Straßenkarte, Topokarte), Layer, Filter und Legenden, per Klick bedienbar (auch auf Touchgeräten)
+- Layer „Schummerung Österreich“ (basemap.at Gelände, CC BY 4.0) als Schattierung über der Basiskarte
 - Legendenkarte unten rechts: kompakte Legende, zeigt nur die eingeblendeten Ebenen, einklappbar
 - Am Desktop (ab 1200 px) füllt die Karte die ganze Fläche; Wetter und Sperrungen schweben links, Bedienfeld und Legendenkarte rechts in einem Dock (unter 1200 px bleibt das bisherige Layout)
 - Auf dem Smartphone (bis 820 px) füllt die Karte den Bildschirm; Wetter und Sperrungen sind ein Bottom Sheet (Griff antippen oder wischen: zu, halb, voll), „Karten & Layer“ öffnet als Sheet über der Karte, die Statusleiste läuft einzeilig
@@ -115,7 +116,7 @@ Mountain Radar kombiniert eine interaktive Kartenoberfläche mit relevanten Berg
 
 ### Kernbereiche
 
-- **Karte:** OpenStreetMap und OpenTopoMap, dargestellt mit Leaflet (im Ordner `vendor/leaflet`)
+- **Karte:** OpenStreetMap, OpenTopoMap und optional basemap.at Gelände, dargestellt mit Leaflet (im Ordner `vendor/leaflet`)
 - **Sperrungen und Hinweise:** Daten von [Digitize the Planet e.V.](https://platform.digitizetheplanet.org/en/api/docs/) (Lizenz CC0)
 - **Wetter:** [Open-Meteo](https://open-meteo.com/), ohne Schlüssel
 - **Schutzgebiete:** regionale Informationen aus GeoJSON- und API-Daten mit Wildlife- und Regeltexten
@@ -158,7 +159,7 @@ geladen und steht als globales `L` zur Verfügung.
 | Datei | Zuständig für |
 | --- | --- |
 | `js/app.js` | Einstieg: Ereignisse verbinden (Kartenbewegung, Klick, Suche, Filter, Wetterknöpfe) und das Laden starten (Wetter, Schutzgebiete, Sperrungen) |
-| `js/map.js` | Leaflet-Karte, Kachelebenen (OpenStreetMap, OpenTopoMap), Ebenengruppen, Warnhinweise sowie gemeinsame Hilfen (`el`, `esc`, `setStatus`) |
+| `js/map.js` | Leaflet-Karte, Kachelebenen (OpenStreetMap, OpenTopoMap, basemap.at Gelände), Ebenengruppen, Warnhinweise sowie gemeinsame Hilfen (`el`, `esc`, `setStatus`) |
 | `js/closures.js` | Sperrungen und Hinweise: `data/closures.json` laden, filtern, auf der Karte und in der Liste darstellen, Popups, Sprung zu einem Eintrag |
 | `js/weather.js` | Wetterwidget mit Open-Meteo und Standortmarker |
 | `js/dem.js`, `js/dem_tiff.js`, `js/dem_logic.js`, `js/dem_view.js` | Höhenmodell (RI12, noch ohne Anzeige): `elevationAt` und `elevationsAlong` mit Copernicus GLO-30 (OpenTopography, eigener GeoTIFF-Leser mit Bereichsabrufen) und Terrain Tiles als Ersatz, Zwischenspeicher, NoData als „unbekannt“, Statuseintrag und Lizenzhinweis; getestet mit `scripts/test_dem_logic.html`, `test_dem_tiff.html`, `test_dem.html`; Entwicklerseite `scripts/dem_compare.html` |

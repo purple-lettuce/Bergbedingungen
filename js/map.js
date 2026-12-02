@@ -54,6 +54,15 @@ export var topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'
   attribution: 'Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | Darstellung © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'
 });
 
+// Schummerung Österreich (UX7a): basemap.at Gelände, graue JPEG-Kacheln, Zoom 0 bis 17 (1 m), nur Österreich mit Randgebieten.
+// Die Kachel ist undurchsichtig; als Layer über der Basiskarte wirkt sie per Multiplikation (style.css), also als Schattierung.
+// Die Grenzen verhindern Anfragen außerhalb des Abdeckungsgebiets; über Zoom 17 wird die Kachel vergrößert (maxNativeZoom).
+export var reliefAt = L.tileLayer('https://maps{s}.wien.gv.at/basemap/bmapgelaende/grau/google3857/{z}/{y}/{x}.jpeg', {
+  subdomains: '1234', minZoom: 6, maxZoom: 18, maxNativeZoom: 17, opacity: 0.7, className: 'mr-relief',
+  bounds: [[46.36, 8.78], [49.04, 17.5]],
+  attribution: 'Datenquelle: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a>'
+});
+
 // ---------- Ebenengruppen ----------
 export var layerGroup = L.layerGroup().addTo(map);
 export var protectedAreasLayer = L.layerGroup().addTo(map);
