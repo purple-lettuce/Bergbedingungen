@@ -549,7 +549,7 @@ Alpine Risk Engine (Zielmodul)
 | OSM | ODbL 1.0 ✅ | Klar |
 | GeoSphere | CC BY 4.0 ✅ | Klar |
 | Basemap.at | CC BY 4.0 und OGD Austria, auch kommerziell ✅ | Klar (UX6), Namensnennung „Datenquelle: basemap.at“ |
-| Freemap (Kacheln) | CC BY-SA 2.0 (Kartografie), ODbL (Daten) | Nutzung frei, Rückfrage bei größerem Einsatz (UX6) |
+| Freemap (Kacheln) | CC BY-SA 2.0 (Kartografie), ODbL (Daten) | Nutzung frei, Rückfrage bei größerem Einsatz; eingebaut mit UX7b, Anfrage vor Veröffentlichung nachholen |
 | OpenSlopeMap | CC BY-SA | Verwendung in Webangeboten nur mit Zustimmung (UX6) |
 | Freizeitkarte OSM | frei, ODbL | keine Kacheln (UX6) |
 | ALBINA/SLF | CC BY 4.0 ✅ | Klar |
@@ -604,6 +604,7 @@ Alpine Risk Engine (Zielmodul)
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.3 | 2026-12-02 | UX7b: Freemap Outdoor als Basiskarte „Outdoorkarte“ eingebaut; Rückfrage beim Team vor Veröffentlichung nachzuholen |
 | 3.2 | 2026-12-02 | UX7a: basemap.at Gelände eingebaut (Layer „Schummerung Österreich“) |
 | 3.1 | 2026-12-01 | UX6: Kartenquellen recherchiert (basemap.at Gelände/Oberfläche, Freemap, OpenSlopeMap, Freizeitkarte), Entscheidungen und Belege eingetragen, Messseite `scripts/spike_tile_sources.html` |
 | 3.0 | 2026-12-01 | UX4a: Höhen aus Copernicus GLO-30 (Ersatz Terrain Tiles) erscheinen jetzt im Klick-Popup der Karte, mit Hinweis auf Modellhöhe; Quellen und Lizenzhinweis unverändert |

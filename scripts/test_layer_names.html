@@ -31,7 +31,7 @@ async function check(w, h, label) {
   var secs = Array.prototype.map.call(d.querySelectorAll('.kl-dock .kl-sec > .kl-h'), txt);
   ok(t + 'Reihenfolge der Abschnitte: Basiskarte, Layer, Filter, Legenden', JSON.stringify(secs.slice(0, 3)) === JSON.stringify(['Basiskarte', 'Layer', 'Filter Sperrungen & Hinweise']) && secs[secs.length - 1] === 'Legende Lawinenlage', secs.join(' | '));
   var opts = Array.prototype.map.call(d.querySelectorAll('.kl-segment .mr-segment__opt'), function (o) { return [txt(o.querySelector('.kl-name')), txt(o.querySelector('.kl-detail'))]; });
-  ok(t + 'Basiskarten heißen „Straßenkarte“ (OpenStreetMap) und „Topokarte“ (OpenTopoMap, Höhenlinien)', JSON.stringify(opts) === JSON.stringify([['Straßenkarte', 'OpenStreetMap'], ['Topokarte', 'OpenTopoMap, Höhenlinien']]), JSON.stringify(opts));
+  ok(t + 'Basiskarten heißen „Straßenkarte“ (OpenStreetMap), „Topokarte“ (OpenTopoMap, Höhenlinien) und „Outdoorkarte“ (Freemap, Wanderwege)', JSON.stringify(opts) === JSON.stringify([['Straßenkarte', 'OpenStreetMap'], ['Topokarte', 'OpenTopoMap, Höhenlinien'], ['Outdoorkarte', 'Freemap, Wanderwege']]), JSON.stringify(opts));
   ok(t + 'Gruppe der Basiskarten ist als „Basiskarte“ beschriftet (Radiogruppe)', d.querySelector('.kl-segment').getAttribute('role') === 'radiogroup' && d.querySelector('.kl-segment').getAttribute('aria-label') === 'Basiskarte');
   var layers = Array.prototype.map.call(d.querySelectorAll('.kl-layer'), function (c) { return [txt(c.querySelector('.kl-name')), txt(c.querySelector('.kl-detail'))]; });
   ok(t + 'jeder Layer hat Namen und zweite Zeile mit Inhalt und Quelle', layers.length === 4 && layers.every(function (l) { return l[0] && l[1].indexOf('·') > 0; }), JSON.stringify(layers));
@@ -54,6 +54,10 @@ async function check(w, h, label) {
   var radios = d.querySelectorAll('.kl-segment input[type=radio]');
   radios[1].click(); radios[1].dispatchEvent(new win.Event('change', { bubbles: true }));
   ok(t + 'Topokarte wählen: nur sie ist aktiv', map.hasLayer(M.topo) && !map.hasLayer(M.osm) && radios[1].checked && !radios[0].checked);
+  radios[2].click(); radios[2].dispatchEvent(new win.Event('change', { bubbles: true }));
+  ok(t + 'Outdoorkarte wählen: nur sie ist aktiv, Quellenangabe nennt Freemap und OpenStreetMap', map.hasLayer(M.freemap) && !map.hasLayer(M.topo) && !map.hasLayer(M.osm) && radios[2].checked && /Freemap/.test(txt(d.querySelector('.leaflet-control-attribution'))) && /OpenStreetMap/.test(M.freemap.getAttribution()));
+  ok(t + 'Outdoorkarte: Kachelvorlage Freemap, Klasse für die gedämpfte Kartenoptik', /^https:\/\/outdoor\.tiles\.freemap\.sk\/\{z\}\/\{x\}\/\{y\}$/.test(M.freemap._url) && /mr-basemap--freemap/.test(M.freemap.options.className));
+  ok(t + 'Fußzeile nennt Freemap Slovakia (CC-BY-SA 2.0) mit Link', /Freemap Slovakia/.test(foot) && /CC-BY-SA 2\.0/.test(foot) && !!d.querySelector('footer a[href="https://www.freemap.sk/"]'));
   radios[0].click(); radios[0].dispatchEvent(new win.Event('change', { bubbles: true }));
   ok(t + 'Straßenkarte wählen: wieder nur sie aktiv', map.hasLayer(M.osm) && !map.hasLayer(M.topo));
   var sw = d.querySelectorAll('.kl-layer input')[2], before = txt(d.querySelector('.kl-summary'));

@@ -54,6 +54,13 @@ export var topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'
   attribution: 'Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | Darstellung © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'
 });
 
+// Outdoorkarte (UX7b): Freemap Outdoor (OSM-Daten, Höhenlinien, Wanderwege), Kachelvorlage ohne Endung.
+// Zoombereich ist nicht dokumentiert: nativ bis 18, darüber wird vergrößert. Kartografie CC BY-SA 2.0, Daten ODbL.
+export var freemap = L.tileLayer('https://outdoor.tiles.freemap.sk/{z}/{x}/{y}', {
+  maxZoom: 19, maxNativeZoom: 18, className: 'mr-basemap mr-basemap--freemap',
+  attribution: 'Kartendaten © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende | Kartenbild © <a href="https://www.freemap.sk/" target="_blank" rel="noopener">Freemap Slovakia</a> (CC-BY-SA 2.0)'
+});
+
 // Schummerung Österreich (UX7a): basemap.at Gelände, graue JPEG-Kacheln, Zoom 0 bis 17 (1 m), nur Österreich mit Randgebieten.
 // Die Kachel ist undurchsichtig; als Layer über der Basiskarte wirkt sie per Multiplikation (style.css), also als Schattierung.
 // Die Grenzen verhindern Anfragen außerhalb des Abdeckungsgebiets; über Zoom 17 wird die Kachel vergrößert (maxNativeZoom).
