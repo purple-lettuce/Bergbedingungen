@@ -3,7 +3,7 @@
 // Legende über `panel.addLegend(...)` oder ein Filter über `panel.addFilter(...)`. Den Inhalt setzt das Modul der
 // Ebene über `legends` bzw. `filters`.
 
-import { map, osm, topo, layerGroup, protectedAreasLayer, avalancheLayer, reliefAt } from './map.js';
+import { map, osm, topo, layerGroup, protectedAreasLayer, avalancheLayer, reliefAt, freemap } from './map.js';
 import { createLayerPanel } from './layer_panel.js';
 
 export var panel = createLayerPanel(map);
@@ -11,6 +11,7 @@ export var panel = createLayerPanel(map);
 // Basiskarten (UX5): Name nach Kartenart, zweite Zeile nennt die Quelle; dieselben Quellennamen stehen in der Fußzeile
 panel.addBaseLayer('Straßenkarte', osm, 'OpenStreetMap');
 panel.addBaseLayer('Topokarte', topo, 'OpenTopoMap, Höhenlinien');
+panel.addBaseLayer('Outdoorkarte', freemap, 'Freemap, Wanderwege');
 
 // Layer (UX5): Name wie in Legende, Filter und Statusleiste, zweite Zeile nennt Inhalt und Quelle
 panel.addOverlay('Sperrungen & Hinweise', layerGroup, 'Pins · Digitize the Planet');
