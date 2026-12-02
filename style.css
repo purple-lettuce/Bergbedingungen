@@ -324,7 +324,8 @@ footer a { color: var(--accent); }
 /* Wildlife: kleine Schilder mit Symbol und Name */
 .pa-chips { list-style: none; padding: 0; }
 .pa-chips li { display: inline-flex; align-items: center; gap: var(--mr-space-xs); padding: var(--mr-space-2xs) var(--mr-space-sm) var(--mr-space-2xs) var(--mr-space-xs); border: 1px solid var(--mr-line); border-radius: var(--mr-radius-pill); background: var(--mr-bg); color: var(--mr-text); font-size: var(--mr-text-sm); line-height: 1.4; }
-.pa-chips .pa-ico { font-size: var(--mr-text-base); line-height: 1; }
+.mr-ico { width: 1em; height: 1em; flex: none; display: block; stroke-width: 1.75; }   /* UX9: Liniensymbole (js/icon_set.js), Farbe über currentColor */
+.pa-chips .pa-ico { font-size: var(--mr-text-md); line-height: 0; color: var(--mr-text-muted); }
 .pa-chips .pa-more { color: var(--mr-text-muted); border-style: dashed; padding-left: var(--mr-space-sm); }
 /* Regeln: Symbol, Statusschild und Text; farbiger Rand nach Art der Regel (Statusfarben, gleiche Zuordnung wie bisher) */
 .pa-rules { list-style: none; padding: 0; }
@@ -332,7 +333,10 @@ footer a { color: var(--accent); }
 .pa-rule.ban { border-left-color: var(--mr-closure); }
 .pa-rule.limit { border-left-color: var(--mr-notice); }
 .pa-rule.allow { border-left-color: var(--mr-success); }
-.pa-rule .pa-ico { flex: none; font-size: var(--mr-text-md); line-height: 1.3; }
+.pa-rule .pa-ico { flex: none; font-size: var(--mr-text-lg, 1.25rem); line-height: 0; margin-top: 2px; color: var(--mr-text-muted); }
+.pa-rule.ban .pa-ico { color: var(--mr-closure); }
+.pa-rule.limit .pa-ico { color: var(--mr-notice); }
+.pa-rule.allow .pa-ico { color: var(--mr-success); }
 .pa-rule .pa-rule-text { min-width: 0; overflow-wrap: anywhere; }
 .pa-rule .mr-badge { margin-right: var(--mr-space-xs); }
 .pa-rule .pa-season { display: block; color: var(--mr-text-muted); font-size: var(--mr-text-xs); }

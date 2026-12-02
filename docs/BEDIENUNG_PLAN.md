@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b und UX8 umgesetzt; UX7d, UX9 und UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b, UX8 und UX9 umgesetzt; UX7d und UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -291,7 +291,7 @@ Status: Umgesetzt (02.12.2026). Schicht: Anzeige. Der Maßstab (`scaleControl` i
 
 # UX9 – Piktogramme der Schutzgebiets-Regeln überarbeiten
 
-Status: Geplant. Schicht: Design.
+Status: Umgesetzt (02.12.2026). Schicht: Design. Entscheidung: kein eigenes Zeichnen, sondern zwei freie Sätze gleicher Bauart (Lucide ISC, Tabler Icons MIT; 24 px, Linie 2, runde Enden), als Pfaddaten in `js/icon_set.js` selbst gehostet; Erzeugung mit `scripts/build_icons.py`. Wo kein Symbol der Tierart existiert (Eule, Greifvogel, Fuchs, Bär, Frosch, Robbe), steht das Vogel-, Hirsch-, Pfoten- oder Fischsymbol der Gruppe; der Name steht immer daneben, das Symbol ist nur Zierde (`aria-hidden`). Regelsymbole sind nach Art der Regel gefärbt (Verbot, eingeschränkt, erlaubt), Tiersymbole gedämpft. Vergleichsbilder: `docs/design/ux9/`.
 
 **Ziel:** Die Symbole für Regeln und Wildlife im Popup wirken ruhig und gehören zum Designsystem.
 

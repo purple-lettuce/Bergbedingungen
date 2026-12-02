@@ -435,6 +435,10 @@ Das Bedienfeld „Karten & Layer“ ist nur visuell erneuert; Verhalten, Schnitt
 
 Touch-Ziele: Kopf, Abschnittstitel, Schalter und Segmente mindestens 44 px bei `pointer: coarse` und im mobilen Layout (bis 820 px) immer; die Filterschalter (.kl-filter .mr-switch) sind seit D11 ebenfalls 44 px hoch (vorher 24 px). Mobile Darstellung des Bedienfelds: siehe 
 
+## Symbole (UX9)
+
+Popup-Symbole (Tierarten, Regeln der Schutzgebiete) sind Liniensymbole aus `js/icon_set.js` (Lucide, Tabler; Lizenzen in DATENQUELLEN), kein Emoji. Regel: 24-px-Raster, Linie 1,75 (`.mr-ico`), Farbe über `currentColor`. Tiersymbole `--mr-text-muted`, Regelsymbole nach Art `--mr-closure`, `--mr-notice`, `--mr-success`. Symbole sind Zierde (`aria-hidden`), die Aussage steht im Text. Neue Symbole: Name in `scripts/build_icons.py` eintragen, Skript ausführen, Zuordnung in `js/popup_icons.js` ergänzen; der Test prüft, dass jedes zugeordnete Symbol existiert.
+
 ## Legendenkarte (seit D9)
 
 Kompakte Legende als eigenes Kartenelement unten rechts (`.mr-card.mr-card--raised.kl-card`, Leaflet-Control `bottomright`). Sie zeigt nur die Legenden **eingeblendeter** Ebenen (Abschnitt je Ebene mit `.mr-label`-Titel und denselben Zeilen `.pa-list` wie die ausführliche Legende) und ist ganz verborgen, wenn keine Ebene Inhalt hat. Der Kopf „Legende“ ist ein Knopf mit `aria-expanded`/`aria-controls`; die Karte ist unter 1200 px zunächst eingeklappt, weil sie dort aufgeklappt Abschnitte des Bedienfelds überdecken würde; ab 1200 px steht sie im Dock unter dem Bedienfeld und ist zunächst offen (siehe „Layout mit schwebenden Karten“, D10). Schnittstelle: `addLegend(...)` liefert zusätzlich `setCompact(html | Node)`; die Legenden-Module füllen sie aus denselben Daten wie die ausführliche Fassung. Lawinenlage: nur die Gefahrenstufen, und nur wenn ein aktueller Bericht vorliegt. Im Bedienfeld bleibt die ausführliche Variante mit Quellen, Hinweisen und Höhenwahl.
