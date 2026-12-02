@@ -3,7 +3,7 @@
 // Legende über `panel.addLegend(...)` oder ein Filter über `panel.addFilter(...)`. Den Inhalt setzt das Modul der
 // Ebene über `legends` bzw. `filters`.
 
-import { map, osm, topo, layerGroup, protectedAreasLayer, avalancheLayer } from './map.js';
+import { map, osm, topo, layerGroup, protectedAreasLayer, avalancheLayer, reliefAt } from './map.js';
 import { createLayerPanel } from './layer_panel.js';
 
 export var panel = createLayerPanel(map);
@@ -16,6 +16,7 @@ panel.addBaseLayer('Topokarte', topo, 'OpenTopoMap, Höhenlinien');
 panel.addOverlay('Sperrungen & Hinweise', layerGroup, 'Pins · Digitize the Planet');
 panel.addOverlay('Schutzgebiete', protectedAreasLayer, 'Flächen mit Regeln · Digitize the Planet');
 panel.addOverlay('Lawinenlage', avalancheLayer, 'Warnregionen · Lawinenwarndienste');
+panel.addOverlay('Schummerung Österreich', reliefAt, 'Gelände 1 m · basemap.at');
 
 // Filter (stehen vor den Legenden)
 export var filters = {
