@@ -99,7 +99,7 @@ Stand: 27.11.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design) | Befundmodell und Befundliste (RI16, RI17), Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
 | **Mountain Radar Toolbox** | Website: Wetter, Koordinaten und Höhe am Punkt (UX4a); Mobile: Zukunft | Website-Werkzeuge WEB-T4 bis T6 (Phase 1; WEB-T2, T3 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
-| **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b und UX5 umgesetzt: Kartenmenü mit „Basiskarte“ (Straßenkarte, Topokarte) vor den Layern und Quellenzeile je Eintrag, Klick auf die Karte zeigt Koordinaten, Höhe und Wetter im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX4b Wetter im Punktinfo-Popup, UX5–UX8 Karten und Maßstab, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
+| **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5 und UX6 umgesetzt (Kartenquellen entschieden: basemap.at Gelände ja, Freemap später, OpenSlopeMap zurückgestellt, Freizeitkarte nein): Kartenmenü mit „Basiskarte“ (Straßenkarte, Topokarte) vor den Layern und Quellenzeile je Eintrag, Klick auf die Karte zeigt Koordinaten, Höhe und Wetter im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX4b Wetter im Punktinfo-Popup, UX5–UX8 Karten und Maßstab, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
 | **Landing Experience** | LP1–LP8b erledigt: Startseite mit Erklärung, Quellen, Vision, Navigation, SEO, absolute Metadaten (öffentliche Adresse GitHub Pages) | Texte an ausgelieferte Funktionen anpassen (RI-L); Sharing-Vorschau mit Debugger prüfen | Checkliste, Abschnitt „Landing Experience“ |
 | **Daten und Infrastruktur** | DTP, Closures, Euregio, SLF, Open-Meteo, OSM-Kacheln produktiv | OSM Overpass, Basemap.at, GeoSphere; Unfalllayer, Unfall-Heatmap, Digiway Absturzrisiko (Recherche und Konzept, Phase 3) | DATENQUELLEN |
 | **Mobile App, PWA, Offline** | Zukunft | Nach Phase 4 | – |
@@ -258,7 +258,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [ ] Website Toolbox: Koordinaten & Höhe
 - [ ] Website Toolbox: Entfernungsmessungen
 - [x] Website Toolbox: Weather Intelligence Popup (WEB-T7, umgesetzt mit UX4b)
-- [ ] Basemap.at Integration
+- [ ] Basemap.at Integration (Entscheidung UX6: Gelände/Oberfläche ja, Einbau mit UX7a)
 
 ### Phase 2 — Status: IN PROGRESS
 - [x] ALBINA CAAML-Parser
@@ -334,8 +334,9 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] UX4a Punktinfo per Klick: Koordinaten und Höhe (WEB-T2, WEB-T3)
 - [x] UX4b Punktinfo per Klick: Wetter im selben Popup (WEB-T7)
 - [x] UX5 Karten im Kartenmenü klar benennen (Straßenkarte, Topokarte, Quellenzeilen)
-- [ ] UX6 Weitere Karten: Quellenentscheidung (freemap.eu, Freizeitkarte, OpenSlopeMap, Schummerung Österreich)
-- [ ] UX7 Weitere Karten einbinden (je bestätigter Karte ein PR)
+- [x] UX6 Weitere Karten: Quellenentscheidung (basemap.at Gelände ja, Freemap und OpenSlopeMap später nach Rückfrage, Freizeitkarte nein; Messung im Browser mit `scripts/spike_tile_sources.html` offen)
+- [ ] UX7 Weitere Karten einbinden (je bestätigter Karte ein PR; UX7c OpenSlopeMap zurückgestellt am 02.12.2026)
+- [ ] UX7d Spike: Hangneigung selbst aus den DEM-Daten berechnen (Ersatz für OpenSlopeMap, Plan in BEDIENUNG_PLAN)
 - [ ] UX8 Kartenmaßstab
 - [ ] UX9 Piktogramme der Schutzgebiets-Regeln überarbeiten (heute Emojis)
 - [ ] UX10 GeoSphere: Quellenentscheidung (AP-2.1, Phase 2)
@@ -420,6 +421,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.47 | 2026-12-02 | UX6 (Stand 02.12.): OpenSlopeMap (UX7c) zurückgestellt, Spike UX7d „Hangneigung selbst berechnen“ eingeplant; UX6: Quellenentscheidung für weitere Karten (basemap.at Gelände/Oberfläche ja, Freemap und OpenSlopeMap später, Freizeitkarte nein), Belege in DATENQUELLEN, Messseite `scripts/spike_tile_sources.html`; UX7 auf bestätigte Karten angepasst |
 | 4.46 | 2026-12-01 | UX5 umgesetzt: Basiskarten „Straßenkarte“ (OpenStreetMap) und „Topokarte“ (OpenTopoMap) vor den Layern, Quellenzeile je Eintrag, „Aktive Layer · N von M“; Tests `scripts/test_layer_names.html` |
 | 4.45 | 2026-12-01 | UX4b umgesetzt (WEB-T7): Wetter im Punktinfo-Popup, eine Abfrage je Klick geteilt mit der Wetterkarte, Fehlerzustand wie bisher; Tests `scripts/test_point_info*.html` erweitert |
 | 4.44 | 2026-12-01 | UX4a umgesetzt (WEB-T2, WEB-T3): Klick auf die Karte öffnet ein Popup mit Koordinaten und Höhe (Modellhöhe mit Quellenhinweis), Vorrang für Sperrungen, Schutzgebiete, Lawinenlage und Route; Tests `scripts/test_point_info*.html` |
