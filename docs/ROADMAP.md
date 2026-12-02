@@ -424,6 +424,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 | Version | Datum | Änderung |
 |---------|-------|----------|
 | 4.51 | 2026-12-02 | UX9: Emojis im Schutzgebiets-Popup durch Liniensymbole ersetzt (Lucide ISC, Tabler MIT, selbst gehostet als `js/icon_set.js`, Farben über Tokens, Hell und Dunkel); Zuordnung in `js/popup_icons.js`, Erzeugung `scripts/build_icons.py` |
+| 4.50.1 | 2026-12-02 | Fehlerbehebung: Bei ausgeblendeter linker Spalte sprang der Reiter des rechten Docks an den linken Rand; die Regel gilt jetzt nur für `#aside-toggle`. Test über alle vier Kombinationen in `test_sidebar.html` |
 | 4.50 | 2026-12-02 | UX8: metrischer Maßstab oben links unter den Zoomknöpfen (Hell/Dunkel über Tokens), Basiskarten im Kartenmenü untereinander; Test `scripts/test_scale.html` |
 | 4.49 | 2026-12-02 | UX7b: Basiskarte „Outdoorkarte“ (Freemap Outdoor, CC-BY-SA 2.0) mit Namensnennung in Kartenquelle, Fußzeile und Landingpage; Rückfrage beim Team vor Veröffentlichung nachzuholen |
 | 4.48 | 2026-12-02 | UX7a: Layer „Schummerung Österreich“ (basemap.at Gelände, CC BY 4.0) mit Namensnennung in Kartenquelle, Fußzeile und Landingpage; Tests in `test_layer_names.html`, `test_landing.html` |
