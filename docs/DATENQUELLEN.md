@@ -598,12 +598,22 @@ Alpine Risk Engine (Zielmodul)
 - [ ] Zusätzliche DEM für andere Länder (Kandidaten und Lizenzfragen: siehe RI11)
 - [ ] Kuratorium für Alpine Sicherheit
 
+## Symbole im Popup (UX9)
+
+| Satz | Lizenz | Pflicht | Verwendung |
+|------|--------|---------|------------|
+| Lucide (lucide.dev, Paket `lucide-static` 0.544.0) | ISC | Urheberhinweis und Lizenztext beibehalten | Tiere, Regeln; Pfade in `js/icon_set.js` |
+| Tabler Icons (tabler.io/icons, Paket `@tabler/icons` 3.34.0) | MIT | Urheberhinweis und Lizenztext beibehalten | Hirsch, Wildschwein, Fledermaus, Schmetterling, Spinne, Pfote, Pferd, Pilz, Gleitschirm, Schwimmen, Angelhaken |
+
+Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright (c) Cole Bemis 2013–2023 (Feather, MIT). Tabler: Copyright (c) 2020–2024 Paweł Kuna. Beide Lizenzen erlauben Nutzung, Kopie und Änderung auch ohne Entgelt; der Hinweis steht im Kopf von `js/icon_set.js`. Die Symbole sind keine Daten Dritter und lösen keine Anfragen aus (eingebettet, keine Nachladung).
+
 ---
 
 # Versionshistorie
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.4 | 2026-12-02 | UX9: Abschnitt „Symbole im Popup“ (Lucide ISC, Tabler MIT) |
 | 3.3 | 2026-12-02 | UX7b: Freemap Outdoor als Basiskarte „Outdoorkarte“ eingebaut; Rückfrage beim Team vor Veröffentlichung nachzuholen |
 | 3.2 | 2026-12-02 | UX7a: basemap.at Gelände eingebaut (Layer „Schummerung Österreich“) |
 | 3.1 | 2026-12-01 | UX6: Kartenquellen recherchiert (basemap.at Gelände/Oberfläche, Freemap, OpenSlopeMap, Freizeitkarte), Entscheidungen und Belege eingetragen, Messseite `scripts/spike_tile_sources.html` |

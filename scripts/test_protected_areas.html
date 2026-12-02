@@ -8,6 +8,7 @@
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
 import { wildlifeIcon, ruleInfo, splitSeason } from '../js/popup_icons.js';
 import { extraPopupHtml, areaPopup, WILDLIFE_SHOWN } from '../js/protected_areas_popup.js';
+import { ICONS, iconSvg } from '../js/icon_set.js';
 import { createCategoryFilter, bindCategoryFilter } from '../js/protected_areas_filter.js';
 import { createLayerPanel } from '../js/layer_panel.js';
 
@@ -23,31 +24,31 @@ function ok(cond, msg) { if (!cond) throw new Error(msg); }
 // ---------- Symbole ----------
 
 test('wildlifeIcon: Art der Datenquelle hat Vorrang, Tiere nach dem Wortende', function () {
-  eq(wildlifeIcon('Arnika', 'FLORA'), '🌿'); eq(wildlifeIcon('Hochmoore', 'HABITAT'), '🏞️');
-  eq(wildlifeIcon('Hirschzunge', 'FLORA'), '🌿');                       // Pflanze mit "Hirsch" im Namen
-  eq(wildlifeIcon('Rothirsch', 'FAUNA'), '🦌'); eq(wildlifeIcon('Birkhuhn'), '🐔'); eq(wildlifeIcon('Steinadler'), '🦅');
-  eq(wildlifeIcon('Zwergfledermaus'), '🦇'); eq(wildlifeIcon('Gämse'), '🐐'); eq(wildlifeIcon('Uhu'), '🦉');
-  eq(wildlifeIcon('Alpenschneehuhn'), '🐔'); eq(wildlifeIcon('Schneehase'), '🐇'); eq(wildlifeIcon('Kreuzotter'), '🐍');
+  eq(wildlifeIcon('Arnika', 'FLORA'), 'leaf'); eq(wildlifeIcon('Hochmoore', 'HABITAT'), 'mountain');
+  eq(wildlifeIcon('Hirschzunge', 'FLORA'), 'leaf');                       // Pflanze mit "Hirsch" im Namen
+  eq(wildlifeIcon('Rothirsch', 'FAUNA'), 'deer'); eq(wildlifeIcon('Birkhuhn'), 'bird'); eq(wildlifeIcon('Steinadler'), 'bird');
+  eq(wildlifeIcon('Zwergfledermaus'), 'bat'); eq(wildlifeIcon('Gämse'), 'deer'); eq(wildlifeIcon('Uhu'), 'bird');
+  eq(wildlifeIcon('Alpenschneehuhn'), 'bird'); eq(wildlifeIcon('Schneehase'), 'rabbit'); eq(wildlifeIcon('Kreuzotter'), 'worm');
 });
 
 test('wildlifeIcon: keine Fehlgriffe durch Wortteile, Unbekanntes bleibt neutral', function () {
-  eq(wildlifeIcon('Atlantische Kegelrobbe'), '🦭');                      // enthält "egel", ist aber kein Egel
-  eq(wildlifeIcon('Braunkehlchen'), '🐦');                               // enthält "unke", ist aber keine Unke
-  eq(wildlifeIcon('Austernfischer'), '🦆');                              // enthält "fisch", ist aber kein Fisch
-  eq(wildlifeIcon('Hasel'), '🐟');                                       // Fisch, kein Hase
-  eq(wildlifeIcon('Augsburger Bär'), '🐾');                              // Nachtfalter, kein Bär
-  eq(wildlifeIcon('Nachtkerzenschwärmer'), '🐾'); eq(wildlifeIcon(''), '🐾'); eq(wildlifeIcon(null), '🐾'); eq(wildlifeIcon(undefined, 'XYZ'), '🐾');
-  eq(wildlifeIcon('Fischotter'), '🦦'); eq(wildlifeIcon('Alpen-Ringelspinner'), '🦋');
+  eq(wildlifeIcon('Atlantische Kegelrobbe'), 'paw');                      // enthält "egel", ist aber kein Egel
+  eq(wildlifeIcon('Braunkehlchen'), 'bird');                               // enthält "unke", ist aber keine Unke
+  eq(wildlifeIcon('Austernfischer'), 'bird');                              // enthält "fisch", ist aber kein Fisch
+  eq(wildlifeIcon('Hasel'), 'fish');                                       // Fisch, kein Hase
+  eq(wildlifeIcon('Augsburger Bär'), 'paw');                              // Nachtfalter, kein Bär
+  eq(wildlifeIcon('Nachtkerzenschwärmer'), 'paw'); eq(wildlifeIcon(''), 'paw'); eq(wildlifeIcon(null), 'paw'); eq(wildlifeIcon(undefined, 'XYZ'), 'paw');
+  eq(wildlifeIcon('Fischotter'), 'paw'); eq(wildlifeIcon('Alpen-Ringelspinner'), 'butterfly');
 });
 
 test('ruleInfo: Thema und Art aus dem Wortlaut, Text unverändert', function () {
-  eq(ruleInfo('Hunde sind verboten.'), { icon: '🐕', kind: 'ban' });
-  eq(ruleInfo('Für Hunde gilt Leinenpflicht.'), { icon: '🐕', kind: 'limit' });
-  eq(ruleInfo('Reiten ist nur auf ausgewiesenen Wegen erlaubt.'), { icon: '🐴', kind: 'limit' });
-  eq(ruleInfo('Bespannte Fahrzeuge (Kutschen) sind verboten.'), { icon: '🐴', kind: 'ban' });
-  eq(ruleInfo('Kraftfahrzeuge sind verboten.'), { icon: '🚗', kind: 'ban' });
-  eq(ruleInfo('Betreten des Gebietes ist vom 1. November bis zum 15. Mai verboten. (01.11.–15.05.)'), { icon: '🥾', kind: 'ban' });
-  eq(ruleInfo('Zelten ist erlaubt.').kind, 'allow'); eq(ruleInfo('Etwas ganz anderes.'), { icon: '📌', kind: 'info' });
+  eq(ruleInfo('Hunde sind verboten.'), { icon: 'dog', kind: 'ban' });
+  eq(ruleInfo('Für Hunde gilt Leinenpflicht.'), { icon: 'dog', kind: 'limit' });
+  eq(ruleInfo('Reiten ist nur auf ausgewiesenen Wegen erlaubt.'), { icon: 'horse', kind: 'limit' });
+  eq(ruleInfo('Bespannte Fahrzeuge (Kutschen) sind verboten.'), { icon: 'horse', kind: 'ban' });
+  eq(ruleInfo('Kraftfahrzeuge sind verboten.'), { icon: 'car', kind: 'ban' });
+  eq(ruleInfo('Betreten des Gebietes ist vom 1. November bis zum 15. Mai verboten. (01.11.–15.05.)'), { icon: 'footprints', kind: 'ban' });
+  eq(ruleInfo('Zelten ist erlaubt.').kind, 'allow'); eq(ruleInfo('Etwas ganz anderes.'), { icon: 'map-pin', kind: 'info' });
 });
 
 test('splitSeason: Zeitraum am Ende getrennt, sonst unverändert', function () {
@@ -67,6 +68,23 @@ test('echte Regeltexte: jede Regel bekommt Symbol und Art', async function () {
   ok(kinds.ban && kinds.limit, 'Verbote und Einschränkungen kommen vor');
 });
 
+
+test('Liniensymbole: jedes zugeordnete Symbol existiert, unbekannte Namen ergeben das Ortssymbol', async function () {
+  var src = await (await fetch('../js/popup_icons.js')).text();
+  var names = {}; (src.match(/'([a-z0-9-]+)'\]/g) || []).forEach(function (m) { names[m.slice(1, -2)] = true; });
+  ['paw', 'map-pin', 'leaf', 'mountain'].forEach(function (n) { names[n] = true; });
+  ok(Object.keys(names).length > 25, 'Zuordnungen gefunden: ' + Object.keys(names).length);
+  Object.keys(names).forEach(function (n) { ok(ICONS[n], 'Symbol fehlt: ' + n); });
+  ok(/^<svg class="mr-ico"[^>]*aria-hidden="true"/.test(iconSvg('bird')) && iconSvg('gibt-es-nicht') === iconSvg('map-pin'), 'Inline-SVG, Ortssymbol als Rückfall');
+  ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(src), 'kein Emoji mehr in der Zuordnung');
+});
+
+test('echte Daten: alle Tiernamen und Regeln liefern vorhandene Symbole', async function () {
+  var g = await (await fetch('../data/protected_areas_alps.geojson')).json();
+  g.wildlife_names.forEach(function (n, i) { ok(ICONS[wildlifeIcon(n, g.wildlife_types[i])], n); });
+  g.rule_texts.forEach(function (t) { ok(ICONS[ruleInfo(t).icon], t); });
+});
+
 // ---------- Popup ----------
 
 var GEO = {
@@ -79,7 +97,9 @@ test('Popup: Tiere unter Wildlife, Pflanzen und Lebensräume getrennt, Regeln mi
   var html = extraPopupHtml({ w: [0, 1, 2, 3, 4], r: [0, 1] }, GEO);
   var wl = html.indexOf('>Wildlife<'), pl = html.indexOf('>Pflanzen und Lebensräume<'), ru = html.indexOf('>Regeln<');
   ok(wl !== -1 && pl > wl && ru > pl, 'Reihenfolge Wildlife, Pflanzen, Regeln');
-  ok(html.indexOf('🐔</span>Birkhuhn') !== -1 && html.indexOf('🌿</span>Arnika') !== -1 && html.indexOf('🏞️</span>Hochmoore') !== -1, 'Symbole je Eintrag');
+  ok(html.indexOf('</svg></span>Birkhuhn') !== -1 && html.indexOf('</svg></span>Arnika') !== -1 && html.indexOf('</svg></span>Hochmoore') !== -1, 'Liniensymbol je Eintrag');
+  ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(html), 'kein Emoji im Popup');
+  ok(html.split('<svg class="mr-ico"').length - 1 === 7, 'je Tier, Pflanze und Regel ein Symbol (7)');
   ok(html.indexOf('Fuchs &lt;b&gt;') !== -1, 'Namen maskiert');
   ok(html.indexOf('Fuchs <b>') === -1, 'kein ungeprüftes Markup');
   ok(html.indexOf('pa-rule ban') !== -1 && html.indexOf('pa-rule limit') !== -1, 'Regeln nach Art');

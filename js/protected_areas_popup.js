@@ -3,6 +3,7 @@
 
 import { esc } from './html.js';
 import { wildlifeIcon, ruleInfo, splitSeason } from './popup_icons.js';
+import { iconSvg } from './icon_set.js';
 
 export const WILDLIFE_SHOWN = 12;   // so viele Einträge je Gruppe im Popup, der Rest als "und n weitere"
 
@@ -28,7 +29,7 @@ function rulesHtml(rules) {
       const info = ruleInfo(t);
       const parts = splitSeason(t);
       const badge = RULE_BADGES[info.kind];
-      return "<li class=\"pa-rule " + info.kind + "\"><span class=\"pa-ico\" aria-hidden=\"true\">" + info.icon + "</span>" +
+      return "<li class=\"pa-rule " + info.kind + "\"><span class=\"pa-ico\" aria-hidden=\"true\">" + iconSvg(info.icon) + "</span>" +
         "<span class=\"pa-rule-text\">" +
         (badge ? "<span class=\"mr-badge " + badge.cls + "\">" + badge.text + "</span> " : "") +
         esc(parts.main) +
@@ -43,7 +44,7 @@ function wildlifeHtml(title, entries, more) {
   return sectionHtml(title,
     "<ul class=\"pa-chips mr-cluster mr-gap-xs\">" +
     entries.map(function (e) {
-      return "<li><span class=\"pa-ico\" aria-hidden=\"true\">" + wildlifeIcon(e.name, e.type) + "</span>" + esc(e.name) + "</li>";
+      return "<li><span class=\"pa-ico\" aria-hidden=\"true\">" + iconSvg(wildlifeIcon(e.name, e.type)) + "</span>" + esc(e.name) + "</li>";
     }).join("") +
     (more ? "<li class=\"pa-more\">und " + more + " weitere</li>" : "") +
     "</ul>");
