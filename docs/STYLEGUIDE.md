@@ -481,7 +481,7 @@ Regeln:
 - **Popups und Autopan:** `js/layout.js` setzt `autoPanPaddingTopLeft`/`BottomRight` für alle Popups auf die Breite der verdeckten Streifen (über `L.Popup.mergeOptions`, gilt auch für gebundene Popups). Der Sprung zu einem Listeneintrag hält denselben Abstand. Neue Popups brauchen dafür nichts.
 - **Kartengröße:** Leaflet folgt der Fenstergröße; zusätzlich ruft ein `ResizeObserver` `invalidateSize({ pan: false })`, wenn sich der Container ohne Fensterereignis ändert.
 - **Position von Leaflet:** `#map` hat im Stylesheet ausdrücklich `position: relative`, sonst setzt Leaflet es inline und überschreibt die Positionierung im neuen Layout.
-- **Kein Maßstab:** Die Anwendung hat keinen; er wird nicht nachgerüstet, solange es keine eigene Funktion dafür gibt.
+- **Maßstab (UX8):** Der Leaflet-Maßstabsregler (metrisch, höchstens 100 px breit) steht oben links unter den Zoomknöpfen (`scaleControl` in `js/map.js`). Fläche und Text kommen aus den Tokens `--mr-surface`, `--mr-text`, `--mr-text-muted`, deshalb gilt Hell und Dunkel ohne eigene Regel. Dieser Platz ist frei von Dock, Legendenkarte, Routenmenü und Bottom Sheet; im Zustand „full“ des Sheets wird die ganze obere linke Ecke ausgeblendet. Keine imperialen Einheiten, kein Messwerkzeug (WEB-T4, WEB-T5).
 - **Neue schwebende Elemente** gehören in die linke Spalte oder in das Dock, nie als eigenes Kartenelement an den Rand (Überlagerung).
 - Test: `scripts/test_layout.html` (in `scripts/run_js_tests.py`) prüft Anordnung, Überlagerung, Zoom und Autopan bei 1440, 1000 und 390 px. Der Wechsel über 1200 px bei laufender Seite wird im Headless-Browser nicht ausgewertet und ist von Hand zu prüfen.
 

@@ -7,6 +7,9 @@ import { esc } from './html.js';
 export { esc };   // gemeinsame Maskierung, liegt in html.js, damit reine Module sie ohne Karte nutzen können
 
 export var map = L.map('map', { zoomControl: true }).setView([47.2, 11.4], 10);
+// Maßstab (UX8): metrisch, unter den Zoomknöpfen oben links. Dort stehen weder Dock noch Legende noch Routenmenü, und die Spalte rückt im
+// Layout mit schwebenden Karten schon neben die Seitenleiste (style.css). Stil über Tokens, Breite begrenzt für kleine Bildschirme.
+export var scaleControl = L.control.scale({ position: 'topleft', metric: true, imperial: false, maxWidth: 100 }).addTo(map);
 
 // ---------- Gemeinsame Hilfen ----------
 export var el = {

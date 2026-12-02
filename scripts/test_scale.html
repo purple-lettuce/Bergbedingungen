@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Kartenmaßstab (UX8)</title>
+<pre id="result">läuft …</pre>
+<div id="frames"></div>
+<script>
+// Läuft im Browser: python3 scripts/run_js_tests.py. Lädt die echte Anwendung und prüft den Maßstab:
+// vorhanden, metrisch, lesbar, im Kartenausschnitt, ohne Überdeckung durch Seitenleiste, Dock, Legende, Routenmenü und Zoomknöpfe.
+var results = [];
+function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function openFrame(w, h) {
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
+    f.src = '../app.html';
+    f.addEventListener('load', function () { wait(2000).then(function () { resolve(f); }); });
+    document.getElementById('frames').appendChild(f);
+  });
+}
+function hit(a, b) { return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }
+
+async function check(w, h, label) {
+  var t = label + ': ';
+  var f = await openFrame(w, h), win = f.contentWindow, d = f.contentDocument;
+  var M = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")"), map = M.map;
+  map.setView([47.26, 11.39], 12); await wait(600);
+  var line = d.querySelector('.leaflet-control-scale-line');
+  ok(t + 'Maßstab ist vorhanden', !!line);
+  var txt = line ? line.textContent.trim() : '';
+  ok(t + 'metrisch (m oder km), keine imperialen Einheiten', /^\d+(\.\d+)? ?(m|km)$/.test(txt) && !d.querySelector('.leaflet-control-scale-line + .leaflet-control-scale-line'), txt);
+  var r = line.getBoundingClientRect(), mr = map.getContainer().getBoundingClientRect();
+  ok(t + 'Balken höchstens 100 px breit und sichtbar', r.width > 20 && r.width <= 110 && r.height > 8, Math.round(r.width) + ' px');
+  ok(t + 'liegt vollständig im Kartenausschnitt', r.left >= mr.left && r.right <= mr.right && r.top >= mr.top && r.bottom <= mr.bottom);
+  var cs = win.getComputedStyle(line), root = win.getComputedStyle(d.documentElement);
+  ok(t + 'Fläche deckend aus Token (--mr-surface), Text aus Token (--mr-text)', cs.backgroundColor === (function () { var p = d.createElement('i'); p.style.color = root.getPropertyValue('--mr-surface'); d.body.appendChild(p); var c = win.getComputedStyle(p).color; p.remove(); return c; })() && cs.color !== cs.backgroundColor, cs.backgroundColor + ' / ' + cs.color);
+  var zoom = d.querySelector('.leaflet-control-zoom').getBoundingClientRect();
+  ok(t + 'steht unter den Zoomknöpfen, ohne sie zu überdecken', r.top >= zoom.bottom - 1 && !hit(r, zoom), Math.round(r.top) + ' / ' + Math.round(zoom.bottom));
+  var others = ['main > aside', '.kl-dock', '#route-bar', '.kl-card-host', '.kl-card', '.mr-popup', '.leaflet-control-attribution'];
+  others.forEach(function (sel) {
+    Array.prototype.forEach.call(d.querySelectorAll(sel), function (n) {
+      var b = n.getBoundingClientRect();
+      if (b.width && b.height && getComputedStyle(n).visibility !== 'hidden') ok(t + 'keine Überdeckung mit ' + sel, !hit(r, b), JSON.stringify([r, b].map(function (x) { return [x.left, x.top, x.right, x.bottom].map(Math.round); })));
+    });
+  });
+  var z1 = txt; map.setZoom(15); await wait(500);
+  ok(t + 'Maßstab folgt dem Zoom (Zoom 12 und 15 zeigen verschiedene Werte)', d.querySelector('.leaflet-control-scale-line').textContent.trim() !== z1, z1 + ' -> ' + d.querySelector('.leaflet-control-scale-line').textContent.trim());
+  f.remove();
+}
+
+(async function () {
+  await check(1440, 900, 'Desktop 1440');
+  await check(1000, 800, 'Tablet 1000');
+  await check(390, 800, 'Mobil 390');
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

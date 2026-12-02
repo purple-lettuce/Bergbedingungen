@@ -27,6 +27,7 @@ Ziel ist es, Entscheidungshilfe zu bieten, ohne dass Nutzer mehrere Websites, Ka
 - Layer-basierte Darstellung für schnellere Orientierung auf der Karte
 - Bedienfeld „Karten & Layer” für Basiskarte (Straßenkarte, Topokarte), Layer, Filter und Legenden, per Klick bedienbar (auch auf Touchgeräten)
 - Basiskarte „Outdoorkarte“ (Freemap, CC-BY-SA 2.0)
+- Maßstab (metrisch) oben links unter den Zoomknöpfen
 - Layer „Schummerung Österreich“ (basemap.at Gelände, CC BY 4.0) als Schattierung über der Basiskarte
 - Legendenkarte unten rechts: kompakte Legende, zeigt nur die eingeblendeten Ebenen, einklappbar
 - Am Desktop (ab 1200 px) füllt die Karte die ganze Fläche; Wetter und Sperrungen schweben links, Bedienfeld und Legendenkarte rechts in einem Dock (unter 1200 px bleibt das bisherige Layout)

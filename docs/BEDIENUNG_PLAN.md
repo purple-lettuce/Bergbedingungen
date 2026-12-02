@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a und UX7b umgesetzt; UX7d und UX8–UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b und UX8 umgesetzt; UX7d, UX9 und UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -271,7 +271,7 @@ Status: Geplant (nach UX6). Schicht: Anzeige und Konfiguration. Je bestätigter 
 
 # UX8 – Kartenmaßstab
 
-Status: Geplant. Schicht: Anzeige.
+Status: Umgesetzt (02.12.2026). Schicht: Anzeige. Der Maßstab (`scaleControl` in `js/map.js`) steht oben links unter den Zoomknöpfen, weil unten links Seitenleiste und Routenmenü und unten rechts Dock, Legende und Quellenangabe liegen; Tests in `scripts/test_scale.html`. Mit dem Paket wurden auch die drei Basiskarten im Kartenmenü untereinander gestellt (nebeneinander brachen die Namen mitten im Wort).
 
 **Ziel:** Ein Maßstabsbalken auf der Karte.
 
