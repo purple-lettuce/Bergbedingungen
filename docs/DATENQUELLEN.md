@@ -652,6 +652,8 @@ Alpine Risk Engine (Zielmodul)
 
 **Annahme zu prüfen:** Das BEV-Raster 5 m steht laut Metadatensatz unter CC BY 4.0; das Produktblatt widerspricht dem nicht ausdrücklich, nennt aber die Lizenz nicht. Vor einem Einbau BEV anschreiben (kundenservice@bev.gv.at) oder die Lizenz im Metadatensatz bestätigen.
 
+**Messung 3 (03.12.2026, swisstopo-Vergleich bei z12/13/14):** je 6 von 9 Punkten, immer dieselben drei Abweichungen (Matterhorn-Nordseite überschätzt, Bernina-Flanke unterschätzt, Engadin-Punkt vermutlich falsch gelegt); feinere Zoomstufen helfen nicht, weil die Quelldaten etwa 10 m auflösen. **Thema zurückgestellt; vollständige Übergabe (Optionen, Aufwand, Startvorlage): `docs/HANGNEIGUNG_UEBERGABE.md`.**
+
 **Messung 2 (03.12.2026, zweiter Lauf):** Weder WMS (`image/geotiff`, `image/tiff`; 16-Bit-PNG nicht unterstützt) noch WCS (1.0.0 und 2.0.1 liefern Fehler, keine Abdeckungen aufgelistet) geben echte Höhenwerte des 5-m-Rasters heraus; alles per CORS erreichbar, aber nur 8-Bit-Bilder. Der Weg über den BEV-Dienst entfällt damit. Offen: direktes Lesen der COG-Dateien (5 m: EPSG:31287; 1 m: BigTIFF, EPSG:3035) mit eigener Umrechnung, oder feinere AWS-Zoomstufen (z13/z14, Messung `spike_hangneigung.html` erweitert).
 
 **Messung 2 (03.12.2026, erster Lauf):** Der BEV-WMS ist aus dem Browser erreichbar (CORS), liefert als `image/tiff` aber nur **8-Bit-Bilder** (gestylt, keine Höhenwerte). Das 1-m-Laser-COG ist **BigTIFF** (Kachelname `N2650000E4400000` für Innsbruck, Datei vorhanden), `js/dem_tiff.js` unterstützt BigTIFF nicht. Zweiter Lauf prüft 16-Bit-PNG, WCS 1.0.0/2.0.1 und weitere Formate (Messseite erweitert). Ursprünglich vorgesehen war: `scripts/spike_hangneigung_at.html` (WMS 5 m: CORS, Format, Zeit, Neigung gegen AWS; ALS 1 m: Kopf, Kompression, Fenster, Anteil über 30° bei 1, 5, 13, 26 m).
@@ -673,6 +675,7 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.8 | 2026-12-03 | UX7d: Hangneigung zurückgestellt; Messung bei Zoom 12/13/14 und Befunde zu BEV-Diensten; Übergabe in `docs/HANGNEIGUNG_UEBERGABE.md` |
 | 3.7 | 2026-12-03 | UX7d: Messung 1 (AWS, Vergleich swisstopo) eingetragen; Recherche österreichischer Höhendaten (BEV 5 m und 1 m, Tirol Laserscan) mit Lizenzlage; Messseite 2 |
 | 3.6 | 2026-12-03 | UX7d: Spike Hangneigung (Messseite und Rechenkern), Lizenzlage der Höhendaten für abgeleitete Darstellungen vermerkt; Messbefund steht aus |
 | 3.5 | 2026-12-03 | UX10: Entscheidungsvorlage GeoSphere (Modelle, Lizenz, Grenzen, Empfehlung UX10a/UX10b), Messseite `scripts/spike_geosphere.html`; UX10a und UX10b eingebaut (ungemessen, mit Rückfall) |

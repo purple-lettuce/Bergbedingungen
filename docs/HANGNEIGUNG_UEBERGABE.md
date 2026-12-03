@@ -1,0 +1,123 @@
+# Hangneigung (UX7d / UX7e): Übergabe und Arbeitsgrundlage
+
+Stand: 03.12.2026. Das Thema ist **zurückgestellt**. Dieses Dokument enthält alles, was für einen späteren Neustart nötig ist (auch mit GitHub Copilot oder in einer neuen Claude-Sitzung): Ziel, Stand, Messergebnisse, Quellen mit Lizenzen, offene Fragen, Optionen mit Aufwand, Arbeitsplan und Startvorlage.
+
+Verwandte Dokumente: `docs/BEDIENUNG_PLAN.md` (UX7, Absatz „Stand UX7d“), `docs/DATENQUELLEN.md` (Abschnitt „Hangneigung selbst berechnen (UX7d, Spike)“), `docs/ROADMAP.md` (Zeile UX7d), `docs/WORKFLOW.md` (Arbeitsregeln).
+
+---
+
+## 1. Ziel
+
+Eine schaltbare Kartenebene „Hangneigung“ in der Mountain-Radar-Anwendung, farbig ab 30° (30–35°, 35–40°, 40–45°, über 45°), mit **offenen, frei nutzbaren Daten**, für die persönliche, nicht veröffentlichte Anwendung des Betreibers. Der Anspruch: so genau wie mit offenen Daten möglich. Die Ebene ist eine Geländehilfe und **kein Lawinenhinweis**; sie ersetzt weder Lagebericht noch Geländebeurteilung.
+
+Warum selbst berechnen: OpenSlopeMap (UX7c) wurde nicht umgesetzt (Nutzungsbedingungen des Kartenbetreibers, Zustimmung nötig). Die Schweizer Ebene `ch.swisstopo.hangneigung-ueber_30` deckt nur die Schweiz ab.
+
+## 2. Was schon gebaut ist (im Repository, in `main`)
+
+| Datei | Inhalt |
+|---|---|
+| `js/slope_logic.js` | Reine Rechenfunktionen: `SLOPE_CLASSES`, `slopeClass(deg)`, `cellSizeMeters(lat, z)`, `tileCenterLat(z, y)`, `hornSlope(e, cell)` (Horn-3×3, `null` bei fehlenden Werten), `slopeGrid(elev, w, h, cell)` (Randzellen mit Kantenreplikation, daher halbe Tangente), `slopeToRgba(slope)`, `terrariumToElevation(rgba)` (R·256 + G + B/256 − 32768, NaN außerhalb −500..9000 m) |
+| `scripts/test_slope_logic.html` | 7 Tests (Ebenen in x, y, diagonal, fehlende Höhen, Klassengrenzen, Zellgröße, Rand, RGBA, Terrarium-Dekodierung); in `scripts/run_js_tests.py` (`PAGES`) eingetragen |
+| `scripts/spike_hangneigung.html` | Messseite 1: Karte mit Neigungsebene (AWS Terrain Tiles, Zoom 9–13), Messung CORS/Zeit je Kachel und Vergleich mit swisstopo bei Zoom 12, 13, 14 an 9 Schweizer Punkten (Treffer „über 30°“ gegen das Pixel der WMTS-Kachel) |
+| `scripts/spike_hangneigung_at.html` | Messseite 2: Abrufarten für BEV 5 m (WMS, WCS, GeoTIFF, 16-Bit-PNG), BEV-Laser-COG 1 m (Kopf, Teilabruf, Anteil über 30° bei 1, 5, 13, 26 m), LAEA-Umrechnung EPSG:3035 (gegen EPSG-Rechenbeispiel geprüft: 50°N 5°E → 3962799,45 / 2999718,85) |
+| `js/dem_tiff.js`, `js/dem.js`, `js/dem_logic.js` | Bestehender GeoTIFF-Leser (Teilabruf per Range): klassisches TIFF, ein Band, f32/i16/u16, gekachelt oder gestreift, unkomprimiert/Deflate, Predictor 1/2/3. **Kein BigTIFF, kein LZW, keine Übersichtsstufen (nur erstes Verzeichnis)** |
+
+Die Ebene ist **noch nicht in die Anwendung eingebunden** (keine Änderung an `app.html`, `js/layers.js`, `js/layer_panel.js`, `js/map.js`).
+
+## 3. Messergebnisse (alle am 03.12.2026, im Browser auf GitHub Pages)
+
+### 3.1 AWS Terrain Tiles (Terrarium-PNG, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png`)
+
+- CORS: lesbar (Canvas/`createImageBitmap`), keine Probleme.
+- Zeit je Kachel: Rechnen 36–156 ms (Horn auf 768×768 Höhen). Holen: 300–400 ms in einem Lauf, 2–15 s in einem späteren (Abendnetz). Je angezeigter Kachel werden bis zu 9 Kacheln benötigt (3×3 wegen der Ränder); Zwischenspeicher hilft.
+- Zellgrößen auf 47° Breite: z11 ≈ 52 m, z12 ≈ 26 m, z13 ≈ 13 m, z14 ≈ 6,5 m. Die **Quelldaten sind aber nur etwa 10 m (Österreich/Schweiz) bis 30 m (Copernicus)**, feinere Zoomstufen verteilen dieselben Werte nur auf kleinere Zellen.
+- Vergleich mit swisstopo „Hangneigung ab 30°“ (Schweiz, 2-m-Referenz), 9 Punkte, Übereinstimmung je Zoom: **z12 6/9, z13 6/9, z14 6/9**, immer dieselben drei Abweichungen:
+
+| Punkt (lat, lon) | eigene Neigung z12 / z13 / z14 (max 3×3) | swisstopo | Deutung |
+|---|---|---|---|
+| Matterhorn-Nordseite (45.989, 7.660) | 35,7° / 35,9° / 34,3° | nicht über 30° | Überschätzung, vermutlich Ausschnitt mit kleinräumigem Wechsel oder Punkt zufällig im flacheren Bereich |
+| Piz Bernina Flanke (46.382, 9.907) | 26,7° / 23,8° / 23,6° | über 30° | Unterschätzung durch 10–26-m-Glättung gegenüber 2-m-Pixel |
+| Engadin „Talboden“ (46.535, 9.965) | 22,3° / 20,1° / 18,4° | über 30° | **Messpunkt liegt vermutlich am Hang (Koordinate falsch)**, nicht dem Modell anzulasten |
+
+Stimmig: Eiger-Nordwand (46.578, 8.005; 58–68°, swisstopo steil), Davos, Chur, Gotthard-Passhöhe, Klosters, Samedan (alle flach, alle übereinstimmend).
+- Wichtig zur Auswertung: Der Test ist ein **Punkttest gegen ein 2-m-Pixel**. Ein Mittelwert über 10–26 m kann diesen Test nicht bestehen, wo feingliedrig steiles Gelände ist. Die Aussagekraft ist begrenzt; eine belastbare Messung vergleicht **Flächenanteile** (Anteil über 30° in einem Ausschnitt gegen swisstopo) an mehr und besser gewählten Punkten.
+- Der Anteil „über 30°“ je Kachel bei z12 und z13 ist **nicht vergleichbar** (die Kacheln decken verschiedene Ausschnitte ab; eine frühere Aussage „zoomabhängig“ war falsch).
+- Die swisstopo-Abfrage über „identify“ geht nicht (`No GeoTable was found for ch.swisstopo.hangneigung-ueber_30`). Der Vergleich nutzt das Pixel der WMTS-Kachel `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.hangneigung-ueber_30/default/current/3857/16/{x}/{y}.png` (Alpha > 0 = Hang über 30°), CORS funktioniert.
+
+### 3.2 BEV Höhenraster 5 m (WMS/WCS) – **liefert keine Höhenwerte**
+
+- Der WMS `https://data.bev.gv.at/geoserver/INSdataEL/wms` (Ebene `EL.GridCoverage_R5`, Web-Mercator möglich) ist per CORS (`Access-Control-Allow-Origin: *`) erreichbar.
+- `image/tiff` und `image/geotiff` liefern nur **8-Bit-Bilder** (gestylt, „Opaque Raster“), `image/png; mode=16bit` wird mit Dienstfehler abgelehnt.
+- WCS (`/geoserver/INSdataEL/wcs`): 1.0.0 und 2.0.1 liefern Fehlerberichte, die Fähigkeiten listen keine Abdeckungen. Nicht nutzbar.
+- Ergebnis: Der Weg „BEV-Dienst liefert fertige Höhenwerte in Web-Mercator“ **entfällt**.
+
+### 3.3 BEV Laser-Geländemodell 1 m (ALS DTM) – Datei erreichbar, aber BigTIFF
+
+- Kachelschema: `https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN<N>E<E>.tif` (EPSG:3035, 50-km-Kacheln, Namen = untere linke Ecke in Metern). Innsbruck: `N2650000E4400000` (existiert).
+- Die Datei ist **BigTIFF**; `js/dem_tiff.js` lehnt sie ab. Früher gemessen: CORS und Range funktionieren, ca. 8 GB je Kachel.
+- Nicht gemessen (steht aus): Kompression, Kachelgröße, Übersichtsstufen, Fensterabruf, und wie sich der Anteil über 30° bei 1, 5, 13, 26 m ändert (das ist genau der Nutzen feiner Daten).
+- Der BEV-WMS für ALS (`EL-ALS-DTM`, `wsa.bev.gv.at`) verlangt eine **Registrierung** und scheidet aus.
+
+## 4. Quellen und Lizenzen (Recherche 03.12.2026)
+
+| Quelle | Auflösung, Zugang | Lizenz / Pflicht | Bemerkung |
+|---|---|---|---|
+| AWS Terrain Tiles (Terrarium) | gemischt, bis ca. 10 m; global; Zoom bis 15 | mehrere Namensnennungen, u. a. DGM Österreich CC BY 3.0 AT, Copernicus; Hinweis „für EC2 gedacht“ | Im Einsatz für Höhen (`js/dem.js`); eine daraus berechnete Ebene ist eine abgeleitete Darstellung und trägt diese Namensnennungen |
+| Copernicus GLO-30 (OpenTopography-Kopie, `js/dem.js`) | 30 m, Oberflächenmodell | Copernicus-Lizenz mit Haftungshinweis; Zitierhinweis DOI 10.5069/G9028PQB | Rückfall alpenweit |
+| BEV Höhenraster 5 m (`DGM_R5.tif`, `https://data.bev.gv.at/download/DGM/Hoehenraster/DGM_R5.tif`, COG, 20 GB, EPSG:31287 MGI Lambert) | 5 m, ganz Österreich, photogrammetrisch, Stand 2020, nicht mehr aktualisiert | CC BY 4.0 laut Metadatensatz (data.bev.gv.at, DOI 10.48677/2f9fe78a-eefb-43c2-8688-b5acfa0d132f); das Produktblatt nennt keine Lizenz und verweist auf UrhG und BEV-Bedingungen; Namensnennungstext nicht angegeben | Direktes COG-Lesen im Browser (Teilabruf) denkbar; MGI→WGS84 braucht Datumsverschiebung |
+| BEV ALS DTM 1 m | s. 3.3 | CC BY 4.0 (Standardlizenz laut Metadaten), Namensnennung BEV | Feinste Daten für ganz Österreich; BigTIFF, 8 GB je Kachel |
+| Land Tirol Laserscan (Gelände- und Oberflächenmodell bis 50 cm) | Download je Blatt (1:2000, GeoTIFF/XYZ/DXF), landesweit GeoTIFF, WCS ohne Kachelraster | „frei und kostenlos“; Open-Data-Bedingungen Tirol: CC BY 4.0, Namensnennung „Datenquelle: Land Tirol - data.tirol.gv.at“, Hinweis an opendata@tirol.gv.at, wo Anwendungen mit den Daten zu finden sind; **ob die Laserscandaten darunter fallen, ist nicht belegt** | nur Tirol; Dienstadresse nicht ermittelt |
+| geoland DGM 10 m (alt) | 10 m | CC BY 3.0 AT | durch BEV-Raster ersetzt |
+| swisstopo swissALTI3D | 0,5 m / 2 m, Schweiz, COG | Open Government Data, Quellenangabe Pflicht | Regionsquelle Schweiz (E7), Kachelabruf per Range gemessen |
+| swisstopo „Hangneigung ab 30°“ | WMTS, Schweiz | OGD | Referenz zur Prüfung, nicht Datenquelle für Österreich |
+| Südtirol, Bayern, Italien (Dolomiten) | nicht recherchiert | – | für Alpenweite Abdeckung zu prüfen |
+
+**Offene Lizenzfrage:** Ob eine aus diesen Daten berechnete und angezeigte Neigungsebene die jeweiligen Quellenangaben tragen muss (ja, mindestens Namensnennung) und ob zusätzliche Bedingungen gelten, ist nicht rechtlich geprüft. Die Anwendung wird laut Betreiber nicht veröffentlicht; vor einer Veröffentlichung ist die Prüfung nachzuholen (BEV: kundenservice@bev.gv.at).
+
+## 5. Fachliche Grenzen (müssen in der Oberfläche stehen)
+
+- Rasterzellen von 10–26 m glätten Rinnen und Kanten; feingliedrig steile Hänge werden **unterschätzt**, gelegentlich werden Flächen auch überschätzt. Als Lawinenhinweis zu grob.
+- Oberflächenmodelle (Copernicus) zeigen Wald und Gebäude steiler als das Gelände.
+- Die Ebene ist keine Lawinengefahrenstufe und kein Geländeklassifikationssystem (kein ATES, kein Lawinengelände nach Munter/Graham).
+- Ränder: Randzellen einer Kachel brauchen Nachbarkacheln (3×3 Abrufe), sonst sichtbare Nähte.
+
+## 6. Optionen mit Aufwand (Entscheidung steht aus)
+
+**Option A: UX7e mit AWS Terrain Tiles, Zoom 12–13.** Neigungsebene als Übersicht mit Hinweistext und Quellenangaben. Aufwand: klein bis mittel (Ebene in `js/map.js` und `js/layers.js`, Legende, Hinweis, Quellenzeile, Tests, Doku). Risiko: Holzeit (3×3 Kacheln, AWS schwankt zwischen 0,3 und 15 s), Genauigkeit begrenzt. Der Rechenkern ist fertig und getestet.
+
+**Option B: BEV-COG direkt im Browser lesen (5 m oder 1 m).** Nötig: (1) `js/dem_tiff.js` um BigTIFF und LZW (falls nötig), Übersichtsstufen (weitere Verzeichnisse) erweitern; (2) Koordinatenumrechnung WGS84/Web-Mercator ↔ EPSG:3035 (LAEA, Formeln in `scripts/spike_hangneigung_at.html`, geprüft) bzw. EPSG:31287 (Lambert mit Bessel-Ellipsoid und MGI-Datumsverschiebung, noch nicht gebaut); (3) Neuabtastung auf Kartenkacheln; (4) Teilabrufe mit Zwischenspeicher. Aufwand: groß (mehrere Arbeitspakete). Nutzen: deutlich bessere Neigung in Österreich (1 m Laser). Ungeklärt: Übersichtsstufen und Kompression der Dateien, Zugriffszeiten.
+
+**Option C: Vor Option B messen.** Zuerst nur BigTIFF im Leser unterstützen und mit `scripts/spike_hangneigung_at.html` den Anteil über 30° bei 1, 5, 13, 26 m an einem Fenster messen (zeigt den Gewinn feiner Daten, bevor Option B gebaut wird). Dazu: bessere Validierung gegen swisstopo mit Flächenanteilen (siehe 3.1).
+
+**Option D: Vorberechnete Kacheln.** Neigung einmal offline rechnen, als Kacheln (z. B. PMTiles) ablegen. Löst Laufzeit und Ladezeit, braucht aber Hosting; GitHub Pages ist für ganz Österreich zu klein, für einen Ausschnitt (z. B. Nordtirol) denkbar. Nicht untersucht.
+
+**Empfohlene Reihenfolge:** C (BigTIFF + Flächenvergleich) → Entscheidung A oder B → Lizenzprüfung → Umsetzung → Tests und Doku nach `docs/WORKFLOW.md`.
+
+## 7. Technische Hinweise für den Neustart
+
+- Alle Messseiten laufen **nur auf GitHub Pages im Browser** (die Entwicklungsumgebung ohne Internet kann Kachelserver, BEV, swisstopo, Open-Meteo, GeoSphere nicht erreichen). Ablauf: PR mergen → ein bis zwei Minuten warten → Seite mit Strg+F5 laden → „Messung starten“ → JSON in den Chat. **Nie auf einen Branch pushen, dessen PR schon gemergt ist** (der Fix kam sonst nicht auf `main`; dieser Fehler ist am 03.12. passiert). Je Änderung neuer Branch von `main`.
+- Tests: `python3 scripts/run_js_tests.py` (alle Seiten, ca. 3 Minuten, im Hintergrund starten und abfragen). Bekannte, schon vorher bestehende Fehler: Bottom-Sheet-Tests in `test_layout.html` bei 390 und 320 px. `test_scale.html` war einmal unter Last rot (Zoomanimation), danach grün.
+- LAEA (EPSG:3035): Parameter lat0 52°, lon0 10°, FE 4321000, FN 3210000, GRS80 (a = 6378137, e² = 0,00669438002290); Formeln Snyder, ellipsoidisch. Kacheln der BEV: Dateiname-Koordinate = untere linke Ecke, 50 km.
+- MGI Lambert (EPSG:31287): Bessel 1841, Datum MGI; Umrechnung nach WGS84 braucht Datumsverschiebung (Helmert-Parameter), sonst Versatz von ca. 100 m gegenüber OSM. Noch nicht implementiert.
+- `js/dem_tiff.js`: Rückgabe von `openTiff(readRange)` ist ein Info-Objekt mit `width`, `height`, `bits`, `compression`, `kind` (`f32`/`i16`/`u16`), `blockW`, `blockH`, `across`, `down`, `tiled`, `nodata`, `geo` (Ursprung, Pixelgröße) und `readBlocks(indices)`; Fehler als `DemError` (Code `unsupported` mit Detail).
+- Die Neigung wird in der Anwendung als Raster-Canvas-Ebene (`L.GridLayer`) gezeichnet (Muster in `scripts/spike_hangneigung.html`). Legende und Ebenenwahl: `addOverlay` in `js/layer_panel.js`, Registrierung in `js/layers.js`. Texte in Deutsch, Quellen im Quellenhinweis der Karte.
+- Rechenzeit zwischen 36 und 156 ms je 768×768-Fenster; bei Bedarf in einem Web Worker oder mit Zwischenspeicher je Kachel.
+
+## 8. Arbeitsregeln (Kurzfassung aus `docs/WORKFLOW.md` und Betreiberangaben)
+
+- Dokumentation ist Quelle der Wahrheit; nach jedem Arbeitspaket ROADMAP, Doku, Tests prüfen.
+- PRs gehen gegen `main`; der Betreiber merged selbst; keine gestapelten PRs.
+- Oberfläche auf Deutsch; Leaflet + OSM; Layout-Modi: schwebende Karten ab 1200 px, klassisch 820–1199 px, mobil bis 820 px (Bottom Sheet).
+- Neue Datenquelle → `docs/DATENQUELLEN.md` (Lizenz, Pflichten, Grenzen) und Namensnennung in der Anwendung.
+- Commit-Nachrichten mit den vorgesehenen Zeilen für Mitwirkende und Sitzung (siehe Betreiberanweisung).
+
+## 9. Startvorlage für eine neue Sitzung (Copilot oder Claude)
+
+> Lies `docs/HANGNEIGUNG_UEBERGABE.md`, `docs/WORKFLOW.md`, den Absatz „Stand UX7d“ in `docs/BEDIENUNG_PLAN.md` und den Abschnitt „Hangneigung selbst berechnen“ in `docs/DATENQUELLEN.md`. Ziel: eine Hangneigungsebene mit offenen Daten für meine persönliche Anwendung, so genau wie möglich. Beginne mit Option C: (1) BigTIFF in `js/dem_tiff.js` unterstützen (mit Tests, Fixtures wie in `scripts/make_dem_fixtures.py`), (2) `scripts/spike_hangneigung_at.html` um die Flächenmessung erweitern, (3) Validierung gegen swisstopo über Flächenanteile an mehr, besser gewählten Punkten. Danach entscheiden wir zwischen A und B. Arbeite nach `docs/WORKFLOW.md`, ein Branch je Paket, PR gegen `main`, kein Push auf bereits gemergte Branches.
+
+## 10. Offene Fragen an den Betreiber
+
+1. Soll die Anwendung später veröffentlicht werden? (Bestimmt, wie streng die Lizenzprüfung sein muss.)
+2. Wie wichtig sind Schweiz, Südtirol und Bayern gegenüber Österreich (Tirol)?
+3. Reicht eine grobe Übersicht (Option A), oder ist feine Auflösung für Österreich das Ziel (Option B)?
+4. Ist ein Hosting für vorberechnete Kacheln akzeptabel (Option D)?
