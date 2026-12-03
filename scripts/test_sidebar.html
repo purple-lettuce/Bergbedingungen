@@ -86,6 +86,18 @@ async function check(name, w, h) {
     ok(t + 'Dock: Zustand wird gemerkt, linke Spalte bleibt unberührt', localStorage.getItem(KEY2) === '1' && !d.body.classList.contains('mr-aside-collapsed'));
     dt.click();
     ok(t + 'Dock: zweiter Klick blendet wieder ein, Abstand wie vorher', !d.body.classList.contains('mr-dock-collapsed') && win.getComputedStyle(dock).display !== 'none' && Math.abs(M.coveredInsets(map).right - rin0) < 2 && localStorage.getItem(KEY2) === '0');
+    // Fehler 02.12.: Bei ausgeblendeter linker Spalte sprang der Reiter des eingeblendeten Docks an den linken Rand
+    var at = d.getElementById('aside-toggle'), combos = [[true, false], [true, true], [false, true], [false, false]];
+    for (var ci = 0; ci < combos.length; ci++) {
+      d.body.classList.toggle('mr-aside-collapsed', combos[ci][0]); d.body.classList.toggle('mr-dock-collapsed', combos[ci][1]); await wait(100);
+      var ra = at.getBoundingClientRect(), rd = dt.getBoundingClientRect(), dr = dock.getBoundingClientRect();
+      var lab = t + 'links ' + (combos[ci][0] ? 'aus' : 'ein') + ', rechts ' + (combos[ci][1] ? 'aus' : 'ein') + ': ';
+      ok(lab + 'Dock-Reiter sichtbar, in der rechten Hälfte, ' + (combos[ci][1] ? 'am Kartenrand' : 'links vom Dock'),
+        rd.width > 20 && rd.left > W / 2 && (combos[ci][1] ? W - rd.right <= 1 : rd.right <= dr.left + 2 && rd.right >= dr.left - 40), JSON.stringify(rd));
+      ok(lab + 'linker Reiter sichtbar, in der linken Hälfte', ra.width > 20 && ra.right < W / 2, JSON.stringify(ra));
+      ok(lab + 'beide Reiter überlappen sich nicht', ra.right <= rd.left, '');
+    }
+    d.body.classList.remove('mr-aside-collapsed', 'mr-dock-collapsed');
     localStorage.setItem(KEY2, '1');
     var f3 = document.createElement('iframe'); f3.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px'; f3.src = '../app.html'; document.getElementById('frames').appendChild(f3);
     await new Promise(function (r) { f3.addEventListener('load', r); }); await wait(1500);
