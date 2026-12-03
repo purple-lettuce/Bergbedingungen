@@ -31,13 +31,13 @@ async function check(w, h, label) {
   var secs = Array.prototype.map.call(d.querySelectorAll('.kl-dock .kl-sec > .kl-h'), txt);
   ok(t + 'Reihenfolge der Abschnitte: Basiskarte, Layer, Filter, Legenden', JSON.stringify(secs.slice(0, 3)) === JSON.stringify(['Basiskarte', 'Layer', 'Filter Sperrungen & Hinweise']) && secs[secs.length - 1] === 'Legende Lawinenlage', secs.join(' | '));
   var opts = Array.prototype.map.call(d.querySelectorAll('.kl-segment .mr-segment__opt'), function (o) { return [txt(o.querySelector('.kl-name')), txt(o.querySelector('.kl-detail'))]; });
-  ok(t + 'Basiskarten heißen „Straßenkarte“ (OpenStreetMap), „Topokarte“ (OpenTopoMap, Höhenlinien) und „Outdoorkarte“ (Freemap, Wanderwege)', JSON.stringify(opts) === JSON.stringify([['Straßenkarte', 'OpenStreetMap'], ['Topokarte', 'OpenTopoMap, Höhenlinien'], ['Outdoorkarte', 'Freemap, Wanderwege']]), JSON.stringify(opts));
+  ok(t + 'Basiskarten heißen „Straßenkarte“, „Topokarte“, „Outdoorkarte“, „Karte Österreich“ (basemap.at) und „Luftbild Österreich“ (basemap.at, 30 cm)', JSON.stringify(opts) === JSON.stringify([['Straßenkarte', 'OpenStreetMap'], ['Topokarte', 'OpenTopoMap, Höhenlinien'], ['Outdoorkarte', 'Freemap, Wanderwege'], ['Karte Österreich', 'basemap.at'], ['Luftbild Österreich', 'basemap.at, 30 cm']]), JSON.stringify(opts));
   ok(t + 'Gruppe der Basiskarten ist als „Basiskarte“ beschriftet (Radiogruppe)', d.querySelector('.kl-segment').getAttribute('role') === 'radiogroup' && d.querySelector('.kl-segment').getAttribute('aria-label') === 'Basiskarte');
   var layers = Array.prototype.map.call(d.querySelectorAll('.kl-layer'), function (c) { return [txt(c.querySelector('.kl-name')), txt(c.querySelector('.kl-detail'))]; });
-  ok(t + 'jeder Layer hat Namen und zweite Zeile mit Inhalt und Quelle', layers.length === 4 && layers.every(function (l) { return l[0] && l[1].indexOf('·') > 0; }), JSON.stringify(layers));
+  ok(t + 'jeder Layer hat Namen und zweite Zeile mit Inhalt und Quelle', layers.length === 5 && layers.every(function (l) { return l[0] && l[1].indexOf('·') > 0; }), JSON.stringify(layers));
   var names = layers.map(function (l) { return l[0]; });
-  ok(t + 'Namen der Layer: Sperrungen & Hinweise, Schutzgebiete, Lawinenlage, Schummerung Österreich', JSON.stringify(names) === JSON.stringify(['Sperrungen & Hinweise', 'Schutzgebiete', 'Lawinenlage', 'Schummerung Österreich']), JSON.stringify(names));
-  ok(t + 'Filter und Legenden verwenden dieselben Namen wie die Layer (Schummerung hat weder Filter noch Legende)', names.slice(0, 3).every(function (n) { return secs.indexOf('Legende ' + n) >= 0; }) && secs.indexOf('Filter Sperrungen & Hinweise') >= 0 && secs.indexOf('Filter Schutzgebiete') >= 0, secs.join(' | '));
+  ok(t + 'Namen der Layer: Sperrungen & Hinweise, Schutzgebiete, Lawinenlage, Schummerung Österreich, Schummerung Oberfläche', JSON.stringify(names) === JSON.stringify(['Sperrungen & Hinweise', 'Schutzgebiete', 'Lawinenlage', 'Schummerung Österreich', 'Schummerung Oberfläche']), JSON.stringify(names));
+  ok(t + 'Filter und Legenden verwenden dieselben Namen wie die Layer (die Schummerungen haben weder Filter noch Legende)', names.slice(0, 3).every(function (n) { return secs.indexOf('Legende ' + n) >= 0; }) && secs.indexOf('Filter Sperrungen & Hinweise') >= 0 && secs.indexOf('Filter Schutzgebiete') >= 0, secs.join(' | '));
   var bar = txt(d.getElementById('status-bar') || d.querySelector('.mr-statusbar') || d.body).toLowerCase();
   ok(t + 'Statusleiste nennt dieselben Layer (Sperrungen & Hinweise, Schutzgebiete, Lawinenlage)', ['sperrungen & hinweise', 'schutzgebiete', 'lawinenlage'].every(function (n) { return bar.indexOf(n) >= 0; }));
   var foot = txt(d.querySelector('footer'));
@@ -47,7 +47,7 @@ async function check(w, h, label) {
   var panelText = txt(d.querySelector('.kl-dock'));
   ok(t + 'keine englischen Begriffe „Overlay“ und „Kartenstil“ im Menü', !/overlay|kartenstil/i.test(panelText), panelText.slice(0, 100));
   var sum = txt(d.querySelector('.kl-summary'));
-  ok(t + 'Zähler „Aktive Layer · N von 4“ stimmt mit dem Kartenzustand überein', /^Aktive Layer · \d von 4$/i.test(sum), sum);
+  ok(t + 'Zähler „Aktive Layer · N von 5“ stimmt mit dem Kartenzustand überein', /^Aktive Layer · \d von 5$/i.test(sum), sum);
 
   // Bedienung unverändert
   var M = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")"), map = M.map;
@@ -77,6 +77,21 @@ async function check(w, h, label) {
   ok(t + 'Schummerung einschalten: Layer auf der Karte, Quellenangabe sichtbar, Klasse wirkt per Multiplikation', map.hasLayer(Mp.reliefAt) && /basemap\.at/.test(txt(d.querySelector('.leaflet-control-attribution'))) && blend === 'multiply', blend);
   rsw.click(); await wait(200);
   ok(t + 'Schummerung ausschalten: Layer und Quellenangabe verschwinden', !map.hasLayer(Mp.reliefAt) && !/basemap\.at/.test(txt(d.querySelector('.leaflet-control-attribution'))));
+  // basemap.at (UX7f): Karte Österreich, Luftbild Österreich, Schummerung Oberfläche
+  ok(t + 'Karte und Luftbild: Kachelvorlage basemap.at, Zoom 19 nativ, nur Österreich, Namensnennung', /bmaphidpi\/normal\/google3857\/\{z\}\/\{y\}\/\{x\}\.jpeg$/.test(Mp.basemapAt._url) && /bmaporthofoto30cm\/normal\/google3857\/\{z\}\/\{y\}\/\{x\}\.jpeg$/.test(Mp.orthoAt._url) && Mp.basemapAt.options.maxNativeZoom === 19 && Mp.orthoAt.options.maxNativeZoom === 19 && !!Mp.basemapAt.options.bounds && !!Mp.orthoAt.options.bounds && /basemap\.at/.test(Mp.basemapAt.getAttribution()) && /basemap\.at/.test(Mp.orthoAt.getAttribution()));
+  var rd = d.querySelectorAll('.kl-segment input[type=radio]');
+  rd[3].click(); rd[3].dispatchEvent(new win.Event('change', { bubbles: true }));
+  ok(t + 'Karte Österreich wählen: nur sie aktiv, Quellenangabe basemap.at', map.hasLayer(Mp.basemapAt) && !map.hasLayer(Mp.osm) && !map.hasLayer(Mp.orthoAt) && rd[3].checked && /basemap\.at/.test(txt(d.querySelector('.leaflet-control-attribution'))));
+  rd[4].click(); rd[4].dispatchEvent(new win.Event('change', { bubbles: true }));
+  ok(t + 'Luftbild Österreich wählen: nur es aktiv', map.hasLayer(Mp.orthoAt) && !map.hasLayer(Mp.basemapAt) && !map.hasLayer(Mp.osm) && rd[4].checked);
+  rd[0].click(); rd[0].dispatchEvent(new win.Event('change', { bubbles: true }));
+  ok(t + 'Straßenkarte wieder wählen: Karte und Luftbild aus', map.hasLayer(Mp.osm) && !map.hasLayer(Mp.basemapAt) && !map.hasLayer(Mp.orthoAt));
+  ok(t + 'Schummerung Oberfläche: Kachelvorlage basemap.at Oberfläche, Zoom 17 nativ, wirkt per Multiplikation, zunächst aus', /bmapoberflaeche\/grau\/google3857\/\{z\}\/\{y\}\/\{x\}\.jpeg$/.test(Mp.surfaceAt._url) && Mp.surfaceAt.options.maxNativeZoom === 17 && /mr-relief/.test(Mp.surfaceAt.options.className) && !map.hasLayer(Mp.surfaceAt));
+  var ssw = d.querySelectorAll('.kl-layer input')[4];
+  ssw.click(); await wait(300);
+  ok(t + 'Schummerung Oberfläche einschalten und ausschalten', map.hasLayer(Mp.surfaceAt));
+  ssw.click(); await wait(200);
+  ok(t + 'Schummerung Oberfläche ausgeschaltet: Layer weg', !map.hasLayer(Mp.surfaceAt));
   f.remove();
 }
 
