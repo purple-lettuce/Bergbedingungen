@@ -263,6 +263,8 @@ Status: Geplant (nach UX6). Schicht: Anzeige und Konfiguration. Je bestätigter 
 
 **Messung UX7d (03.12.2026):** Mit AWS-Terrain-Tiles (26 m) stimmen 5 von 8 Schweizer Stichpunkte mit swisstopo überein, die Neigung steiler, feingliedriger Hänge wird unterschätzt; für Übersicht brauchbar, als Lawinenhinweis zu grob. Als Verbesserung für Österreich sind BEV-Höhendaten (Raster 5 m, CC BY 4.0 laut Metadatensatz; Laserscan 1 m) vorgesehen; zweite Messseite `scripts/spike_hangneigung_at.html`. Entscheidung über UX7e nach dieser Messung und der Lizenzprüfung.
 
+**Zurückgestellt (03.12.2026):** Die Hangneigung ruht. Weitere Messungen: swisstopo-Vergleich bei Zoom 12, 13, 14 je 6 von 9 Punkten (dieselben drei Abweichungen; die Quelldaten mit etwa 10 m begrenzen, nicht die Zoomstufe); BEV-WMS und -WCS liefern keine Höhenwerte; das BEV-Laser-COG (1 m) ist BigTIFF und vom Leser noch nicht lesbar. Optionen, Aufwand und Startvorlage stehen in `docs/HANGNEIGUNG_UEBERGABE.md`.
+
 **Voraussetzungen:** UX5, UX6.
 
 **Risiken:** Lizenz, Namensnennung, Ladeverhalten, Sättigungsfilter der gedämpften Kartenoptik passt nicht zu jeder Karte.
