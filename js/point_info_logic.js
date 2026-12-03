@@ -64,7 +64,7 @@ export function weatherView(d) {
       ['Nullgradgrenze', fl == null || !isFinite(fl) ? '–' : Math.round(fl / 10) * 10 + ' m']
     ],
     stand: typeof d.time === 'string' && d.time.length >= 16 ? 'Stand ' + d.time.slice(11, 16) + ' Uhr' : '',
-    source: weatherSourceText(d.source),
+    source: weatherSourceText(d.source, d.fallback),
     text: ''
   };
 }

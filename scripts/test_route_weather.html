@@ -116,10 +116,14 @@ test('fetchForecasts mit GeoSphere: im Gebiet mit Modell und Quelle geosphere, a
   eq([/models=/.test(h.calls[0]), c[0].source], [false, 'open-meteo']);
   var k = fakeFetch(function (url, n) { return /models=/.test(url) ? { ok: false, status: 400 } : okJson(apiBody(47, 11)); });
   var d = await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: k });
-  eq([k.calls.length, /models=/.test(k.calls[0]), /models=/.test(k.calls[1]), d[0].source], [2, true, false, 'open-meteo']);   // Modell abgelehnt: zweiter Versuch ohne Modell
+  eq([k.calls.length, /models=/.test(k.calls[0]), /models=/.test(k.calls[1]), d[0].source, d[0].fallback], [2, true, false, 'open-meteo', 'HTTP 400']);   // Modell abgelehnt: zweiter Versuch ohne Modell
   var n = fakeFetch(function (url) { return /models=/.test(url) ? okJson({ error: true }) : okJson(apiBody(47, 11)); });
   eq((await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: n }))[0].source, 'open-meteo');                                       // Modell liefert Unbrauchbares: ebenfalls zurück
-  eq([W.weatherSourceText('geosphere'), W.weatherSourceText('open-meteo')], ['GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo', 'Open-Meteo']);
+  var k2 = fakeFetch(function (url) { return /models=/.test(url) ? { ok: false, status: 400, json: function () { return Promise.resolve({ error: true, reason: 'Cannot initialize Variable' }); } } : okJson(apiBody(47, 11)); });
+  var d2 = await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: k2 });
+  eq(d2[0].fallback, 'HTTP 400: Cannot initialize Variable');                                                                          // Grund des Rückfalls bleibt sichtbar
+  eq(W.fetchForecasts && (await W.fetchForecasts([{ lat: 53, lon: 11 }], { fetchFn: echoFetch() }))[0].fallback, undefined);           // ohne Versuch kein Grund
+  eq([W.weatherSourceText('geosphere'), W.weatherSourceText('open-meteo'), W.weatherSourceText('open-meteo', 'HTTP 400')], ['GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo', 'Open-Meteo', 'Open-Meteo (GeoSphere-Modell nicht verfügbar: HTTP 400)']);
 });
 
 test('pickPoints: 20-km-Route mit Höhengipfel in der Mitte: Start, Ziel, höchster Punkt, Zwischenpunkte, höchstens 6, nach km geordnet', function () {

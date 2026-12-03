@@ -51,7 +51,7 @@ export async function loadWeather(lat, lon) {
       '<div class="mr-kv__item"><dt>Nullgradgrenze</dt><dd>' + (fl == null ? '–' : Math.round(fl / 10) * 10 + ' m') + '</dd></div>' +
       '<div class="mr-kv__item"><dt>Standorthöhe</dt><dd>' + (d.elevation != null ? Math.round(d.elevation) + ' m' : '–') + '</dd></div>' +
       '</dl><p class="mr-text-sm mr-m-0" id="wx-nowcast" hidden></p><div class="days">' + days + '</div>' +
-      '<p class="mr-text-muted mr-text-sm mr-m-0">Quelle: ' + esc(weatherSourceText(d.source)) + '. Gelände-Höhe laut Wettermodell, kann von der Gipfelhöhe abweichen.</p>';
+      '<p class="mr-text-muted mr-text-sm mr-m-0">Quelle: ' + esc(weatherSourceText(d.source, d.fallback)) + '. Gelände-Höhe laut Wettermodell, kann von der Gipfelhöhe abweichen.</p>';
     d.nowcast = nowcastFor(lat, lon, seq);
     return d;
   } catch (e) {

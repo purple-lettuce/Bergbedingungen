@@ -57,7 +57,11 @@ export function parseForecast(d) {
 // opts: { forecastDays (Standard 4), fetchFn (Standard fetch), model (Standard automatisch nach Gebiet; null = Standardmodell) }.
 async function request(points, days, model, doFetch) {
   var res = await doFetch(forecastUrl(points, days, model));
-  if (!res.ok) throw new Error('HTTP ' + res.status);
+  if (!res.ok) {
+    var why = '';
+    try { var eb = await res.json(); if (eb && typeof eb.reason === 'string') why = ': ' + eb.reason.slice(0, 120); } catch (e) { /* ohne Begründung */ }
+    throw new Error('HTTP ' + res.status + why);
+  }
   var body = await res.json();
   var list = Array.isArray(body) ? body : [body];
   if (list.length !== points.length) throw new Error('Antwort mit ' + list.length + ' statt ' + points.length + ' Orten');
@@ -67,17 +71,20 @@ export async function fetchForecasts(points, opts) {
   opts = opts || {};
   var doFetch = opts.fetchFn || fetch, days = opts.forecastDays || 4;
   var model = opts.model === undefined ? modelFor(points) : opts.model;
-  var list = null;
+  var list = null, why = '';
   if (model) {
-    try { list = await request(points, days, model, doFetch); } catch (e) { list = null; }
-    if (list && !list.some(Boolean)) list = null;     // Modell liefert nichts Brauchbares: Standard probieren
+    try { list = await request(points, days, model, doFetch); } catch (e) { list = null; why = String(e && e.message || e); }
+    if (list && !list.some(Boolean)) { list = null; why = 'Antwort ohne aktuelle Werte'; }     // Modell liefert nichts Brauchbares: Standard probieren
   }
   if (list) return list.map(function (d) { if (d) d.source = 'geosphere'; return d; });
+  if (why && typeof console !== 'undefined') console.warn('GeoSphere-Modell nicht verfügbar, Rückfall auf Open-Meteo: ' + why);
   list = await request(points, days, null, doFetch);
-  return list.map(function (d) { if (d) d.source = 'open-meteo'; return d; });
+  // fallback: Grund, warum das Modell nicht benutzt wurde (nur wenn es versucht wurde); die Anzeige nennt ihn, damit der Rückfall nicht unbemerkt bleibt
+  return list.map(function (d) { if (d) { d.source = 'open-meteo'; if (why) d.fallback = why; } return d; });
 }
 
 // Quellenzeile für Karte und Popup. source: 'geosphere' | 'open-meteo'
-export function weatherSourceText(source) {
-  return source === 'geosphere' ? 'GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo' : 'Open-Meteo';
+export function weatherSourceText(source, fallback) {
+  if (source === 'geosphere') return 'GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo';
+  return fallback ? 'Open-Meteo (GeoSphere-Modell nicht verfügbar: ' + fallback + ')' : 'Open-Meteo';
 }
