@@ -87,8 +87,21 @@ var SWISS = [
 ];
 async function swisstopo(lat, lon) {            // Identify auf Ebene ch.swisstopo.hangneigung-ueber_30: Treffer = Hang über 30°
   var d = 0.002, url = 'https://api3.geo.admin.ch/rest/services/all/MapServer/identify?geometryType=esriGeometryPoint&geometry=' + lon + ',' + lat + '&sr=4326&layers=all:ch.swisstopo.hangneigung-ueber_30&tolerance=0&mapExtent=' + [lon - d, lat - d, lon + d, lat + d].join(',') + '&imageDisplay=100,100,96&returnGeometry=false&lang=de';
-  var res = await fetch(url); if (!res.ok) throw new Error('HTTP ' + res.status);
-  var j = await res.json(); return { hit: (j.results || []).length > 0, raw: (j.results || []).slice(0, 1).map(function (r) { return r.attributes || r; }) };
+  var res = await fetch(url);
+  if (res.ok) { var j = await res.json(); return { via: 'identify', hit: (j.results || []).length > 0 }; }
+  var body = ''; try { body = (await res.text()).slice(0, 200); } catch (e) {}
+  // Ersatz: WMTS-Kachel der Ebene laden und das Pixel am Punkt lesen (Alpha > 0 = Hang über 30°)
+  try { var h = await swisstopoTile(lat, lon); h.identifyFehler = 'HTTP ' + res.status + ' ' + body; return h; }
+  catch (e2) { throw new Error('identify HTTP ' + res.status + ' ' + body + ' | WMTS ' + e2.message); }
+}
+async function swisstopoTile(lat, lon) {
+  var z = 16, n = Math.pow(2, z), xf = (lon + 180) / 360 * n, lr = lat * Math.PI / 180, yf = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n;
+  var tx = Math.floor(xf), ty = Math.floor(yf), px = Math.floor((xf - tx) * 256), py = Math.floor((yf - ty) * 256);
+  var img = new Image(); img.crossOrigin = 'anonymous';
+  await new Promise(function (ok, no) { img.onload = ok; img.onerror = function () { no(new Error('Kachel nicht ladbar')); }; img.src = 'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.hangneigung-ueber_30/default/current/3857/' + z + '/' + tx + '/' + ty + '.png'; });
+  var c = document.createElement('canvas'); c.width = c.height = 256; var g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  var d = g.getImageData(px, py, 1, 1).data;
+  return { via: 'wmts-pixel', hit: d[3] > 0 };
 }
 async function run() {
   document.getElementById('run').disabled = true;
@@ -117,7 +130,7 @@ async function run() {
       sw = await swisstopo(S.lat, S.lon);
     } catch (e) { err = String(e); }
     var agree = mine && sw ? ((mine.max3x3 >= 30) === sw.hit) : null;
-    var rowS = { ort: S.n, eigene: mine, swisstopoUeber30: sw && sw.hit, uebereinstimmung: agree, fehler: err };
+    var rowS = { ort: S.n, eigene: mine, swisstopoUeber30: sw && sw.hit, quelle: sw && sw.via, identifyFehler: sw && sw.identifyFehler, uebereinstimmung: agree, fehler: err };
     result.swiss.push(rowS); add('Vergleich swisstopo: ' + S.n, !err && agree !== false, rowS);
   }
   var ok = result.swiss.filter(function (r) { return r.uebereinstimmung === true; }).length;
