@@ -261,6 +261,8 @@ Status: Geplant (nach UX6). Schicht: Anzeige und Konfiguration. Je bestätigter 
 
 **Stand UX7d:** Rechenkern `js/slope_logic.js` (Horn-Verfahren, Klassen 30–35°, 35–40°, 40–45°, über 45°, Farben, Terrarium-Dekodierung; getestet in `scripts/test_slope_logic.html` mit künstlichen Geländen, noch nicht in der Anwendung eingebunden) und Messseite `scripts/spike_hangneigung.html` (zeichnet die Neigung als Ebene über OSM, misst CORS der Höhenkacheln, Hol- und Rechenzeit je Kachel bei Zoom 11 bis 13 an drei Orten und vergleicht an 8 Stichpunkten in der Schweiz mit der swisstopo-Ebene `ch.swisstopo.hangneigung-ueber_30`). Bekannte Grenzen des Verfahrens: Zellgröße ca. 26 m bei Zoom 12 (Mischmodell mit GLO-30, ein Oberflächenmodell: Wald und Gebäude erscheinen steiler), Randpixel der Höhenkacheln werden mit den Nachbarkacheln gerechnet (3×3 Abrufe je Kachel, Zwischenspeicher), die Karte ist keine Lawinenlage.
 
+**Messung UX7d (03.12.2026):** Mit AWS-Terrain-Tiles (26 m) stimmen 5 von 8 Schweizer Stichpunkte mit swisstopo überein, die Neigung steiler, feingliedriger Hänge wird unterschätzt; für Übersicht brauchbar, als Lawinenhinweis zu grob. Als Verbesserung für Österreich sind BEV-Höhendaten (Raster 5 m, CC BY 4.0 laut Metadatensatz; Laserscan 1 m) vorgesehen; zweite Messseite `scripts/spike_hangneigung_at.html`. Entscheidung über UX7e nach dieser Messung und der Lizenzprüfung.
+
 **Voraussetzungen:** UX5, UX6.
 
 **Risiken:** Lizenz, Namensnennung, Ladeverhalten, Sättigungsfilter der gedämpften Kartenoptik passt nicht zu jeder Karte.

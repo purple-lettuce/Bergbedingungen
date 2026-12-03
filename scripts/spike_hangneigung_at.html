@@ -1,0 +1,168 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>UX7d Spike 2: Hangneigung aus österreichischen Höhendaten (BEV)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; max-width: 70rem; margin: 1.5rem auto; padding: 0 1rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #bbb; padding: .35rem .5rem; text-align: left; vertical-align: top; font-size: 13px; word-break: break-word; }
+  th { background: #eee; } .ok { color: #0a6b2d; font-weight: 600; } .bad { color: #b00020; font-weight: 600; }
+  textarea { width: 100%; height: 14rem; font: 12px monospace; }
+</style>
+<h1>UX7d Spike 2: Hangneigung aus österreichischen Höhendaten</h1>
+<p><strong>Eigenständige Messseite, nicht Teil der Anwendung.</strong> Sie prüft zwei offene Quellen des BEV und vergleicht sie mit den bisherigen AWS-Terrain-Tiles (ca. 26 m):</p>
+<ol>
+  <li><b>BEV Höhenraster 5 m</b> über den öffentlichen WMS (<code>data.bev.gv.at/geoserver/INSdataEL/wms</code>, Ebene <code>EL.GridCoverage_R5</code>), Ausgabe als GeoTIFF in Web-Mercator-Kacheln (CORS, Format, Zeit, Neigung gegenüber AWS).</li>
+  <li><b>BEV Laser-Geländemodell 1 m</b> (Cloud Optimized GeoTIFF, Kacheln zu 50 km, EPSG:3035): Kopf und Kompression, Teilabruf eines Fensters, und wie sich der Anteil „über 30°“ mit der Auflösung (1, 5, 13, 26 m) ändert.</li>
+</ol>
+<p>Aufruf nach dem Merge: <code>https://purple-lettuce.github.io/Bergbedingungen/scripts/spike_hangneigung_at.html</code>, „Messung starten“, dann das JSON unten in den Chat einfügen. Es gehen unter 40 Anfragen an BEV und AWS, keine Nutzerdaten.</p>
+<button id="run">Messung starten</button>
+<table id="t"><thead><tr><th>Prüfung</th><th>Ergebnis</th><th>Einzelheiten</th></tr></thead><tbody></tbody></table>
+<h2>Ergebnis (JSON zum Einfügen in den Chat)</h2>
+<textarea id="out" readonly></textarea>
+<script type="module">
+import { slopeGrid, terrariumToElevation, cellSizeMeters, tileCenterLat } from '../js/slope_logic.js';
+import { openTiff } from '../js/dem_tiff.js';
+
+var WMS = 'https://data.bev.gv.at/geoserver/INSdataEL/wms';
+var AWS = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/';
+var ALS = 'https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000m';
+var PLACES = [{ n: 'Innsbruck/Nordkette', lat: 47.3, lon: 11.4 }, { n: 'Zillertal/Tuxer', lat: 47.12, lon: 11.68 }, { n: 'Arlberg', lat: 47.13, lon: 10.2 }, { n: 'Glockner', lat: 47.08, lon: 12.69 }];
+var result = { checks: [] };
+function add(name, ok, detail) {
+  result.checks.push({ name: name, ok: ok, detail: detail });
+  var tr = document.createElement('tr');
+  tr.innerHTML = '<td></td><td class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'ok' : 'Fehler') + '</td><td></td>';
+  tr.children[0].textContent = name; tr.children[2].textContent = typeof detail === 'string' ? detail : JSON.stringify(detail);
+  document.querySelector('#t tbody').appendChild(tr);
+  document.getElementById('out').value = JSON.stringify(result, null, 1);
+}
+function tileOf(lat, lon, z) { var n = Math.pow(2, z), lr = lat * Math.PI / 180; return { x: Math.floor((lon + 180) / 360 * n), y: Math.floor((1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n) }; }
+function r1(v) { return Math.round(v * 10) / 10; }
+function share30(a) { var n = 0, m = 0; for (var i = 0; i < a.length; i++) if (!isNaN(a[i])) { m++; if (a[i] >= 30) n++; } return m ? r1(n / m * 100) : null; }
+
+// ---------- AWS-Vergleich: Neigung der Mittelkachel aus 3×3 Terrarium-Kacheln ----------
+var tcache = new Map();
+async function terrarium(z, x, y) {
+  var key = z + '/' + x + '/' + y; if (tcache.has(key)) return tcache.get(key);
+  var p = (async function () {
+    var res = await fetch(AWS + key + '.png'); if (!res.ok) throw new Error('AWS HTTP ' + res.status);
+    var bmp = await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    var c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    var ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(bmp, 0, 0);
+    return { elev: terrariumToElevation(ctx.getImageData(0, 0, bmp.width, bmp.height).data), size: bmp.width };
+  })();
+  tcache.set(key, p); return p;
+}
+async function awsSlope(z, x, y) {
+  var tiles = [], i, j; for (j = -1; j <= 1; j++) for (i = -1; i <= 1; i++) tiles.push(terrarium(z, x + i, y + j));
+  var got = await Promise.all(tiles), size = got[4].size, W = size * 3, big = new Float32Array(W * W);
+  for (j = 0; j < 3; j++) for (i = 0; i < 3; i++) { var src = got[j * 3 + i].elev; for (var r = 0; r < size; r++) big.set(src.subarray(r * size, r * size + size), (j * size + r) * W + i * size); }
+  var s = slopeGrid(big, W, W, cellSizeMeters(tileCenterLat(z, y), z)), mid = new Float32Array(size * size);
+  for (var r2 = 0; r2 < size; r2++) mid.set(s.subarray((size + r2) * W + size, (size + r2) * W + 2 * size), r2 * size);
+  return mid;
+}
+
+// ---------- 1. BEV WMS 5 m ----------
+var FORMATS = ['image/geotiff', 'image/tiff'];
+var goodFormat = null;
+async function wmsTile(z, x, y, fmt) {
+  var n = Math.pow(2, z), full = 2 * Math.PI * 6378137, ts = full / n, px = ts / 256, ox = -full / 2;
+  var minx = ox + x * ts - px, maxx = ox + (x + 1) * ts + px, maxy = full / 2 - y * ts + px, miny = full / 2 - (y + 1) * ts - px;
+  var url = WMS + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=EL.GridCoverage_R5&STYLES=&CRS=EPSG:3857&BBOX=' + [minx, miny, maxx, maxy].join(',') + '&WIDTH=258&HEIGHT=258&FORMAT=' + encodeURIComponent(fmt);
+  var t0 = performance.now(), res = await fetch(url);
+  var info = { status: res.status, type: res.headers.get('content-type'), acao: res.headers.get('access-control-allow-origin') };
+  if (!res.ok) { info.body = (await res.text()).slice(0, 200); return { info: info }; }
+  var buf = await res.arrayBuffer(); info.bytes = buf.byteLength; info.holenMs = Math.round(performance.now() - t0);
+  var head = new Uint8Array(buf, 0, 4); if (!((head[0] === 0x49 && head[1] === 0x49) || (head[0] === 0x4D && head[1] === 0x4D))) { info.body = new TextDecoder().decode(buf.slice(0, 200)); return { info: info }; }
+  var tiff = await openTiff(async function (s, e) { return buf.slice(s, e + 1); });
+  info.tiff = { w: tiff.width, h: tiff.height, bits: tiff.bits, kompression: tiff.compression, art: tiff.kind, nodata: tiff.nodata };
+  var idx = []; for (var k = 0; k < tiff.across * tiff.down; k++) idx.push(k);
+  var blocks = await tiff.readBlocks(idx), el = new Float32Array(tiff.width * tiff.height).fill(NaN);
+  blocks.forEach(function (b, bi) { var bc = (bi % tiff.across) * tiff.blockW, br = Math.floor(bi / tiff.across) * tiff.blockH; for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w; c++) { var v = b.data[r * b.w + c]; if (tiff.nodata == null || v !== tiff.nodata) el[(br + r) * tiff.width + bc + c] = v; } });
+  return { info: info, el: el, w: tiff.width };
+}
+async function testWms() {
+  for (var zi = 0; zi < 3; zi++) {
+    var z = 12 + zi;
+    for (var k = 0; k < PLACES.length; k++) {
+      var P = PLACES[k], t = tileOf(P.lat, P.lon, z), name = 'WMS 5 m z' + z + ' ' + P.n, res = null, fmt;
+      var tries = goodFormat ? [goodFormat] : FORMATS;
+      for (var f = 0; f < tries.length && !(res && res.el); f++) {
+        fmt = tries[f];
+        try { res = await wmsTile(z, t.x, t.y, fmt); } catch (e) { res = { info: { fehler: String(e) + ' (CORS blockiert oder nicht erreichbar)' } }; }
+        res.info.format = fmt;
+      }
+      if (!res.el) { add(name, false, res.info); continue; }
+      goodFormat = fmt;
+      var t1 = performance.now(), s5 = slopeGrid(res.el, res.w, res.w, cellSizeMeters(tileCenterLat(z, t.y), z)), rechnenMs = Math.round(performance.now() - t1);
+      var mid5 = new Float32Array(256 * 256); for (var r = 0; r < 256; r++) mid5.set(s5.subarray((r + 1) * res.w + 1, (r + 1) * res.w + 257), r * 256);
+      var row = { info: res.info, rechnenMs: rechnenMs, zellenMeter: r1(cellSizeMeters(tileCenterLat(z, t.y), z)), anteilUeber30_BEV5m: share30(mid5) };
+      try {
+        var a = await awsSlope(z, t.x, t.y), sum = 0, cnt = 0;
+        for (var q = 0; q < a.length; q++) if (!isNaN(a[q]) && !isNaN(mid5[q])) { sum += Math.abs(a[q] - mid5[q]); cnt++; }
+        row.anteilUeber30_AWS = share30(a); row.mittlereAbweichungGrad = cnt ? r1(sum / cnt) : null;
+      } catch (e) { row.awsFehler = String(e); }
+      add(name, true, row);
+    }
+  }
+}
+
+// ---------- 2. BEV ALS 1 m (COG, EPSG:3035) ----------
+function laea(lat, lon) {      // ETRS89 / LAEA Europe (EPSG:3035), GRS80
+  var a = 6378137, e2 = 0.00669438002290, e = Math.sqrt(e2), d = Math.PI / 180, p0 = 52 * d, l0 = 10 * d, p = lat * d, l = lon * d;
+  function q(f) { var s = Math.sin(f); return (1 - e2) * (s / (1 - e2 * s * s) - Math.log((1 - e * s) / (1 + e * s)) / (2 * e)); }
+  var qp = q(Math.PI / 2), q0 = q(p0), b = Math.asin(q(p) / qp), b0 = Math.asin(q0 / qp), Rq = a * Math.sqrt(qp / 2);
+  var D = a * Math.cos(p0) / Math.sqrt(1 - e2 * Math.pow(Math.sin(p0), 2)) / (Rq * Math.cos(b0));
+  var B = Rq * Math.sqrt(2 / (1 + Math.sin(b0) * Math.sin(b) + Math.cos(b0) * Math.cos(b) * Math.cos(l - l0)));
+  return { x: 4321000 + B * D * Math.cos(b) * Math.sin(l - l0), y: 3210000 + (B / D) * (Math.cos(b0) * Math.sin(b) - Math.sin(b0) * Math.cos(b) * Math.cos(l - l0)) };
+}
+async function testAls() {
+  var P = PLACES[0], c = laea(P.lat, P.lon), E = Math.floor(c.x / 50000) * 50000, N = Math.floor(c.y / 50000) * 50000;
+  var cands = [N, N + 50000], tiff = null, used = null, errs = [];
+  for (var i = 0; i < cands.length && !tiff; i++) {
+    var url = ALS + 'N' + cands[i] + 'E' + E + '.tif';
+    try {
+      var t0 = performance.now();
+      tiff = await openTiff(async function (s, e) {
+        var r = await fetch(url, { headers: { Range: 'bytes=' + s + '-' + e } });
+        if (r.status !== 206 && r.status !== 200) throw new Error('HTTP ' + r.status);
+        return await r.arrayBuffer();
+      });
+      used = { url: url, kopfMs: Math.round(performance.now() - t0) };
+    } catch (e) { errs.push(url.split('/').pop() + ': ' + e.message); }
+  }
+  if (!tiff) { add('ALS 1 m: Kopf lesen', false, { koordinate3035: { x: Math.round(c.x), y: Math.round(c.y) }, fehler: errs }); return; }
+  add('ALS 1 m: Kopf lesen', true, { datei: used.url.split('/').pop(), kopfMs: used.kopfMs, breite: tiff.width, hoehe: tiff.height, bits: tiff.bits, kompression: tiff.compression, art: tiff.kind, kachel: tiff.tiled ? tiff.blockW + 'x' + tiff.blockH : 'Streifen', nodata: tiff.nodata, geo: tiff.geo });
+  var g = tiff.geo; if (!g) { add('ALS 1 m: Fenster', false, 'keine Georeferenz'); return; }
+  // Fenster 1040 × 1040 m um den Punkt (Hafelekar-Nordkette: steil)
+  var spots = [{ n: 'Nordkette', lat: 47.3114, lon: 11.3836 }, { n: 'Innsbruck Stadt (flach)', lat: 47.2692, lon: 11.4041 }];
+  for (var s = 0; s < spots.length; s++) {
+    var S = spots[s], cc = laea(S.lat, S.lon), col = Math.round((cc.x - g.originLon) / g.dx), row = Math.round((g.originLat - cc.y) / g.dy), H = 520;
+    var c0 = col - H, r0 = row - H, W = 2 * H, need = new Set(), cell;
+    for (var rr = r0; rr < r0 + W; rr += tiff.blockH) for (var cl = c0; cl < c0 + W; cl += tiff.blockW) need.add(Math.floor(rr / tiff.blockH) * tiff.across + Math.floor(cl / tiff.blockW));
+    need.add(Math.floor((r0 + W - 1) / tiff.blockH) * tiff.across + Math.floor((c0 + W - 1) / tiff.blockW)); need.add(Math.floor((r0 + W - 1) / tiff.blockH) * tiff.across + Math.floor(c0 / tiff.blockW)); need.add(Math.floor(r0 / tiff.blockH) * tiff.across + Math.floor((c0 + W - 1) / tiff.blockW));
+    try {
+      var t1 = performance.now(), blocks = await tiff.readBlocks(Array.from(need)), t2 = performance.now(), el = new Float32Array(W * W).fill(NaN);
+      for (var y = 0; y < W; y++) for (var x = 0; x < W; x++) { var gr = r0 + y, gc = c0 + x, b = blocks.get(Math.floor(gr / tiff.blockH) * tiff.across + Math.floor(gc / tiff.blockW)); if (!b) continue; var v = b.data[(gr % tiff.blockH) * b.w + (gc % tiff.blockW)]; if (tiff.nodata == null || v !== tiff.nodata) el[y * W + x] = v; }
+      var res = { blockAnzahl: need.size, holenMs: Math.round(t2 - t1), fensterMeter: W, anteilUeber30: {} };
+      [1, 5, 13, 26].forEach(function (st) {      // gröbere Auflösung durch Unterabtastung, gleiche Zellgröße wie Kartenzoom 17 / 14 / 13 / 12
+        var w2 = Math.floor(W / st), sub = new Float32Array(w2 * w2);
+        for (var y2 = 0; y2 < w2; y2++) for (var x2 = 0; x2 < w2; x2++) sub[y2 * w2 + x2] = el[(y2 * st) * W + x2 * st];
+        res.anteilUeber30[st + ' m'] = share30(slopeGrid(sub, w2, w2, st));
+      });
+      add('ALS 1 m: Fenster ' + S.n, true, res);
+    } catch (e) { add('ALS 1 m: Fenster ' + S.n, false, String(e)); }
+  }
+}
+
+async function run() {
+  document.getElementById('run').disabled = true;
+  result.origin = location.origin; result.when = new Date().toISOString();
+  await testWms();
+  await testAls();
+  add('Fertig', true, 'Bitte das JSON in den Chat einfügen.');
+  document.getElementById('run').disabled = false;
+}
+document.getElementById('run').addEventListener('click', run);
+</script>

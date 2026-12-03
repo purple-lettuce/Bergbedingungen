@@ -639,7 +639,20 @@ Alpine Risk Engine (Zielmodul)
 | Lizenz abgeleiteter Darstellung | **Nicht abschließend geklärt.** Die Terrain Tiles verlangen mehrere Namensnennungen (u. a. DGM Österreich CC BY 3.0 AT); eine daraus berechnete Ebene ist eine abgeleitete Darstellung und trüge diese Namensnennungen mit. Copernicus erlaubt Nutzung und Ableitungen mit Quellenangabe („Contains modified Copernicus Sentinel/DEM data“, Wortlaut vor Einbau prüfen). Rechtsprüfung vor einem Einbau (UX7e). |
 | Fachliche Grenzen | Zellgröße 26 bis 30 m glättet Rinnen und Kanten (lawinenrelevante Hänge werden eher unterschätzt); Oberflächenmodell: Wald und Gebäude erscheinen steiler; Zellen am Kartenrand brauchen Nachbarkacheln (3×3 Abrufe je Kachel). Die Ebene ist **keine Lawinenlage** und darf nicht so benannt werden („Hangneigung (Gelände ca. 30 m)“, Hinweis in der Legende). |
 | Vergleich | swisstopo „Hangneigung ab 30°“ (`ch.swisstopo.hangneigung-ueber_30`, Open Government Data) gilt als Referenz für die Schweiz; die Messseite vergleicht 8 Stichpunkte |
-| Messung | Steht aus: `scripts/spike_hangneigung.html` (CORS, Zeit je Kachel bei Zoom 11–13, Vergleich). Entscheidung ja/nein für UX7e danach. |
+| Messung 1 (03.12.2026, Browser, Pages) | AWS-Höhenkacheln per CORS lesbar; Holen 300–400 ms (kalt) bzw. 40 ms (Cache), Rechnen ca. 60 ms je Kachel. Vergleich mit swisstopo „ab 30°“ an 8 Punkten: 5 stimmen überein (Eiger-Nordwand und vier flache Punkte); Bernina-Flanke wird unterschätzt (16° statt über 30°, Glättung durch 26-m-Zellen), Matterhorn-Nordseite überschätzt (35° gegen „nicht über 30°“), der Punkt „Engadin Talboden“ liegt vermutlich am Hang (Koordinate zu prüfen). Der Anteil über 30° hängt von der Zoomstufe ab (Innsbruck 52 % bei z12, 32 % bei z13). Die swisstopo-Abfrage über „identify“ ist nicht möglich („No GeoTable“), der Vergleich läuft über das Pixel der WMTS-Kachel. Fazit: für Übersicht brauchbar, als Lawinenhinweis zu grob. |
+
+### Bessere Daten für Österreich (Recherche 03.12.2026)
+
+| Quelle | Auflösung, Zugang | Lizenz | Befund |
+|---|---|---|---|
+| BEV Digitales Geländehöhenmodell, Höhenraster 5 m (`EL.GridCoverage_R5`) | 5 m, ganz Österreich, photogrammetrisch, Stand 2020, nicht mehr aktualisiert. Download `https://data.bev.gv.at/download/DGM/Hoehenraster/DGM_R5.tif` (COG, 20 GB, EPSG:31287); öffentlicher WMS `https://data.bev.gv.at/geoserver/INSdataEL/wms` (EPSG:31287, laut Fähigkeitenabruf auch 3857; Ausgabe `image/geotiff` und `image/tiff`) | CC BY 4.0 laut Metadatensatz (data.bev.gv.at), das Produktblatt nennt keine Lizenz und verweist auf UrhG und BEV-Bedingungen; WMS: `Fees NONE`, `AccessConstraints NONE`; Wortlaut der Namensnennung nicht angegeben | Kandidat für eine Ebene (WMS rechnet nach 3857 um, kein eigenes Reprojizieren nötig); CORS und Rasterwerte stehen mit `scripts/spike_hangneigung_at.html` aus |
+| BEV ALS DTM 1 m (Laserscan) | Kacheln zu 50 km, EPSG:3035, 8 GB je Kachel, Schema `https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN<N>E<E>.tif`; CORS und Range früher gemessen. Der WMS `EL-ALS-DTM` verlangt eine **Registrierung** (wsa.bev.gv.at) und scheidet für eine freie Ebene aus | CC BY 4.0 (Standardlizenz laut Metadaten) | feinste Daten; Kompression und Übersichtsstufen noch zu prüfen (Spike); für ganz Österreich nicht in einem statischen Webauftritt auslieferbar |
+| Land Tirol Laserscan (DGM/DOM bis 50 cm) | Download je Blatt (GeoTIFF), landesweit als GeoTIFF, WCS ohne Kachelraster (Adresse auf der Seite nicht genannt) | „frei und kostenlos“; Open-Data-Bedingungen des Landes: CC BY 4.0, Namensnennung „Datenquelle: Land Tirol - data.tirol.gv.at“, Hinweis an opendata@tirol.gv.at, wo Anwendungen mit den Daten zu finden sind; ob die Laserscandaten darunter fallen, ist nicht belegt | nur Tirol; zusätzliche Option, sobald Lizenz und Dienst bestätigt sind |
+| geoland DGM 10 m (alte Länder-Zusammenstellung) | 10 m | CC BY 3.0 AT | durch das BEV-Raster ersetzt, nicht weiter verfolgt |
+
+**Annahme zu prüfen:** Das BEV-Raster 5 m steht laut Metadatensatz unter CC BY 4.0; das Produktblatt widerspricht dem nicht ausdrücklich, nennt aber die Lizenz nicht. Vor einem Einbau BEV anschreiben (kundenservice@bev.gv.at) oder die Lizenz im Metadatensatz bestätigen.
+
+**Messung 2:** steht aus: `scripts/spike_hangneigung_at.html` (WMS 5 m: CORS, Format, Zeit, Neigung gegen AWS; ALS 1 m: Kopf, Kompression, Fenster, Anteil über 30° bei 1, 5, 13, 26 m).
 
 ---
 
@@ -658,6 +671,7 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.7 | 2026-12-03 | UX7d: Messung 1 (AWS, Vergleich swisstopo) eingetragen; Recherche österreichischer Höhendaten (BEV 5 m und 1 m, Tirol Laserscan) mit Lizenzlage; Messseite 2 |
 | 3.6 | 2026-12-03 | UX7d: Spike Hangneigung (Messseite und Rechenkern), Lizenzlage der Höhendaten für abgeleitete Darstellungen vermerkt; Messbefund steht aus |
 | 3.5 | 2026-12-03 | UX10: Entscheidungsvorlage GeoSphere (Modelle, Lizenz, Grenzen, Empfehlung UX10a/UX10b), Messseite `scripts/spike_geosphere.html`; UX10a und UX10b eingebaut (ungemessen, mit Rückfall) |
 | 3.4 | 2026-12-02 | UX9: Abschnitt „Symbole im Popup“ (Lucide ISC, Tabler MIT) |
