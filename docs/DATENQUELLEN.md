@@ -652,7 +652,7 @@ Alpine Risk Engine (Zielmodul)
 
 **Annahme zu prüfen:** Das BEV-Raster 5 m steht laut Metadatensatz unter CC BY 4.0; das Produktblatt widerspricht dem nicht ausdrücklich, nennt aber die Lizenz nicht. Vor einem Einbau BEV anschreiben (kundenservice@bev.gv.at) oder die Lizenz im Metadatensatz bestätigen.
 
-**Messung 2:** steht aus: `scripts/spike_hangneigung_at.html` (WMS 5 m: CORS, Format, Zeit, Neigung gegen AWS; ALS 1 m: Kopf, Kompression, Fenster, Anteil über 30° bei 1, 5, 13, 26 m).
+**Messung 2 (03.12.2026, erster Lauf):** Der BEV-WMS ist aus dem Browser erreichbar (CORS), liefert als `image/tiff` aber nur **8-Bit-Bilder** (gestylt, keine Höhenwerte). Das 1-m-Laser-COG ist **BigTIFF** (Kachelname `N2650000E4400000` für Innsbruck, Datei vorhanden), `js/dem_tiff.js` unterstützt BigTIFF nicht. Zweiter Lauf prüft 16-Bit-PNG, WCS 1.0.0/2.0.1 und weitere Formate (Messseite erweitert). Ursprünglich vorgesehen war: `scripts/spike_hangneigung_at.html` (WMS 5 m: CORS, Format, Zeit, Neigung gegen AWS; ALS 1 m: Kopf, Kompression, Fenster, Anteil über 30° bei 1, 5, 13, 26 m).
 
 ---
 
