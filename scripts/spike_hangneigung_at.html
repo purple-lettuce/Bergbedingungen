@@ -63,49 +63,72 @@ async function awsSlope(z, x, y) {
   return mid;
 }
 
-// ---------- 1. BEV WMS 5 m ----------
-var FORMATS = ['image/geotiff', 'image/tiff'];
-var goodFormat = null;
-async function wmsTile(z, x, y, fmt) {
-  var n = Math.pow(2, z), full = 2 * Math.PI * 6378137, ts = full / n, px = ts / 256, ox = -full / 2;
-  var minx = ox + x * ts - px, maxx = ox + (x + 1) * ts + px, maxy = full / 2 - y * ts + px, miny = full / 2 - (y + 1) * ts - px;
-  var url = WMS + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=EL.GridCoverage_R5&STYLES=&CRS=EPSG:3857&BBOX=' + [minx, miny, maxx, maxy].join(',') + '&WIDTH=258&HEIGHT=258&FORMAT=' + encodeURIComponent(fmt);
-  var t0 = performance.now(), res = await fetch(url);
-  var info = { status: res.status, type: res.headers.get('content-type'), acao: res.headers.get('access-control-allow-origin') };
-  if (!res.ok) { info.body = (await res.text()).slice(0, 200); return { info: info }; }
-  var buf = await res.arrayBuffer(); info.bytes = buf.byteLength; info.holenMs = Math.round(performance.now() - t0);
-  var head = new Uint8Array(buf, 0, 4); if (!((head[0] === 0x49 && head[1] === 0x49) || (head[0] === 0x4D && head[1] === 0x4D))) { info.body = new TextDecoder().decode(buf.slice(0, 200)); return { info: info }; }
-  var tiff = await openTiff(async function (s, e) { return buf.slice(s, e + 1); });
-  info.tiff = { w: tiff.width, h: tiff.height, bits: tiff.bits, kompression: tiff.compression, art: tiff.kind, nodata: tiff.nodata };
+// ---------- 1. BEV 5 m: welche Abrufart liefert echte Höhenwerte? ----------
+function bboxOf(z, x, y, border) {
+  var n = Math.pow(2, z), full = 2 * Math.PI * 6378137, ts = full / n, px = border ? ts / 256 : 0, ox = -full / 2;
+  return [ox + x * ts - px, full / 2 - (y + 1) * ts - px, ox + (x + 1) * ts + px, full / 2 - y * ts + px];
+}
+var WCS = 'https://data.bev.gv.at/geoserver/INSdataEL/wcs';
+var VARIANTS = [
+  { id: 'wms-geotiff', url: function (b) { return WMS + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=EL.GridCoverage_R5&STYLES=&CRS=EPSG:3857&BBOX=' + b + '&WIDTH=258&HEIGHT=258&FORMAT=image/geotiff'; } },
+  { id: 'wms-png16', url: function (b) { return WMS + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=EL.GridCoverage_R5&STYLES=&CRS=EPSG:3857&BBOX=' + b + '&WIDTH=258&HEIGHT=258&FORMAT=' + encodeURIComponent('image/png; mode=16bit'); } },
+  { id: 'wms-tiff-nostyle', url: function (b) { return WMS + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=EL.GridCoverage_R5&STYLES=&CRS=EPSG:3857&BBOX=' + b + '&WIDTH=258&HEIGHT=258&FORMAT=image/tiff&format_options=' + encodeURIComponent('dpi:96'); } },
+  { id: 'wcs100', url: function (b) { return WCS + '?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&COVERAGE=EL.GridCoverage_R5&CRS=EPSG:3857&BBOX=' + b + '&WIDTH=258&HEIGHT=258&FORMAT=GeoTIFF'; } },
+  { id: 'wcs100-ws', url: function (b) { return WCS + '?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&COVERAGE=INSdataEL:EL.GridCoverage_R5&CRS=EPSG:3857&BBOX=' + b + '&WIDTH=258&HEIGHT=258&FORMAT=GeoTIFF'; } },
+  { id: 'wcs201', url: function (b) { var q = b.split(','); return WCS + '?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=INSdataEL__EL.GridCoverage_R5&FORMAT=image/tiff&SUBSETTINGCRS=EPSG:3857&OUTPUTCRS=EPSG:3857&SUBSET=X(' + q[0] + ',' + q[2] + ')&SUBSET=Y(' + q[1] + ',' + q[3] + ')&SCALESIZE=i(258),j(258)'; } }
+];
+async function probeVariant(v, z, x, y) {
+  var b = bboxOf(z, x, y, true).join(','), t0 = performance.now(), out = { id: v.id };
+  try {
+    var res = await fetch(v.url(b)); out.status = res.status; out.type = res.headers.get('content-type'); out.acao = res.headers.get('access-control-allow-origin');
+    var buf = await res.arrayBuffer(); out.bytes = buf.byteLength; out.ms = Math.round(performance.now() - t0);
+    var u = new Uint8Array(buf, 0, Math.min(8, buf.byteLength)); out.kopf = Array.from(u).map(function (c) { return c.toString(16).padStart(2, '0'); }).join('');
+    if (u[0] === 0x89 && u[1] === 0x50) { var dv = new DataView(buf); out.png = { bits: dv.getUint8(24), farbtyp: dv.getUint8(25) }; }
+    else if ((u[0] === 0x49 && u[1] === 0x49) || (u[0] === 0x4D && u[1] === 0x4D)) {
+      try { var t = await openTiff(async function (s2, e2) { return buf.slice(s2, e2 + 1); }); out.tiff = { w: t.width, h: t.height, bits: t.bits, art: t.kind, kompression: t.compression, nodata: t.nodata }; out.buf = buf; out.t = t; }
+      catch (e) { out.tiffFehler = String(e); }
+    } else out.text = new TextDecoder().decode(buf.slice(0, 300));
+  } catch (e) { out.fehler = String(e); }
+  return out;
+}
+async function readFloat(tiff) {
   var idx = []; for (var k = 0; k < tiff.across * tiff.down; k++) idx.push(k);
   var blocks = await tiff.readBlocks(idx), el = new Float32Array(tiff.width * tiff.height).fill(NaN);
-  blocks.forEach(function (b, bi) { var bc = (bi % tiff.across) * tiff.blockW, br = Math.floor(bi / tiff.across) * tiff.blockH; for (var r = 0; r < b.h; r++) for (var c = 0; c < b.w; c++) { var v = b.data[r * b.w + c]; if (tiff.nodata == null || v !== tiff.nodata) el[(br + r) * tiff.width + bc + c] = v; } });
-  return { info: info, el: el, w: tiff.width };
+  blocks.forEach(function (bl, bi) { var bc = (bi % tiff.across) * tiff.blockW, br = Math.floor(bi / tiff.across) * tiff.blockH; for (var r = 0; r < bl.h; r++) for (var c = 0; c < bl.w; c++) { var v = bl.data[r * bl.w + c]; if (tiff.nodata == null || v !== tiff.nodata) el[(br + r) * tiff.width + bc + c] = v; } });
+  return el;
 }
 async function testWms() {
+  var P = PLACES[0], t = tileOf(P.lat, P.lon, 13), good = null;
+  for (var i = 0; i < VARIANTS.length; i++) {
+    var o = await probeVariant(VARIANTS[i], 13, t.x, t.y), usable = !!(o.t && (o.t.kind === 'f32' || o.t.kind === 'i16' || o.t.kind === 'u16') && o.t.bits >= 16);
+    var show = Object.assign({}, o); delete show.buf; delete show.t;
+    add('Abrufart ' + o.id + ' (z13 ' + P.n + ')', usable, show);
+    if (usable && !good) good = { v: VARIANTS[i], first: o };
+  }
+  if (!good) { add('BEV 5 m: keine Abrufart mit Höhenwerten gefunden', false, 'Alle Varianten liefern 8 Bit, Bilder oder Fehler.'); return; }
   for (var zi = 0; zi < 3; zi++) {
     var z = 12 + zi;
     for (var k = 0; k < PLACES.length; k++) {
-      var P = PLACES[k], t = tileOf(P.lat, P.lon, z), name = 'WMS 5 m z' + z + ' ' + P.n, res = null, fmt;
-      var tries = goodFormat ? [goodFormat] : FORMATS;
-      for (var f = 0; f < tries.length && !(res && res.el); f++) {
-        fmt = tries[f];
-        try { res = await wmsTile(z, t.x, t.y, fmt); } catch (e) { res = { info: { fehler: String(e) + ' (CORS blockiert oder nicht erreichbar)' } }; }
-        res.info.format = fmt;
-      }
-      if (!res.el) { add(name, false, res.info); continue; }
-      goodFormat = fmt;
-      var t1 = performance.now(), s5 = slopeGrid(res.el, res.w, res.w, cellSizeMeters(tileCenterLat(z, t.y), z)), rechnenMs = Math.round(performance.now() - t1);
-      var mid5 = new Float32Array(256 * 256); for (var r = 0; r < 256; r++) mid5.set(s5.subarray((r + 1) * res.w + 1, (r + 1) * res.w + 257), r * 256);
-      var row = { info: res.info, rechnenMs: rechnenMs, zellenMeter: r1(cellSizeMeters(tileCenterLat(z, t.y), z)), anteilUeber30_BEV5m: share30(mid5) };
+      var Q = PLACES[k], tt = tileOf(Q.lat, Q.lon, z), name = 'BEV 5 m (' + good.v.id + ') z' + z + ' ' + Q.n;
       try {
-        var a = await awsSlope(z, t.x, t.y), sum = 0, cnt = 0;
-        for (var q = 0; q < a.length; q++) if (!isNaN(a[q]) && !isNaN(mid5[q])) { sum += Math.abs(a[q] - mid5[q]); cnt++; }
-        row.anteilUeber30_AWS = share30(a); row.mittlereAbweichungGrad = cnt ? r1(sum / cnt) : null;
-      } catch (e) { row.awsFehler = String(e); }
-      add(name, true, row);
+        var o2 = await probeVariant(good.v, z, tt.x, tt.y); if (!o2.t) { add(name, false, { status: o2.status, text: o2.text, tiffFehler: o2.tiffFehler }); continue; }
+        var el = await readFloat(o2.t), w = o2.t.width, valid = 0; for (var q = 0; q < el.length; q++) if (!isNaN(el[q])) valid++;
+        var t1 = performance.now(), s5 = slopeGrid(el, w, w, cellSizeMeters(tileCenterLat(z, tt.y), z)), rechnenMs = Math.round(performance.now() - t1);
+        var mid5 = new Float32Array(256 * 256); for (var r = 0; r < 256; r++) mid5.set(s5.subarray((r + 1) * w + 1, (r + 1) * w + 257), r * 256);
+        var row = { holenMs: o2.ms, bytes: o2.bytes, gueltigeWerte: r1(valid / el.length * 100) + ' %', rechnenMs: rechnenMs, zellenMeter: r1(cellSizeMeters(tileCenterLat(z, tt.y), z)), anteilUeber30_BEV5m: share30(mid5) };
+        try { var a = await awsSlope(z, tt.x, tt.y), sum = 0, cnt = 0; for (var q2 = 0; q2 < a.length; q2++) if (!isNaN(a[q2]) && !isNaN(mid5[q2])) { sum += Math.abs(a[q2] - mid5[q2]); cnt++; } row.anteilUeber30_AWS = share30(a); row.mittlereAbweichungGrad = cnt ? r1(sum / cnt) : null; } catch (e) { row.awsFehler = String(e); }
+        add(name, true, row);
+      } catch (e) { add(name, false, String(e)); }
     }
   }
+}
+// Fähigkeiten des WCS (wenn vorhanden): Formate und Name der Abdeckung
+async function testWcsCaps() {
+  try {
+    var res = await fetch(WCS + '?SERVICE=WCS&REQUEST=GetCapabilities&VERSION=2.0.1'), txt = await res.text();
+    var ids = (txt.match(/<wcs:CoverageId>[^<]*<\/wcs:CoverageId>/g) || []).slice(0, 12), fm = (txt.match(/<wcs:formatSupported>[^<]*<\/wcs:formatSupported>/g) || []).slice(0, 12);
+    add('WCS 2.0.1 Fähigkeiten', res.ok, { status: res.status, abdeckungen: ids, formate: fm, anfang: res.ok ? undefined : txt.slice(0, 200) });
+  } catch (e) { add('WCS 2.0.1 Fähigkeiten', false, String(e)); }
 }
 
 // ---------- 2. BEV ALS 1 m (COG, EPSG:3035) ----------
@@ -159,6 +182,7 @@ async function testAls() {
 async function run() {
   document.getElementById('run').disabled = true;
   result.origin = location.origin; result.when = new Date().toISOString();
+  await testWcsCaps();
   await testWms();
   await testAls();
   add('Fertig', true, 'Bitte das JSON in den Chat einfügen.');
