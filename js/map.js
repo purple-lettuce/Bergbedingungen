@@ -73,6 +73,21 @@ export var reliefAt = L.tileLayer('https://maps{s}.wien.gv.at/basemap/bmapgelaen
   attribution: 'Datenquelle: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a>'
 });
 
+// basemap.at (UX7f): amtliche Karte, Luftbild und Oberflächenschummerung; WMTS google3857, gleicher Host und gleiche Grenzen wie die Schummerung oben.
+// Alle drei Quellen decken nur Österreich mit Randgebieten ab; außerhalb bleibt die Karte leer (kein Fehler). Namensnennung „Datenquelle: basemap.at“ (CC BY 4.0).
+var AT_BOUNDS = [[46.36, 8.78], [49.04, 17.5]];
+var AT_ATTR = 'Datenquelle: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a>';
+export var basemapAt = L.tileLayer('https://maps{s}.wien.gv.at/basemap/bmaphidpi/normal/google3857/{z}/{y}/{x}.jpeg', {
+  subdomains: '1234', minZoom: 6, maxZoom: 20, maxNativeZoom: 19, bounds: AT_BOUNDS, className: 'mr-basemap mr-basemap--at', attribution: AT_ATTR
+});
+export var orthoAt = L.tileLayer('https://maps{s}.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg', {
+  subdomains: '1234', minZoom: 6, maxZoom: 20, maxNativeZoom: 19, bounds: AT_BOUNDS, className: 'mr-basemap mr-basemap--ortho', attribution: AT_ATTR
+});
+// Oberfläche (Bäume und Gebäude) wie die Schummerung als Layer mit Multiplikation über der Basiskarte
+export var surfaceAt = L.tileLayer('https://maps{s}.wien.gv.at/basemap/bmapoberflaeche/grau/google3857/{z}/{y}/{x}.jpeg', {
+  subdomains: '1234', minZoom: 6, maxZoom: 18, maxNativeZoom: 17, opacity: 0.7, className: 'mr-relief', bounds: AT_BOUNDS, attribution: AT_ATTR
+});
+
 // ---------- Ebenengruppen ----------
 export var layerGroup = L.layerGroup().addTo(map);
 export var protectedAreasLayer = L.layerGroup().addTo(map);

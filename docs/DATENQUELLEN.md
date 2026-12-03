@@ -31,7 +31,7 @@ Bergbedingungen
 | SLF Forschungsdaten | 🔬 Geplant | Unfall-Hotspots | 🔴 Sehr hoch |
 | BMI Alpinpolizei | 🔬 Recherche | Unfallstatistiken | 🟠 Hoch |
 | Tirol Data Hub | 🔬 Recherche | Schutzgebiete, Wildlife | 🟡 Mittel |
-| Basemap.at (Gelände, Oberfläche) | 🟡 Entscheidung UX6: ja, Einbau mit UX7a nach Messung der Endpunkte (Spike) | Schummerung Österreich als Karte | 🟡 Mittel |
+| Basemap.at (Karte, Luftbild, Gelände, Oberfläche) | ✅ Umgesetzt (UX7a, UX7f); Endpunkte im Browser noch zu messen | Basiskarten Österreich, Schummerung | 🟡 Mittel |
 | Freemap, OpenSlopeMap, Freizeitkarte (Kartenkacheln) | 🔬 UX6 entschieden: Freemap und OpenSlopeMap später (Rückfrage beim Betreiber), Freizeitkarte nein | weitere Karten im Kartenmenü | 🟡 Mittel |
 | Leaflet Plugins | ✅ In Umsetzung | Frontend | 🟡 Mittel |
 | Météo-France Lawinenlage | 🔬 Recherche | Lawinenlage FR | 🟠 Mittel |
@@ -422,7 +422,7 @@ data/avalanche/index.json          (Verzeichnis für Frontend)
 | **Priorität** | 🟡 Mittel |
 | **Roadmap-Phase** | Phase 1 (Grundlagen) |
 | **Zugeordnete Module** | GPX Analyse (UI) |
-| **Status** | Entscheidung UX6: Gelände und Oberfläche ja (Einbau UX7a nach Spike) |
+| **Status** | Umgesetzt: Schummerung Gelände (UX7a), Karte Österreich, Luftbild Österreich und Schummerung Oberfläche (UX7f). Kachelvorlagen: `bmaphidpi/normal`, `bmaporthofoto30cm/normal` (jeweils `google3857`, JPEG, Zoom 0–19, 256 px), `bmapoberflaeche/grau` (Zoom bis 17). Hosts `maps1` bis `maps4.wien.gv.at` wie bei der Schummerung; Namen und Hosts sind aus dem Arbeitsrechner nicht abrufbar und im Browser zu bestätigen (Kacheln laden, Zoombereich) |
 | **Notizen** | Ergänzt OSM-Daten mit amtlichen Kartographien |
 
 ### Weitere Kartenquellen für das Kartenmenü (UX6, Recherche am 01.12.2026, kein Code in der Anwendung)
@@ -675,6 +675,7 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.9 | 2026-12-03 | UX7f: basemap.at Karte, Luftbild und Oberfläche eingebunden (Kachelvorlagen, Grenzen, Namensnennung) |
 | 3.8 | 2026-12-03 | UX7d: Hangneigung zurückgestellt; Messung bei Zoom 12/13/14 und Befunde zu BEV-Diensten; Übergabe in `docs/HANGNEIGUNG_UEBERGABE.md` |
 | 3.7 | 2026-12-03 | UX7d: Messung 1 (AWS, Vergleich swisstopo) eingetragen; Recherche österreichischer Höhendaten (BEV 5 m und 1 m, Tirol Laserscan) mit Lizenzlage; Messseite 2 |
 | 3.6 | 2026-12-03 | UX7d: Spike Hangneigung (Messseite und Rechenkern), Lizenzlage der Höhendaten für abgeleitete Darstellungen vermerkt; Messbefund steht aus |
