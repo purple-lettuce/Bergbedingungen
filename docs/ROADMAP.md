@@ -425,6 +425,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.54 | 2026-12-03 | UX7d: Messung 1 ausgewertet (5 von 8 Punkten wie swisstopo, Unterschätzung feiner Steilhänge); Recherche BEV 5 m / 1 m und Tirol Laserscan; Messseite 2 `scripts/spike_hangneigung_at.html` |
 | 4.53 | 2026-12-03 | UX7d: Spike Hangneigung: Rechenkern `js/slope_logic.js` (Horn, Klassen ab 30°, getestet) und Messseite `scripts/spike_hangneigung.html`; Befund und Entscheidung nach der Messung |
 | 4.52.1 | 2026-12-03 | UX10a: Bei Rückfall auf das Standardmodell nennt die Quellenzeile den Grund („Open-Meteo (GeoSphere-Modell nicht verfügbar: …)“), damit er nicht unbemerkt bleibt |
 | 4.52 | 2026-12-03 | UX10, UX10a, UX10b: GeoSphere-Quellenentscheidung, Wetter mit Modell C-LAEF über Open-Meteo (Rückfall auf Standardmodell), Nowcast (Niederschlag 3 h) vom Data Hub in Wetterkarte und Punktinfo-Popup; Quelle und Namensnennung in Fußzeile und Landingpage; Tests `test_nowcast.html` u. a.; Messseite `scripts/spike_geosphere.html` |
