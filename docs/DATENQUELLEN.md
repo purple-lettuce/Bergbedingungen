@@ -630,6 +630,19 @@ Alpine Risk Engine (Zielmodul)
 - [ ] Zusätzliche DEM für andere Länder (Kandidaten und Lizenzfragen: siehe RI11)
 - [ ] Kuratorium für Alpine Sicherheit
 
+## Hangneigung selbst berechnen (UX7d, Spike)
+
+| Punkt | Stand 03.12.2026 |
+|---|---|
+| Idee | Neigung im Browser aus den Höhenkacheln rechnen (Horn-Verfahren, `js/slope_logic.js`), farbig ab 30° (30–35, 35–40, 40–45, über 45°); keine Kacheln Dritter, deshalb keine Zustimmung eines Kartenbetreibers nötig (anders als OpenSlopeMap, zurückgestellt) |
+| Datenbasis | AWS Terrain Tiles (Terrarium-PNG, CORS ist in der Anwendung schon bestätigt, Zoom 12 ca. 26 m Zelle), gemischtes Höhenmodell; Copernicus GLO-30 (Oberflächenmodell, 30 m) |
+| Lizenz abgeleiteter Darstellung | **Nicht abschließend geklärt.** Die Terrain Tiles verlangen mehrere Namensnennungen (u. a. DGM Österreich CC BY 3.0 AT); eine daraus berechnete Ebene ist eine abgeleitete Darstellung und trüge diese Namensnennungen mit. Copernicus erlaubt Nutzung und Ableitungen mit Quellenangabe („Contains modified Copernicus Sentinel/DEM data“, Wortlaut vor Einbau prüfen). Rechtsprüfung vor einem Einbau (UX7e). |
+| Fachliche Grenzen | Zellgröße 26 bis 30 m glättet Rinnen und Kanten (lawinenrelevante Hänge werden eher unterschätzt); Oberflächenmodell: Wald und Gebäude erscheinen steiler; Zellen am Kartenrand brauchen Nachbarkacheln (3×3 Abrufe je Kachel). Die Ebene ist **keine Lawinenlage** und darf nicht so benannt werden („Hangneigung (Gelände ca. 30 m)“, Hinweis in der Legende). |
+| Vergleich | swisstopo „Hangneigung ab 30°“ (`ch.swisstopo.hangneigung-ueber_30`, Open Government Data) gilt als Referenz für die Schweiz; die Messseite vergleicht 8 Stichpunkte |
+| Messung | Steht aus: `scripts/spike_hangneigung.html` (CORS, Zeit je Kachel bei Zoom 11–13, Vergleich). Entscheidung ja/nein für UX7e danach. |
+
+---
+
 ## Symbole im Popup (UX9)
 
 | Satz | Lizenz | Pflicht | Verwendung |
@@ -645,6 +658,7 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.6 | 2026-12-03 | UX7d: Spike Hangneigung (Messseite und Rechenkern), Lizenzlage der Höhendaten für abgeleitete Darstellungen vermerkt; Messbefund steht aus |
 | 3.5 | 2026-12-03 | UX10: Entscheidungsvorlage GeoSphere (Modelle, Lizenz, Grenzen, Empfehlung UX10a/UX10b), Messseite `scripts/spike_geosphere.html`; UX10a und UX10b eingebaut (ungemessen, mit Rückfall) |
 | 3.4 | 2026-12-02 | UX9: Abschnitt „Symbole im Popup“ (Lucide ISC, Tabler MIT) |
 | 3.3 | 2026-12-02 | UX7b: Freemap Outdoor als Basiskarte „Outdoorkarte“ eingebaut; Rückfrage beim Team vor Veröffentlichung nachzuholen |

@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Hangneigung (UX7d, Rechenkern)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py. Reine Rechnung mit künstlichen Geländen, kein Netz.
+import * as S from '../js/slope_logic.js';
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function near(a, b, tol) { if (!(Math.abs(a - b) <= tol)) throw new Error('erwartet ' + b + ' ± ' + tol + ', erhalten ' + a); }
+function plane(w, h, cell, deg, dir) {   // Ebene mit Neigung deg, Richtung 'x' oder 'y' oder 'd' (diagonal)
+  var t = Math.tan(deg * Math.PI / 180), e = new Float32Array(w * h);
+  for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) e[y * w + x] = 1000 + (dir === 'x' ? x * cell * t : dir === 'y' ? y * cell * t : (x + y) * cell * t / Math.SQRT2);
+  return e;
+}
+
+test('hornSlope: Ebene, Schräge in x, y und diagonal liefern die gesetzte Neigung', function () {
+  eq(S.hornSlope([5, 5, 5, 5, 5, 5, 5, 5, 5], 30), 0);
+  [10, 30, 38, 52].forEach(function (d) {
+    ['x', 'y', 'd'].forEach(function (dir) {
+      var g = plane(3, 3, 30, d, dir); near(S.hornSlope(Array.prototype.slice.call(g), 30), d, 0.01);
+    });
+  });
+});
+
+test('hornSlope: fehlende Höhe ergibt null, Zellgröße geht ein', function () {
+  eq(S.hornSlope([1, 2, 3, 4, NaN, 6, 7, 8, 9], 30), null); eq(S.hornSlope([1, 2, 3, 4, null, 6, 7, 8, 9], 30), null);
+  var g = Array.prototype.slice.call(plane(3, 3, 30, 30, 'x')); near(S.hornSlope(g, 30), 30, 0.01); near(S.hornSlope(g, 60), Math.atan(Math.tan(30 * Math.PI / 180) / 2) * 180 / Math.PI, 0.01);
+});
+
+test('slopeClass: Grenzen bei 30, 35, 40 und 45 Grad, darunter keine Klasse', function () {
+  eq([29.99, 30, 34.99, 35, 39.99, 40, 44.99, 45, 80, 90].map(function (d) { var c = S.slopeClass(d); return c ? c.label : null; }),
+    [null, '30° bis 35°', '30° bis 35°', '35° bis 40°', '35° bis 40°', '40° bis 45°', '40° bis 45°', 'über 45°', 'über 45°', 'über 45°']);
+  eq([S.slopeClass(NaN), S.slopeClass(null), S.slopeClass(-3)], [null, null, null]);
+});
+
+test('cellSizeMeters und tileCenterLat: Zoom 12 auf 47° etwa 26 m, Kachel bei Innsbruck liegt bei etwa 47,3°', function () {
+  near(S.cellSizeMeters(47, 12), 26.06, 0.1); near(S.cellSizeMeters(0, 0), 156543.03, 0.01);
+  near(S.tileCenterLat(12, 1436), 47.27, 0.05);
+});
+
+test('slopeGrid: Rampe 35° ergibt 35° überall (auch am Rand durch Wiederholung), Fehlwerte breiten sich auf die Nachbarn aus', function () {
+  var w = 8, h = 6, e = plane(w, h, 30, 35, 'x'), s = S.slopeGrid(e, w, h, 30);
+  near(s[3 * w + 3], 35, 0.01); near(s[2 * w + 4], 35, 0.01);
+  near(s[3 * w + 0], Math.atan(Math.tan(35 * Math.PI / 180) * 0.5) * 180 / Math.PI, 0.01);   // am Rand halbe Spannweite: nur halb so steil (Tangens), bekannte Randwirkung
+  e[3 * w + 3] = NaN; var s2 = S.slopeGrid(e, w, h, 30);
+  eq([isNaN(s2[3 * w + 3]), isNaN(s2[3 * w + 4]), isNaN(s2[0])], [true, true, false]);
+});
+
+test('slopeToRgba: nur Hänge ab 30 Grad werden gefärbt, Farbe je Klasse, Fehlwerte durchsichtig', function () {
+  var px = S.slopeToRgba(new Float32Array([10, 31, 36, 41, 50, NaN]));
+  var a = function (i) { return px[i * 4 + 3]; };
+  eq([a(0), a(1) > 0, a(2) > 0, a(3) > 0, a(4) > 0, a(5)], [0, true, true, true, true, 0]);
+  eq([px[4], px[5], px[6]], [255, 221, 0]);                  // 31°: gelb
+  eq(px.length, 24);
+});
+
+test('terrariumToElevation: Dekodierung wie js/dem_logic.js, Wasser und Ausreißer sind NaN', function () {
+  var e = S.terrariumToElevation(new Uint8ClampedArray([128, 0, 0, 255,   131, 232, 128, 255,   0, 0, 0, 255,   255, 255, 255, 255]));
+  eq([e[0], e[1]], [0, 3 * 256 + 232 + 0.5]); eq([isNaN(e[2]), isNaN(e[3])], [true, true]);
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>
