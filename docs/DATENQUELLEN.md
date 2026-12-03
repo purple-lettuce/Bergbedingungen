@@ -105,6 +105,12 @@ Der Data Hub ist **keine Warnungsquelle**, sondern ein Datenportal (Beobachtunge
 2. **UX10b (nur nach Spike, optional):** Nowcast (Niederschlag in den nächsten 3 Stunden) direkt vom Data Hub, falls CORS erlaubt ist. Beachten: 240 Anfragen je Stunde und Nutzer, Vorhersagemodus „prerelease“, nur Österreich.
 3. **Nicht jetzt:** Wetterrisiko-Bewertung und Warnungen (der Data Hub liefert keine Warnungstexte; Wetterwarnungen kommen als eigenes Paket aus einer anderen Quelle).
 
+**Umsetzung (03.12.2026, auf Wunsch vor der Messung):** UX10a und UX10b sind eingebaut und mit Attrappen getestet, **nicht gegen die echten Dienste**. Die Anwendung ist so gebaut, dass eine falsche Annahme nichts kaputt macht:
+- **UX10a:** `js/weather_api.js` fragt für Punkte im Gebiet (alle Punkte der Abfrage) `models=geosphere_seamless` ab. Lehnt Open-Meteo das ab oder ist die Antwort unbrauchbar, folgt automatisch ein zweiter Versuch ohne Modell (Quelle dann Open-Meteo). Die Quelle steht in der Wetterkarte und im Popup („GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo“), die Namensnennung in der Fußzeile und auf der Landingpage. Die Nullgradgrenze kann beim Modell fehlen (in der Variablenliste nicht aufgeführt); sie wird dann als „–“ angezeigt.
+- **UX10b:** `js/nowcast_api.js` ruft den Nowcast direkt ab (`parameters=rr`, Punkt auf zwei Nachkommastellen gerundet, nur in Österreich, 4 s Zeitgrenze, 5 Minuten Zwischenspeicher je 1-km-Zelle, 10 Minuten Pause nach HTTP 429). Fehlschlag jeder Art (CORS blockiert, anderer Parametername, Zeitüberschreitung, unlesbar) ergibt null: dann erscheint keine Nowcast-Zeile und das Wetter bleibt vollständig. Das Wetter wartet nie auf den Nowcast.
+- **Datenschutz:** Neu geht der gerundete Klickpunkt (nur Österreich) zusätzlich direkt an GeoSphere Austria (nicht nur an Open-Meteo). Der Hinweis zum Wetter entlang der Route bleibt gültig: dort wird weiterhin nur Open-Meteo angefragt, kein Nowcast.
+- **Noch zu bestätigen mit `scripts/spike_geosphere.html` und beim ersten Test:** (1) CORS des Data Hubs; (2) Parametername `rr` und Einheit (Annahme: mm je 15-Minuten-Schritt); (3) dass `geosphere_seamless` die benötigten Felder liefert; (4) ob die Nowcast-Summe plausibel ist (Vergleich mit dem Regenradar).
+
 **Annahmen, die noch bestätigt werden müssen:** (a) Die Anwendung bleibt nicht kommerziell; Open-Meteo verlangt sonst eine Lizenz. (b) Die Seite wird nicht veröffentlicht oder nur mit Namensnennung beider Quellen. (c) Der Spike bestätigt CORS und Felder.
 
 ### Meteostat
@@ -638,7 +644,7 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
-| 3.5 | 2026-12-03 | UX10: Entscheidungsvorlage GeoSphere (Modelle, Lizenz, Grenzen, Empfehlung UX10a/UX10b), Messseite `scripts/spike_geosphere.html` |
+| 3.5 | 2026-12-03 | UX10: Entscheidungsvorlage GeoSphere (Modelle, Lizenz, Grenzen, Empfehlung UX10a/UX10b), Messseite `scripts/spike_geosphere.html`; UX10a und UX10b eingebaut (ungemessen, mit Rückfall) |
 | 3.4 | 2026-12-02 | UX9: Abschnitt „Symbole im Popup“ (Lucide ISC, Tabler MIT) |
 | 3.3 | 2026-12-02 | UX7b: Freemap Outdoor als Basiskarte „Outdoorkarte“ eingebaut; Rückfrage beim Team vor Veröffentlichung nachzuholen |
 | 3.2 | 2026-12-02 | UX7a: basemap.at Gelände eingebaut (Layer „Schummerung Österreich“) |
