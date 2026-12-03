@@ -1,8 +1,8 @@
 # 💡 Ideensammlung
 
-> Version: 1.1
+> Version: 1.2
 >
-> Letzte Aktualisierung: 27.11.2026
+> Letzte Aktualisierung: 03.12.2026
 >
 > Dieses Dokument sammelt Ideen, Visionen und mögliche zukünftige Erweiterungen von Bergbedingungen.
 >
@@ -517,6 +517,35 @@ Status:
 Status:
 
 💡 Idee, für Österreich entschieden: basemap.at Gelände als Karte (UX6, Einbau UX7a); Details in DATENQUELLEN, Abschnitt 7
+
+---
+
+## Regenradar als Kartenebene
+
+Status:
+
+💡 Idee (03.12.2026, aus dem Test von UX10b). Der Nowcast zeigt den Niederschlag der nächsten 3 Stunden heute nur als Textzeile am Punkt; eine Ebene mit Radarbild und Animation (letzte Stunde, nächste 3 Stunden) fehlt.
+
+Noch nicht bewertet. Mögliche Quellen (Rechercheergebnisse siehe „Weitere Wetterdienste“ unten): GeoSphere Nowcast als Raster (Data Hub, Grid-Schnittstelle, Abruf als Bild ungeklärt), Südtirol Radar (15 Bilder im 5-Minuten-Takt, CC0, JSON), MeteoSwiss RZC/CombiPrecip (ODIM-HDF5, nur Dateien, kein Kartenbild), DWD RADOLAN (Raster, WMS). Offen: Kartenbild ohne eigenen Server (WMS/Kacheln mit CORS?), Abdeckung des Alpenraums aus mehreren Diensten, Animation und Bedienung.
+
+---
+
+## Weitere Wetterdienste im Alpenraum
+
+Status:
+
+💡 Idee, Kurzrecherche 03.12.2026 (nicht geprüft im Browser, Lizenzen laut Anbieterseiten). Nutzen für Berg und Skitour: genauere Vorhersage in den Tälern, Radar, Stationen. Rechtliche Bewertung nicht erfolgt.
+
+| Dienst | Was | Zugang und Lizenz | Anmerkung |
+|---|---|---|---|
+| **MeteoSwiss** (Schweiz) | Seit Mai 2025 Open Government Data: Niederschlagsradar (RZC alle 5 min, CombiPrecip stündlich mit Messnetz), Vorhersagemodell ICON-CH1 (1 km), Stationen | STAC-Schnittstelle (data.geo.admin.ch), Dateien (ODIM-HDF5, Koordinaten LV95), 14 Tage rollierend; frei nutzbar mit Quellenangabe „Quelle: MeteoSchweiz“ | ICON-CH1 auch über Open-Meteo (`meteoswiss`-Modelle); Radar nur als Datei, nicht als Kartenbild |
+| **DWD** (Deutschland) | Radar RADOLAN, Vorhersagemodelle ICON-D2 (2 km, Alpen Nordseite) und ICON-EU, Stationen, Warnungen | Open Data (opendata.dwd.de), WMS/WFS; CC BY 4.0 laut Nutzungsbedingungen, Quellenangabe nach dwd.de/copyright | ICON-D2 ist über Open-Meteo schon Teil von „best match“; Radar deckt Deutschland und Randgebiete (Bayern) |
+| **GeoSphere Austria** | C-LAEF 1 km, Nowcast 15 min, Beobachtungen, Klima (siehe UX10 und DATENQUELLEN) | Data Hub, CC BY 4.0, 240 Anfragen/Stunde | schon eingebaut (Modell über Open-Meteo, Nowcast direkt) |
+| **Provinz Bozen (Südtirol)** | Radarbilder (15 Bilder, 5-Minuten-Takt, auch HD), Wetterstationen, Temperaturtrend, Lawinenbericht | Open-Data-Webservice (api-weather.services.siag.it), JSON/XML, **CC0**; neues Portal „Meteo Alto Adige“ seit 21.01.2026 | Radar nur für Südtirol und Umgebung; Standardversion wird abgeschaltet, HD nutzen |
+| **Météo-France** (Frankreich) | AROME France (1,5 bis 2,5 km), ARPEGE; Radar | Offene Daten (Lizenz Ouverte), Portal und data.gouv.fr; über Open-Meteo als eigene Modelle | deckt nur die französischen Alpen und Nachbargebiete; Nullgrenze nicht als Variable aufgeführt |
+| **Meteotrentino, ARPA (Italien), ARSO (Slowenien)** | Stationen, Radar, Vorhersagen | nicht geprüft | Euregio-Wetterbericht (Tirol, Südtirol, Trentino) als Textquelle denkbar |
+
+Einordnung: Für Vorhersagewerte ist der Weg über Open-Meteo am kleinsten (eine Schnittstelle, viele Modelle: GeoSphere, MeteoSwiss, DWD, Météo-France). Eigene Anbindungen lohnen nur für Daten, die Open-Meteo nicht bietet: Radar, Stationen (Messwerte statt Modell), amtliche Warnungen.
 
 ---
 
