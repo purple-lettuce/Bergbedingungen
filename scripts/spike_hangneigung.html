@@ -83,7 +83,7 @@ function tileOf(lat, lon, z) { var n = Math.pow(2, z), r = lat * Math.PI / 180; 
 var SWISS = [
   { n: 'Matterhorn-Nordseite (steil)', lat: 45.9890, lon: 7.6600 }, { n: 'Eiger-Nordwand (steil)', lat: 46.5780, lon: 8.0050 }, { n: 'Piz Bernina Flanke', lat: 46.3820, lon: 9.9070 },
   { n: 'Davos Talboden (flach)', lat: 46.8030, lon: 9.8370 }, { n: 'Rheintal bei Chur (flach)', lat: 46.8530, lon: 9.5300 }, { n: 'Engadin Talboden (flach)', lat: 46.5350, lon: 9.9650 },
-  { n: 'Gotthard Passhöhe', lat: 46.5590, lon: 8.5610 }, { n: 'Klosters Hang', lat: 46.8790, lon: 9.8800 }
+  { n: 'Gotthard Passhöhe', lat: 46.5590, lon: 8.5610 }, { n: 'Klosters Hang', lat: 46.8790, lon: 9.8800 }, { n: 'Samedan Talboden (flach)', lat: 46.5340, lon: 9.8780 }
 ];
 async function swisstopo(lat, lon) {            // Identify auf Ebene ch.swisstopo.hangneigung-ueber_30: Treffer = Hang über 30°
   var d = 0.002, url = 'https://api3.geo.admin.ch/rest/services/all/MapServer/identify?geometryType=esriGeometryPoint&geometry=' + lon + ',' + lat + '&sr=4326&layers=all:ch.swisstopo.hangneigung-ueber_30&tolerance=0&mapExtent=' + [lon - d, lat - d, lon + d, lat + d].join(',') + '&imageDisplay=100,100,96&returnGeometry=false&lang=de';
@@ -119,7 +119,8 @@ async function run() {
     }
   }
   // 2. Vergleich mit swisstopo: eigene Neigung am Punkt gegen „ab 30°“
-  var zc = 12;
+  result.swissProZoom = {};
+  for (var zz = 0; zz < 3; zz++) { var zc = 12 + zz, firstIdx = result.swiss.length;
   for (var s = 0; s < SWISS.length; s++) {
     var S = SWISS[s], tt = tileOf(S.lat, S.lon, zc), mine = null, sw = null, err = null;
     try {
@@ -130,12 +131,15 @@ async function run() {
       sw = await swisstopo(S.lat, S.lon);
     } catch (e) { err = String(e); }
     var agree = mine && sw ? ((mine.max3x3 >= 30) === sw.hit) : null;
-    var rowS = { ort: S.n, eigene: mine, swisstopoUeber30: sw && sw.hit, quelle: sw && sw.via, identifyFehler: sw && sw.identifyFehler, uebereinstimmung: agree, fehler: err };
-    result.swiss.push(rowS); add('Vergleich swisstopo: ' + S.n, !err && agree !== false, rowS);
+    var rowS = { z: zc, ort: S.n, eigene: mine, swisstopoUeber30: sw && sw.hit, quelle: sw && sw.via, identifyFehler: sw && sw.identifyFehler, uebereinstimmung: agree, fehler: err };
+    result.swiss.push(rowS); add('Vergleich swisstopo z' + zc + ': ' + S.n, !err && agree !== false, rowS);
   }
-  var ok = result.swiss.filter(function (r) { return r.uebereinstimmung === true; }).length;
-  result.swissUebereinstimmung = ok + ' von ' + result.swiss.length;
-  add('Zusammenfassung', true, { swisstopoUebereinstimmung: result.swissUebereinstimmung, hinweis: 'Die Messung ist eine Stichprobe, kein Beweis.' });
+  var zr = result.swiss.slice(firstIdx), zok = zr.filter(function (r) { return r.uebereinstimmung === true; }).length;
+  result.swissProZoom['z' + zc] = zok + ' von ' + zr.length;
+  }
+  var ok = result.swiss.filter(function (r) { return r.z === 12 && r.uebereinstimmung === true; }).length;
+  result.swissUebereinstimmung = ok + ' von ' + SWISS.length + ' (z12)';
+  add('Zusammenfassung', true, { swisstopoUebereinstimmung: result.swissUebereinstimmung, jeZoom: result.swissProZoom, hinweis: 'Die Messung ist eine Stichprobe, kein Beweis.' });
   document.getElementById('run').disabled = false;
 }
 document.getElementById('run').addEventListener('click', run);
