@@ -2,7 +2,7 @@
 // Koordinaten als Dezimalgrad, Höhentexte mit Hinweis auf Art und Quelle des Höhenwerts, Regel, welche Klicks ein Punktinfo-Popup öffnen.
 
 import { ERR_TEXT } from './dem_logic.js';
-import { WX_CODES } from './weather_api.js';
+import { WX_CODES, weatherSourceText } from './weather_api.js';
 
 export var DECIMALS = 5;   // etwa 1 m; mehr Stellen täuschen eine Genauigkeit vor, die der Klick nicht hat
 
@@ -64,6 +64,7 @@ export function weatherView(d) {
       ['Nullgradgrenze', fl == null || !isFinite(fl) ? '–' : Math.round(fl / 10) * 10 + ' m']
     ],
     stand: typeof d.time === 'string' && d.time.length >= 16 ? 'Stand ' + d.time.slice(11, 16) + ' Uhr' : '',
+    source: weatherSourceText(d.source),
     text: ''
   };
 }

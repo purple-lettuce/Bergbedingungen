@@ -100,6 +100,28 @@ test('fetchForecasts: HTTP-Fehler, falsche Anzahl und Netzwerkfehler werfen', as
   eq(await fails(function () { return W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: function () { return Promise.reject(new Error('offline')); } }); }), 'offline');
 });
 
+test('GeoSphere (UX10a): Gebiet, Modellwahl nur wenn alle Punkte im Gebiet liegen, URL mit Modell', function () {
+  eq([W.inGeosphereArea(47.2, 11.4), W.inGeosphereArea(46.5, 11.7), W.inGeosphereArea(52, 11), W.inGeosphereArea(47, 4), W.inGeosphereArea(NaN, 11)], [true, true, false, false, false]);
+  eq(W.modelFor([{ lat: 47, lon: 11 }, { lat: 46.9, lon: 11.4 }]), 'geosphere_seamless');
+  eq(W.modelFor([{ lat: 47, lon: 11 }, { lat: 53, lon: 11 }]), null); eq(W.modelFor([]), null);
+  eq(/&models=geosphere_seamless$/.test(W.forecastUrl([{ lat: 47, lon: 11 }], 2, 'geosphere_seamless')) && W.forecastUrl([{ lat: 47, lon: 11 }], 2).indexOf('models') === -1, true);
+});
+
+test('fetchForecasts mit GeoSphere: im Gebiet mit Modell und Quelle geosphere, außerhalb Standardmodell, Ausfall des Modells fällt zurück', async function () {
+  var f = echoFetch(), a = await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: f });
+  eq([f.calls.length, /models=geosphere_seamless/.test(f.calls[0]), a[0].source], [1, true, 'geosphere']);
+  var g = echoFetch(), b = await W.fetchForecasts([{ lat: 53, lon: 11 }], { fetchFn: g });
+  eq([g.calls.length, /models=/.test(g.calls[0]), b[0].source], [1, false, 'open-meteo']);
+  var h = echoFetch(), c = await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: h, model: null });
+  eq([/models=/.test(h.calls[0]), c[0].source], [false, 'open-meteo']);
+  var k = fakeFetch(function (url, n) { return /models=/.test(url) ? { ok: false, status: 400 } : okJson(apiBody(47, 11)); });
+  var d = await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: k });
+  eq([k.calls.length, /models=/.test(k.calls[0]), /models=/.test(k.calls[1]), d[0].source], [2, true, false, 'open-meteo']);   // Modell abgelehnt: zweiter Versuch ohne Modell
+  var n = fakeFetch(function (url) { return /models=/.test(url) ? okJson({ error: true }) : okJson(apiBody(47, 11)); });
+  eq((await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: n }))[0].source, 'open-meteo');                                       // Modell liefert Unbrauchbares: ebenfalls zurück
+  eq([W.weatherSourceText('geosphere'), W.weatherSourceText('open-meteo')], ['GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo', 'Open-Meteo']);
+});
+
 test('pickPoints: 20-km-Route mit Höhengipfel in der Mitte: Start, Ziel, höchster Punkt, Zwischenpunkte, höchstens 6, nach km geordnet', function () {
   var route = makeRoute(47, 47.18, 0.0005, function (i, n) { return 1000 + 1500 * (1 - Math.abs(i - n / 2) / (n / 2)); });   // rund 20 km, Gipfel bei km 10
   var pts = R.pickPoints(route);

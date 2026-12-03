@@ -99,7 +99,7 @@ Stand: 27.11.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design) | Befundmodell und Befundliste (RI16, RI17), Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
 | **Mountain Radar Toolbox** | Website: Wetter, Koordinaten und Höhe am Punkt (UX4a); Mobile: Zukunft | Website-Werkzeuge WEB-T4 bis T6 (Phase 1; WEB-T2, T3 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
-| **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b, UX8 und UX9 umgesetzt (Kartenquellen entschieden: basemap.at Gelände und Freemap eingebaut, OpenSlopeMap zurückgestellt, Freizeitkarte nein): Kartenmenü mit „Basiskarte“ (Straßenkarte, Topokarte) vor den Layern und Quellenzeile je Eintrag, Klick auf die Karte zeigt Koordinaten, Höhe und Wetter im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX7d Spike Hangneigung berechnen, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
+| **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b, UX8, UX9, UX10, UX10a und UX10b umgesetzt (Kartenquellen entschieden: basemap.at Gelände und Freemap eingebaut, OpenSlopeMap zurückgestellt, Freizeitkarte nein): Kartenmenü mit „Basiskarte“ (Straßenkarte, Topokarte) vor den Layern und Quellenzeile je Eintrag, Klick auf die Karte zeigt Koordinaten, Höhe und Wetter im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX7d Spike Hangneigung berechnen, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
 | **Landing Experience** | LP1–LP8b erledigt: Startseite mit Erklärung, Quellen, Vision, Navigation, SEO, absolute Metadaten (öffentliche Adresse GitHub Pages) | Texte an ausgelieferte Funktionen anpassen (RI-L); Sharing-Vorschau mit Debugger prüfen | Checkliste, Abschnitt „Landing Experience“ |
 | **Daten und Infrastruktur** | DTP, Closures, Euregio, SLF, Open-Meteo, OSM-Kacheln produktiv | OSM Overpass, Basemap.at, GeoSphere; Unfalllayer, Unfall-Heatmap, Digiway Absturzrisiko (Recherche und Konzept, Phase 3) | DATENQUELLEN |
 | **Mobile App, PWA, Offline** | Zukunft | Nach Phase 4 | – |
@@ -341,7 +341,9 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [ ] UX7d Spike: Hangneigung selbst aus den DEM-Daten berechnen (Ersatz für OpenSlopeMap, Plan in BEDIENUNG_PLAN)
 - [x] UX8 Kartenmaßstab
 - [x] UX9 Piktogramme der Schutzgebiets-Regeln überarbeiten (Liniensymbole statt Emojis)
-- [ ] UX10 GeoSphere: Quellenentscheidung (AP-2.1, Phase 2)
+- [x] UX10 GeoSphere: Quellenentscheidung (AP-2.1, Phase 2; Entscheidungsvorlage in DATENQUELLEN, Messung offen)
+- [x] UX10a Wetter aus GeoSphere (C-LAEF) über Open-Meteo eingebunden (mit Rückfall auf Standardmodell; Test im Browser offen)
+- [x] UX10b Nowcast (15 min, 3 h) vom GeoSphere Data Hub eingebunden (ohne CORS keine Anzeige; Test im Browser offen)
 
 ### Phase 4 — Status: FUTURE
 - [ ] Mobile App Framework
@@ -423,6 +425,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.52 | 2026-12-03 | UX10, UX10a, UX10b: GeoSphere-Quellenentscheidung, Wetter mit Modell C-LAEF über Open-Meteo (Rückfall auf Standardmodell), Nowcast (Niederschlag 3 h) vom Data Hub in Wetterkarte und Punktinfo-Popup; Quelle und Namensnennung in Fußzeile und Landingpage; Tests `test_nowcast.html` u. a.; Messseite `scripts/spike_geosphere.html` |
 | 4.51 | 2026-12-02 | UX9: Emojis im Schutzgebiets-Popup durch Liniensymbole ersetzt (Lucide ISC, Tabler MIT, selbst gehostet als `js/icon_set.js`, Farben über Tokens, Hell und Dunkel); Zuordnung in `js/popup_icons.js`, Erzeugung `scripts/build_icons.py` |
 | 4.50.1 | 2026-12-02 | Fehlerbehebung: Bei ausgeblendeter linker Spalte sprang der Reiter des rechten Docks an den linken Rand; die Regel gilt jetzt nur für `#aside-toggle`. Test über alle vier Kombinationen in `test_sidebar.html` |
 | 4.50 | 2026-12-02 | UX8: metrischer Maßstab oben links unter den Zoomknöpfen (Hell/Dunkel über Tokens), Basiskarten im Kartenmenü untereinander; Test `scripts/test_scale.html` |

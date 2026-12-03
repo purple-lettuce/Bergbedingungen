@@ -42,6 +42,8 @@ function build(lat, lon) {
     else done(false);
   });
   root.append(kv, note, wx, copy, live);
+  var ncEl = null;
+  function setNowcast(sum) { if (!ncEl || !sum || sum.state === 'unknown') return; ncEl.hidden = false; ncEl.dataset.nowcast = sum.state; ncEl.textContent = sum.text; }
   function setWeather(view) {
     root.dataset.weather = view.state;
     wxb.textContent = '';
@@ -53,9 +55,10 @@ function build(lat, lon) {
     var dl = document.createElement('dl'); dl.className = 'mr-kv';
     view.rows.forEach(function (r) { var dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = r[0]; dd.textContent = r[1]; dl.append(dt, dd); });
     wxb.append(now, dl);
-    if (view.stand) { var s = document.createElement('p'); s.className = 'mr-text-muted mr-text-sm mr-m-0'; s.textContent = view.stand + ' · Open-Meteo'; wxb.append(s); }
+    if (view.stand) { var s = document.createElement('p'); s.className = 'mr-text-muted mr-text-sm mr-m-0'; s.textContent = view.stand + ' · ' + view.source; wxb.append(s); }
+    var nc = document.createElement('p'); nc.className = 'mr-text-sm mr-m-0'; nc.hidden = true; nc.dataset.nowcast = ''; wxb.append(nc); ncEl = nc;
   }
-  return { root: root, setWeather: setWeather, setElevation: function (view) { dds[2].textContent = view.value; note.textContent = view.note; root.dataset.elevation = view.state; } };
+  return { root: root, setWeather: setWeather, setNowcast: setNowcast, setElevation: function (view) { dds[2].textContent = view.value; note.textContent = view.note; root.dataset.elevation = view.state; } };
 }
 
 // loadWeather(lat, lon): lädt das Wetter für die Wetterkarte und liefert die Vorhersage (oder null). Es wird bei jedem Klick aufgerufen,
@@ -76,6 +79,9 @@ export function initPointInfo(map, loadWeather) {
     elevationAt(lat, lon).then(function (res) { return res; }, function (e) { return { error: e && e.code }; })
       .then(fill(function (res) { ui.setElevation(elevationView(res)); }));
     Promise.resolve(weather).then(function (d) { return d || false; }, function () { return false; })
-      .then(fill(function (d) { ui.setWeather(weatherView(d)); }));
+      .then(fill(function (d) {
+        ui.setWeather(weatherView(d));
+        if (d && d.nowcast) d.nowcast.then(fill(function (sum) { ui.setNowcast(sum); }));   // Nowcast (UX10b) kommt später und blockiert das Wetter nicht
+      }));
   });
 }

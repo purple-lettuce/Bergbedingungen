@@ -1,0 +1,85 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Nowcast (UX10b)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py. Das Netzwerk wird durch Attrappen ersetzt; nichts geht an GeoSphere.
+import * as N from '../js/nowcast_api.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(actual, expected) { var a = JSON.stringify(actual), b = JSON.stringify(expected); if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a); }
+function ok(c, m) { if (!c) throw new Error(m || 'nicht erfüllt'); }
+
+var T0 = Date.parse('2026-12-03T10:00:00+00:00');   // 11:00 in Wien (Winterzeit)
+function iso(min) { return new Date(T0 + min * 60000).toISOString(); }
+function body(mms, startMin) {   // GeoJSON wie von der Zeitreihen-Schnittstelle, ein Schritt je 15 Minuten
+  startMin = startMin == null ? 15 : startMin;
+  return { timestamps: mms.map(function (_, i) { return iso(startMin + i * 15); }), features: [{ type: 'Feature', properties: { parameters: { rr: { name: 'Niederschlag', unit: 'kg m-2', data: mms } } } }] };
+}
+function fake(handler) { var calls = []; var fn = function (url, o) { calls.push(url); return Promise.resolve(handler(url, calls.length, o)); }; fn.calls = calls; return fn; }
+function okJson(b) { return { ok: true, status: 200, json: function () { return Promise.resolve(b); } }; }
+var DRY = new Array(12).fill(0);
+
+test('Gebiet und URL: nur Österreich, auf zwei Nachkommastellen gerundet, nur der Parameter rr', function () {
+  eq([N.inNowcastArea(47.26, 11.39), N.inNowcastArea(46.0, 11.0), N.inNowcastArea(48.2, 16.4), N.inNowcastArea(47.3, 8.5), N.inNowcastArea(50, 11), N.inNowcastArea(NaN, 11)], [true, true, true, true, false, false]);
+  eq(N.nowcastUrl(47.264567, 11.391234), 'https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nowcast-v1-15min-1km?lat_lon=47.26,11.39&parameters=rr&output_format=geojson');
+});
+
+test('parseNowcast: Werte und Zeiten, Unlesbares ergibt null, fehlende Werte bleiben null', function () {
+  var p = N.parseNowcast(body([0, 0.2, null, 1.5]));
+  eq(p.steps.map(function (s) { return s.mm; }), [0, 0.2, null, 1.5]); eq(p.steps[0].t, T0 + 15 * 60000);
+  eq([N.parseNowcast(null), N.parseNowcast({}), N.parseNowcast({ timestamps: [], features: [] }), N.parseNowcast(body([1, 2]).timestamps && { timestamps: ['x'], features: body([1]).features }),
+      N.parseNowcast({ timestamps: [iso(15)], features: body([1, 2]).features })], [null, null, null, null, null]);
+});
+
+test('summarizeNowcast: trocken, Niederschlag später, jetzt, Mengen und stärkste Phase in mm/h', function () {
+  eq(N.summarizeNowcast(N.parseNowcast(body(DRY)), T0), { state: 'dry', text: 'Kein Niederschlag in den nächsten 3 Stunden' });
+  var later = N.summarizeNowcast(N.parseNowcast(body([0, 0, 0, 0, 0.5, 1.0, 0.5, 0, 0, 0, 0, 0])), T0);   // erster nasser Schritt 75 Minuten später = 12:15 Wien
+  eq(later.state, 'wet'); ok(/^Niederschlag ab 12:15 Uhr, 2,0 mm in den nächsten 3 Stunden, stärkste Phase 4,0 mm\/h$/.test(later.text), later.text);
+  var now = N.summarizeNowcast(N.parseNowcast(body([0.3, 0.2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 0)), T0);   // erster Schritt beginnt jetzt
+  ok(/^Niederschlag jetzt, 0,5 mm/.test(now.text), now.text);
+  eq(N.summarizeNowcast(N.parseNowcast(body([0.05, 0.09, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])), T0).state, 'dry');   // unter 0,1 mm je 15 Minuten gilt als trocken
+  eq(N.summarizeNowcast(N.parseNowcast(body([null, null])), T0).state, 'unknown'); eq(N.summarizeNowcast(null, T0).state, 'unknown');
+  eq(N.summarizeNowcast(N.parseNowcast(body([1, 1], -120)), T0).state, 'unknown');   // alles liegt in der Vergangenheit
+});
+
+test('fetchNowcast: ein Abruf, Zwischenspeicher je Zelle für 5 Minuten, danach neuer Abruf', async function () {
+  N.resetNowcast();
+  var f = fake(function () { return okJson(body(DRY)); });
+  var a = await N.fetchNowcast(47.264, 11.391, { fetchFn: f, now: T0 });
+  var b = await N.fetchNowcast(47.2641, 11.3912, { fetchFn: f, now: T0 + 60000 });                   // gleiche Zelle
+  eq([a.state, b.state, f.calls.length], ['dry', 'dry', 1]);
+  await N.fetchNowcast(47.5, 11.391, { fetchFn: f, now: T0 + 60000 }); eq(f.calls.length, 2);          // andere Zelle
+  await N.fetchNowcast(47.264, 11.391, { fetchFn: f, now: T0 + 6 * 60000 }); eq(f.calls.length, 3);    // Zwischenspeicher abgelaufen
+});
+
+test('fetchNowcast: außerhalb Österreichs kein Abruf; Fehler, unlesbare Antwort, Netzfehler und Abbruch ergeben null', async function () {
+  N.resetNowcast();
+  var f = fake(function () { return okJson(body(DRY)); });
+  eq(await N.fetchNowcast(50.5, 11, { fetchFn: f, now: T0 }), null); eq(f.calls.length, 0);
+  eq(await N.fetchNowcast(47.2, 11.4, { fetchFn: fake(function () { return { ok: false, status: 400 }; }), now: T0 }), null);
+  eq(await N.fetchNowcast(47.2, 11.4, { fetchFn: fake(function () { return okJson({ foo: 1 }); }), now: T0 }), null);
+  eq(await N.fetchNowcast(47.2, 11.4, { fetchFn: function () { return Promise.reject(new TypeError('Failed to fetch')); }, now: T0 }), null);   // z. B. CORS blockiert
+  eq(await N.fetchNowcast(47.2, 11.4, { fetchFn: function (u, o) { return new Promise(function (_, rej) { o.signal.addEventListener('abort', function () { rej(new Error('abort')); }); }); }, now: T0, timeoutMs: 50 }), null);
+  eq(await N.fetchNowcast(47.2, 11.4, { fetchFn: fake(function () { return okJson(body([null, null])); }), now: T0 }), null);   // keine Werte
+});
+
+test('fetchNowcast: nach einer 429-Antwort 10 Minuten Pause ohne weitere Anfragen', async function () {
+  N.resetNowcast();
+  var f = fake(function () { return { ok: false, status: 429 }; });
+  eq(await N.fetchNowcast(47.2, 11.4, { fetchFn: f, now: T0 }), null); eq(f.calls.length, 1);
+  eq(await N.fetchNowcast(47.3, 11.5, { fetchFn: f, now: T0 + 5 * 60000 }), null); eq(f.calls.length, 1);
+  var g = fake(function () { return okJson(body(DRY)); });
+  eq((await N.fetchNowcast(47.3, 11.5, { fetchFn: g, now: T0 + 11 * 60000 })).state, 'dry'); eq(g.calls.length, 1);
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

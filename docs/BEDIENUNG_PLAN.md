@@ -1,6 +1,6 @@
 # Mountain Radar – Arbeitsplan Bedienung und Karte
 
-> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b, UX8 und UX9 umgesetzt; UX7d und UX10 geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
+> Status: Arbeitsplan (27.11.2026), UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b, UX8 und UX9 umgesetzt, UX10, UX10a und UX10b umgesetzt (die Annahmen zu den GeoSphere-Diensten werden im Browser getestet); UX7d geplant. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP (Zeile „Bedienung und Karte“). Dieses Dokument ist ein Arbeitsdokument: Nach vollständiger Umsetzung wird es gelöscht und Dauerhaftes in ROADMAP, DATENQUELLEN oder STYLEGUIDE übernommen.
 >
 > Herkunft: Beobachtungen des Nutzers bei der Verwendung des Produkts (Fehler und Änderungswünsche), thematisch sortiert und in Pakete geschnitten.
 
@@ -311,7 +311,7 @@ Status: Umgesetzt (02.12.2026). Schicht: Design. Entscheidung: kein eigenes Zeic
 
 # UX10 – GeoSphere: Quellenentscheidung (Wetter Österreich)
 
-Status: Geplant, entspricht AP-2.1 „GeoSphere Integration“ (Phase 2). Schicht: Recherche/Entscheidung.
+Status: Recherche abgeschlossen (03.12.2026), Entscheidungsvorlage in DATENQUELLEN („GeoSphere Austria“, Abschnitt „Entscheidungsvorlage UX10“); Messseite `scripts/spike_geosphere.html` wartet auf die Messung im Browser; entspricht AP-2.1 „GeoSphere Integration“ (Phase 2). Schicht: Recherche/Entscheidung.
 
 **Ziel:** Klären, welche GeoSphere-Daten sich als zusätzliche Wetterquelle eignen und wie sie eingebunden werden.
 
@@ -326,6 +326,14 @@ Status: Geplant, entspricht AP-2.1 „GeoSphere Integration“ (Phase 2). Schich
 **Abhängigkeiten:** ROADMAP Phase 2, DATENQUELLEN.
 
 **Definition of Done:** Entscheidung dokumentiert, DATENQUELLEN ergänzt, Folgepaket formuliert, PR gemerged.
+
+**Ergebnis der Recherche (Kurzfassung):** Das Modell C-LAEF (1 km, 60 h, stündlich) ist über Open-Meteo (`models=geosphere_seamless`) ohne neue Schnittstelle nutzbar. Der direkte Data Hub hat offene CC-BY-Daten, aber 240 Anfragen je Stunde, einen Vorhersagemodus im Zustand „prerelease“ und nicht belegtes CORS. Der Nowcast (15 min, 3 h) wäre der einzige echte Mehrwert des direkten Zugangs.
+
+**Umgesetzt am 03.12.2026 auf Wunsch ohne vorherige Messung** (Details und offene Annahmen: DATENQUELLEN, „Umsetzung“). Die Pakete selbst:
+
+**Folgepakete:**
+- **UX10a Wetter aus GeoSphere über Open-Meteo.** Anfrage mit `models=geosphere_seamless` für Punkte im Gebiet; Wetter am Punkt und Seitenleiste; Quellenzeile und Namensnennung; Tests mit gespeicherten Antworten (kein Netz). Voraussetzung: Spike bestätigt die Felder (Nullgrenze, Schneefall).
+- **UX10b Nowcast vom Data Hub.** Niederschlag der nächsten 3 Stunden am Punkt; nur wenn der Spike CORS ohne Schlüssel bestätigt; Anfragen begrenzen (eine je Klick, Zwischenspeicher), Fehlerfall „Nowcast nicht verfügbar“.
 
 ---
 

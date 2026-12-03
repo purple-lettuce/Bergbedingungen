@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>UX10 Spike: GeoSphere-Wetterdaten aus dem Browser prüfen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; max-width: 64rem; margin: 1.5rem auto; padding: 0 1rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+  th, td { border: 1px solid #bbb; padding: .35rem .5rem; text-align: left; vertical-align: top; font-size: 13px; }
+  th { background: #eee; } .ok { color: #0a6b2d; font-weight: 600; } .bad { color: #b00020; font-weight: 600; }
+  textarea { width: 100%; height: 14rem; font: 12px monospace; }
+</style>
+<h1>UX10 Spike: GeoSphere-Wetterdaten aus dem Browser prüfen</h1>
+<p><strong>Eigenständige Messseite, nicht Teil der Anwendung.</strong> Sie klärt, was die Recherche nicht belegen konnte: Erlaubt der GeoSphere Data Hub
+Abrufe aus dem Browser (CORS, ohne Schlüssel)? Welche Parameter bietet er? Wie schnell antwortet er? Und wie unterscheidet sich das Modell
+<code>geosphere_seamless</code> von Open-Meteo (derzeit benutzt) vom Standard „best match“ an drei Orten (Innsbruck, Zillertal, Zürich als Ort außerhalb Österreichs)?
+Es sind insgesamt unter 20 Anfragen, es werden keine Nutzerdaten gesendet.</p>
+<p>Aufruf nach dem Merge im Browser: <code>https://purple-lettuce.github.io/Bergbedingungen/scripts/spike_geosphere.html</code>, dann „Messung starten“ und das JSON unten in den Chat einfügen.</p>
+<button id="run">Messung starten</button>
+<table id="t"><thead><tr><th>Prüfung</th><th>Ergebnis</th><th>Zeit</th><th>Einzelheiten</th></tr></thead><tbody></tbody></table>
+<h2>Ergebnis (JSON zum Einfügen in den Chat)</h2>
+<textarea id="out" readonly></textarea>
+<script>
+var G = 'https://dataset.api.hub.geosphere.at/v1/';
+var PLACES = [{ n: 'Innsbruck', lat: 47.2692, lon: 11.4041 }, { n: 'Zillertal', lat: 47.15, lon: 11.8 }, { n: 'Zürich (außerhalb AT)', lat: 47.3769, lon: 8.5417 }];
+var rows = [], result = { checks: [] };
+function add(name, ok, ms, detail) {
+  result.checks.push({ name: name, ok: ok, ms: ms, detail: detail });
+  var tr = document.createElement('tr');
+  tr.innerHTML = '<td></td><td class="' + (ok ? 'ok' : 'bad') + '">' + (ok ? 'ok' : 'Fehler/blockiert') + '</td><td>' + (ms == null ? '' : Math.round(ms) + ' ms') + '</td><td></td>';
+  tr.children[0].textContent = name; tr.children[3].textContent = typeof detail === 'string' ? detail : JSON.stringify(detail);
+  document.querySelector('#t tbody').appendChild(tr);
+  document.getElementById('out').value = JSON.stringify(result, null, 1);
+}
+async function get(url) {
+  var t0 = performance.now();
+  try {
+    var r = await fetch(url, { cache: 'no-store' }); var ms = performance.now() - t0;
+    var text = await r.text(), json = null; try { json = JSON.parse(text); } catch (e) {}
+    var h = {}; ['x-ratelimit-remaining-hour', 'x-ratelimit-remaining-second', 'datapoint-count', 'access-control-allow-origin'].forEach(function (k) { var v = r.headers.get(k); if (v != null) h[k] = v; });
+    return { ok: r.ok, status: r.status, ms: ms, bytes: text.length, json: json, headers: h };
+  } catch (e) { return { ok: false, status: 0, ms: performance.now() - t0, error: String(e), bytes: 0, json: null, headers: {} }; }
+}
+function short(o) { return { status: o.status, bytes: o.bytes, headers: o.headers, error: o.error }; }
+
+async function run() {
+  document.getElementById('run').disabled = true;
+  result.origin = location.origin; result.when = new Date().toISOString();
+  // 1. Metadaten (CORS, Parameter, Zeitraum)
+  var DS = ['nwp-v2-1h-1km', 'nowcast-v1-15min-1km'], params = {};
+  for (var i = 0; i < DS.length; i++) {
+    var m = await get(G + 'timeseries/forecast/' + DS[i] + '/metadata');
+    var names = m.json && m.json.parameters ? m.json.parameters.map(function (p) { return p.name + (p.unit ? ' [' + p.unit + ']' : ''); }) : [];
+    params[DS[i]] = m.json && m.json.parameters ? m.json.parameters.map(function (p) { return p.name; }) : [];
+    add('Metadaten ' + DS[i] + ' (CORS ohne Schlüssel)', m.ok, m.ms, Object.assign(short(m), { parameters: names, last_forecast_reftime: m.json && m.json.last_forecast_reftime, forecast_length: m.json && m.json.forecast_length, frequency: m.json && m.json.frequency }));
+  }
+  // 2. Punktvorhersage je Ort (nur Innsbruck und Zürich: Abdeckung)
+  var p4 = params['nwp-v2-1h-1km'].slice(0, 6).join(',');
+  for (var k = 0; k < PLACES.length; k += 2) {
+    var pl = PLACES[k];
+    var r = await get(G + 'timeseries/forecast/nwp-v2-1h-1km?lat_lon=' + pl.lat + ',' + pl.lon + '&parameters=' + p4 + '&output_format=geojson');
+    var f = r.json && r.json.features && r.json.features[0];
+    add('Punktvorhersage nwp-v2-1h-1km: ' + pl.n, r.ok, r.ms, Object.assign(short(r), { parameters: p4, timestamps: r.json && r.json.timestamps ? r.json.timestamps.length : null, first: r.json && r.json.timestamps && r.json.timestamps[0], hasData: !!(f && f.properties && f.properties.parameters) }));
+  }
+  var nc = params['nowcast-v1-15min-1km'].slice(0, 4).join(',');
+  var rn = await get(G + 'timeseries/forecast/nowcast-v1-15min-1km?lat_lon=47.2692,11.4041&parameters=' + nc + '&output_format=geojson');
+  add('Nowcast 15 min, Innsbruck', rn.ok, rn.ms, Object.assign(short(rn), { parameters: nc, timestamps: rn.json && rn.json.timestamps ? rn.json.timestamps.length : null }));
+  // 3. Open-Meteo: geosphere_seamless gegenüber best match
+  for (var q = 0; q < PLACES.length; q++) {
+    var P = PLACES[q], base = 'https://api.open-meteo.com/v1/forecast?latitude=' + P.lat + '&longitude=' + P.lon + '&hourly=temperature_2m,precipitation,snowfall,wind_gusts_10m,freezing_level_height&forecast_days=3&timezone=auto';
+    var a = await get(base), b = await get(base + '&models=geosphere_seamless');
+    function hr(o) { var h = o.json && o.json.hourly; return h ? { n: h.time.length, t24: h.temperature_2m.slice(0, 24).map(function (v) { return v == null ? null : Math.round(v * 10) / 10; }).filter(function (v, i) { return i % 6 === 0; }), nullFreezing: h.freezing_level_height ? h.freezing_level_height.filter(function (v) { return v == null; }).length : 'fehlt', nullSnow: h.snowfall ? h.snowfall.filter(function (v) { return v == null; }).length : 'fehlt', elevation: o.json.elevation } : null; }
+    add('Open-Meteo best match: ' + P.n, a.ok, a.ms, Object.assign(short(a), { hourly: hr(a) }));
+    add('Open-Meteo geosphere_seamless: ' + P.n, b.ok, b.ms, Object.assign(short(b), { hourly: hr(b), error_reason: b.json && b.json.reason }));
+  }
+  document.getElementById('run').disabled = false;
+}
+document.getElementById('run').addEventListener('click', run);
+</script>

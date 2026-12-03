@@ -82,6 +82,37 @@ Nicht dargestellt, weil keine belastbare Grundlage existiert:
 | **Abhängigkeiten** | Keine |
 | **Notizen** | Grundlage für Tourenwarnungen und die Risikobewertung |
 
+#### Entscheidungsvorlage UX10 (Stand 03.12.2026)
+
+Der Data Hub ist **keine Warnungsquelle**, sondern ein Datenportal (Beobachtungen, Klima, Vorhersagemodelle, Nowcast). Die Zeile oben beschreibt deshalb nur die Absicht; die belegten Eigenschaften:
+
+| Eigenschaft | Befund | Beleg |
+|---|---|---|
+| Modelle | **C-LAEF** (Ensemble-Modell, deterministischer Lauf) `nwp-v2-1h-1km`, 1 km, stündlich, 60 h, Update alle 3 h; Vorgänger AROME 2,5 km (`nwp-v1-1h-2500m`) ist veraltet, bei Open-Meteo seit 04.11.2026 eingestellt; `nwp-v2-1h-2500m` ebenfalls veraltet, Nachfolger `nwp-v2-1h-1km` (am 24.08.2026 eingeführt, ersetzt ihn Anfang 2027) | Data Hub, Open-Meteo, Changelog |
+| Gebiet | `nwp-v2`: 42,98 bis 51,82 °N, 5,49 bis 22,1 °E (Alpen und Umland), also auch Südtirol und Bayern | Data Hub |
+| Nowcast | `nowcast-v1-15min-1km`: 15 min, 3 h voraus, 1 km, Update alle 15 min; nur Österreich (45,5 bis 49,48 °N, 8,1 bis 17,74 °E); Temperatur, Niederschlag, Wind, Feuchte | Data Hub |
+| Lizenz | Frei zugängliche Daten **CC BY 4.0**; Namensnennung „Datenquelle: GeoSphere Austria - https://data.hub.geosphere.at“; Haftungsausschluss (Nutzung auf eigenes Risiko), Verbot rechtswidriger oder diskriminierender Anwendungen; österreichisches Recht, nur die deutsche Fassung bindend | Data Hub „Legal“ |
+| Zugang | REST ohne Konto für offene Datensätze (Anmeldung nur für eingeschränkte); **Schlüssel im Browser nicht nötig**, soweit offene Datensätze: *unbestätigt* | Dokumentation, FAQ |
+| Grenzen | 5 Anfragen je Sekunde, **240 je Stunde** (HTTP 429, Kopfzeilen `x-ratelimit-remaining-hour`); Anfragegröße Parameter × Zeitschritte × Orte höchstens 1 Mio. Werte (JSON) | Dokumentation „Request Limit“ |
+| Stabilität | Vorhersagemodus der API ist **„prerelease“**: kann sich inkompatibel ändern; neue Datensätze erscheinen mit neuen Namen (v1, v2) | Dokumentation „Modes“ |
+| CORS | **Nicht dokumentiert, nicht belegt.** Messung im Browser nötig: `scripts/spike_geosphere.html` | offen |
+| Über Open-Meteo | Dasselbe C-LAEF-Modell steht bei Open-Meteo als `models=geosphere_claef_austria` und `geosphere_seamless` (C-LAEF, danach ECMWF bis 15 Tage) zur Verfügung: gleiche Schnittstelle, gleiche Felder, Ergebnis bei Anfragen außerhalb des Gebiets weiterhin ECMWF; kostenlos nur für nicht kommerzielle Nutzung | Open-Meteo |
+
+**Vergleich mit Open-Meteo „best match“ (heute):** Open-Meteo wählt weltweit das beste Modell; in den Alpen ist es meist ECMWF oder ICON mit 9 bis 11 km Gitter. C-LAEF hat 1 km, bildet Täler und Höhenlagen also deutlich besser ab. Das ist für Gebirgswetter der fachliche Gewinn. Offen ist, wie viel besser, das ist mit dem Spike zu messen (Temperatur und Schneefall an drei Orten).
+
+**Empfehlung:**
+1. **UX10a (vorgeschlagen, klein):** Das Wetter am Punkt und das Wetter der Seitenleiste fragen bei Open-Meteo `models=geosphere_seamless` ab, wenn der Punkt im Gebiet liegt (Österreich und Umgebung), sonst wie bisher. Keine neue Schnittstelle, kein Schlüssel, kein neues CORS-Risiko, gleiche Auswertung in `js/weather_api.js`. Anzeige erhält die Quellenzeile „Wetter: GeoSphere Austria (C-LAEF) über Open-Meteo“ mit der Namensnennung oben. Voraussetzung: Spike zeigt gleichwertige Felder (Nullwerte bei Nullgrenze und Schneefall).
+2. **UX10b (nur nach Spike, optional):** Nowcast (Niederschlag in den nächsten 3 Stunden) direkt vom Data Hub, falls CORS erlaubt ist. Beachten: 240 Anfragen je Stunde und Nutzer, Vorhersagemodus „prerelease“, nur Österreich.
+3. **Nicht jetzt:** Wetterrisiko-Bewertung und Warnungen (der Data Hub liefert keine Warnungstexte; Wetterwarnungen kommen als eigenes Paket aus einer anderen Quelle).
+
+**Umsetzung (03.12.2026, auf Wunsch vor der Messung):** UX10a und UX10b sind eingebaut und mit Attrappen getestet, **nicht gegen die echten Dienste**. Die Anwendung ist so gebaut, dass eine falsche Annahme nichts kaputt macht:
+- **UX10a:** `js/weather_api.js` fragt für Punkte im Gebiet (alle Punkte der Abfrage) `models=geosphere_seamless` ab. Lehnt Open-Meteo das ab oder ist die Antwort unbrauchbar, folgt automatisch ein zweiter Versuch ohne Modell (Quelle dann Open-Meteo). Die Quelle steht in der Wetterkarte und im Popup („GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo“), die Namensnennung in der Fußzeile und auf der Landingpage. Die Nullgradgrenze kann beim Modell fehlen (in der Variablenliste nicht aufgeführt); sie wird dann als „–“ angezeigt.
+- **UX10b:** `js/nowcast_api.js` ruft den Nowcast direkt ab (`parameters=rr`, Punkt auf zwei Nachkommastellen gerundet, nur in Österreich, 4 s Zeitgrenze, 5 Minuten Zwischenspeicher je 1-km-Zelle, 10 Minuten Pause nach HTTP 429). Fehlschlag jeder Art (CORS blockiert, anderer Parametername, Zeitüberschreitung, unlesbar) ergibt null: dann erscheint keine Nowcast-Zeile und das Wetter bleibt vollständig. Das Wetter wartet nie auf den Nowcast.
+- **Datenschutz:** Neu geht der gerundete Klickpunkt (nur Österreich) zusätzlich direkt an GeoSphere Austria (nicht nur an Open-Meteo). Der Hinweis zum Wetter entlang der Route bleibt gültig: dort wird weiterhin nur Open-Meteo angefragt, kein Nowcast.
+- **Noch zu bestätigen mit `scripts/spike_geosphere.html` und beim ersten Test:** (1) CORS des Data Hubs; (2) Parametername `rr` und Einheit (Annahme: mm je 15-Minuten-Schritt); (3) dass `geosphere_seamless` die benötigten Felder liefert; (4) ob die Nowcast-Summe plausibel ist (Vergleich mit dem Regenradar).
+
+**Annahmen, die noch bestätigt werden müssen:** (a) Die Anwendung bleibt nicht kommerziell; Open-Meteo verlangt sonst eine Lizenz. (b) Die Seite wird nicht veröffentlicht oder nur mit Namensnennung beider Quellen. (c) Der Spike bestätigt CORS und Felder.
+
 ### Meteostat
 
 | Eigenschaft | Wert |
@@ -613,6 +644,7 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 3.5 | 2026-12-03 | UX10: Entscheidungsvorlage GeoSphere (Modelle, Lizenz, Grenzen, Empfehlung UX10a/UX10b), Messseite `scripts/spike_geosphere.html`; UX10a und UX10b eingebaut (ungemessen, mit Rückfall) |
 | 3.4 | 2026-12-02 | UX9: Abschnitt „Symbole im Popup“ (Lucide ISC, Tabler MIT) |
 | 3.3 | 2026-12-02 | UX7b: Freemap Outdoor als Basiskarte „Outdoorkarte“ eingebaut; Rückfrage beim Team vor Veröffentlichung nachzuholen |
 | 3.2 | 2026-12-02 | UX7a: basemap.at Gelände eingebaut (Layer „Schummerung Österreich“) |

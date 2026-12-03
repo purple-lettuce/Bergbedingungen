@@ -4,13 +4,24 @@
 import { map, el, esc } from './map.js';
 import { setSourceStatus } from './status_bar.js';
 import { weatherStatus } from './status_bar_logic.js';
-import { fetchForecasts, WX_CODES } from './weather_api.js';
+import { fetchForecasts, WX_CODES, weatherSourceText } from './weather_api.js';
+import { fetchNowcast } from './nowcast_api.js';
 
 var wxMarker = null;
 var wxSeq = 0;
 
 // Gibt die Vorhersage zurück (parseForecast-Form) oder null bei Fehler; das Punktinfo-Popup (UX4b) nutzt dieselbe Antwort, es gibt keine zweite Abfrage.
 // Die Wetterkarte der Seitenleiste zeigt nur das Ergebnis der jüngsten Abfrage, der Rückgabewert gehört immer zur eigenen.
+// Nowcast (UX10b): eigene Abfrage, die das Wetter nie aufhält; die Karte füllt ihre Zeile, sobald das Ergebnis da ist.
+// Das Versprechen (immer erfüllt, nie abgelehnt) liegt am Wetterobjekt, damit das Punktinfo-Popup dieselbe Abfrage nutzt.
+function nowcastFor(lat, lon, seq) {
+  return fetchNowcast(lat, lon).then(function (sum) {
+    var p = document.getElementById('wx-nowcast');
+    if (sum && sum.state !== 'unknown' && seq === wxSeq && p) { p.hidden = false; p.dataset.nowcast = sum.state; p.textContent = sum.text; }
+    return sum;
+  }, function () { return null; });
+}
+
 export async function loadWeather(lat, lon) {
   var seq = ++wxSeq;
   if (wxMarker) wxMarker.setLatLng([lat, lon]);
@@ -20,7 +31,7 @@ export async function loadWeather(lat, lon) {
   try {
     var d = (await fetchForecasts([{ lat: lat, lon: lon }], { forecastDays: 4 }))[0];
     if (!d) throw new Error('Antwort ohne aktuelle Werte');
-    if (seq !== wxSeq) return d;
+    if (seq !== wxSeq) { d.nowcast = nowcastFor(lat, lon, seq); return d; }
     var st = weatherStatus(d.time);
     setSourceStatus('weather', st.state, st.text);
     var fl = d.freezingLevel;
@@ -39,8 +50,9 @@ export async function loadWeather(lat, lon) {
       '<div class="mr-kv__item"><dt>Wind / Böen</dt><dd>' + Math.round(d.wind) + ' / ' + Math.round(d.gust) + ' km/h</dd></div>' +
       '<div class="mr-kv__item"><dt>Nullgradgrenze</dt><dd>' + (fl == null ? '–' : Math.round(fl / 10) * 10 + ' m') + '</dd></div>' +
       '<div class="mr-kv__item"><dt>Standorthöhe</dt><dd>' + (d.elevation != null ? Math.round(d.elevation) + ' m' : '–') + '</dd></div>' +
-      '</dl><div class="days">' + days + '</div>' +
-      '<p class="mr-text-muted mr-text-sm mr-m-0">Gelände-Höhe laut Wettermodell, kann von der Gipfelhöhe abweichen.</p>';
+      '</dl><p class="mr-text-sm mr-m-0" id="wx-nowcast" hidden></p><div class="days">' + days + '</div>' +
+      '<p class="mr-text-muted mr-text-sm mr-m-0">Quelle: ' + esc(weatherSourceText(d.source)) + '. Gelände-Höhe laut Wettermodell, kann von der Gipfelhöhe abweichen.</p>';
+    d.nowcast = nowcastFor(lat, lon, seq);
     return d;
   } catch (e) {
     if (seq !== wxSeq) return null;
