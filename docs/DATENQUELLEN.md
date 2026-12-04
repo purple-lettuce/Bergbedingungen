@@ -26,8 +26,8 @@ Bergbedingungen
 | Closures | ✅ Produktiv | Sperrungen | 🟡 Mittel |
 | GeoSphere Austria | 🟡 Geplant | Wetterrisiko | 🔴 Sehr hoch |
 | Meteostat | 🟡 Geplant | Historische Wetterdaten | 🟡 Mittel-Hoch |
-| ALBINA Euregio | ✅ Umgesetzt (Test mit aktuellen Berichten ab Saisonstart offen) | Lawinenlage | 🔴 Sehr hoch |
-| SLF Schweiz | ✅ Umgesetzt (Test mit aktuellen Berichten ab Saisonstart offen) | Lawinenlage | 🔴 Sehr hoch |
+| ALBINA Euregio | ✅ Umgesetzt (mit aktuellen Berichten im Browser geprüft, 04.12.2026) | Lawinenlage | 🔴 Sehr hoch |
+| SLF Schweiz | ✅ Umgesetzt (mit aktuellen Berichten im Browser geprüft, 04.12.2026) | Lawinenlage | 🔴 Sehr hoch |
 | SLF Forschungsdaten | 🔬 Geplant | Unfall-Hotspots | 🔴 Sehr hoch |
 | BMI Alpinpolizei | 🔬 Recherche | Unfallstatistiken | 🟠 Hoch |
 | Tirol Data Hub | 🔬 Recherche | Schutzgebiete, Wildlife | 🟡 Mittel |
