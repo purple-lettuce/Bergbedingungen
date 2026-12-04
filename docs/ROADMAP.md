@@ -324,7 +324,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - **Offen:** Vorschaubild nach dem Deploy mit einem Sharing-Debugger (LinkedIn Post Inspector, Facebook Sharing Debugger) prüfen; Landing-Texte an neu ausgelieferte Funktionen anpassen (RI-L im ROUTE_INTELLIGENCE_PLAN: Texte entsprechen exakt dem Stand, keine Fake-Features).
 - **Test:** `scripts/test_landing.html` (in `scripts/run_js_tests.py`).
 
-### Bedienung und Karte — Status: PLANNED (phasenunabhängig, Plan: docs/BEDIENUNG_PLAN.md)
+### Bedienung und Karte — Status: IN PROGRESS (phasenunabhängig, Plan: docs/BEDIENUNG_PLAN.md)
 - [x] UX1 Fehlerkorrekturen: eingeklapptes Kartenmenü zeigt nur den Balken; Sperrungs-Popup verbreitert (gemeinsame Popup-Regel, Mobilbreite bleibt begrenzt); Browser-Test erfolgreich
 - [x] UX2 Seitenleiste aufräumen: Wetterkarte einklappbar (`js/collapse.js`), Suchfeld der Seitenleiste samt Listenfilter entfernt; die Karten waren schon deckend und sind jetzt per Test abgesichert
 - [x] UX2b Seitenleiste komplett ausblenden (ab 1200 px, Reiter am Rand, Zustand im Browser gemerkt; `js/side_toggle.js`)
