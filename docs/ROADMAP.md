@@ -92,7 +92,7 @@ Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | Bereich | Stand heute | Als Nächstes | Detail |
 |---|---|---|---|
 | **Kartenebenen** (Schutzgebiete, Wildlife, Sperrungen & Hinweise) | Umgesetzt: Layer, Legende, Filter nach Typ, Popups mit Regeln und Wildlife-Symbolen, globale Suche (Phase 1, nur vorhandene Daten) | Wildlife-Darstellung verbessern; Suche Phase 2 (Geocoding, eigenes Paket); Risikomodule (Phase 3) | DATENQUELLEN, WILDLIFE_ANALYSE |
-| **Lawinenlage** | Umgesetzt für Euregio und Schweiz (Provider-Framework, Popup, Layer); getestet mit archivierten Berichten | Test mit aktuellen Berichten ab Saisonstart 2026/27; weitere Länder als Provider (Phase 4) | AVALANCHE_ARCHITECTURE, LAWINENLAGE_ANALYSE |
+| **Lawinenlage** | Umgesetzt für Euregio, Schweiz und Kärnten (Provider-Framework, Popup, Layer); mit aktuellen Berichten im Browser geprüft (04.12.2026) | Standard-Sichtbarkeit der Ebene (Entscheidung Nutzer); weitere Länder als Provider (Phase 4) | AVALANCHE_ARCHITECTURE, LAWINENLAGE_ANALYSE |
 | **Wetter** | Wetter am Punkt (Open-Meteo, WEB-T1; im Klick-Popup seit UX4b, WEB-T7) und Wetter entlang der Route (RI10) | GeoSphere (Phase 2) | DATENQUELLEN |
 | **Route Intelligence, Ebene 2: eigene Route** | Umgesetzt (RI1–RI10): GPX lokal laden, Karte, Statistik, Höhenprofil, Routenverwaltung im Browser, Schutzgebiete, Sperrungen, Lawinenlage und Wetter entlang der Route | Saisontest der Lawinenanzeige (RI9b); Wegschwierigkeit (sac_scale, OSM) zurückgestellt | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz), noch ohne Anzeige | RI13 Steigung, RI14 Exposition, RI15 Gelände im Profil; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15f–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
@@ -120,7 +120,7 @@ Phase 1: Grundlagen (Q4 2026 - Q1 2027)
 
 Phase 2: Wetterintegration (Q1 - Q2 2027)
 ├─ GeoSphere-Integration
-├─ ALBINA & SLF Lawinenlage (Euregio und Schweiz umgesetzt, Test ab Saisonstart)
+├─ ALBINA & SLF Lawinenlage (Euregio und Schweiz umgesetzt, Test mit aktuellen Berichten am 04.12.2026 bestanden)
 ├─ Tourenwarnungen
 └─ Website Wetter-am-Punkt erweitert
 
@@ -266,7 +266,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] Mehrländriges Lawinenframework (siehe Technische Meilensteine)
 - [ ] GeoSphere API Integration
 - [x] Lawinenlage-Visualisierung für Euregio und Schweiz umgesetzt
-- [ ] Lawinenlage: Test mit aktuellen Berichten im Browser ab Saisonstart 2026/27 (04.12.2026: Österreich ergänzt: Salzburg, Steiermark, Oberösterreich, Vorarlberg, Kärnten; Alpenbogen offen)
+- [x] Lawinenlage: Test mit aktuellen Berichten im Browser (04.12.2026): Euregio (90 Regionen), SLF (133 Regionen, 16 ohne Bericht) und Kärnten (28 Regionen) mit gültigem Bericht; Regionen, Popups und Statusleiste ohne Fehler. Salzburg, Steiermark, Oberösterreich und Vorarlberg sind im Datenstand (`data/avalanche/index.json`) noch nicht enthalten; Alpenbogen offen. Die Standard-Sichtbarkeit der Ebene ist eine Nutzerentscheidung und bleibt offen
 - [ ] Tourenwarnungen-Logik
 - [ ] Website Wetter-am-Punkt erweitert
 
@@ -425,6 +425,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.63 | 2026-12-04 | Lawinenlage: Test mit aktuellen Berichten im Browser (Euregio, SLF, Kärnten) bestanden: 267 Regionen geladen, Popups und Statusleiste geprüft, keine Fehler; Messung mit headless Chrome über den Browser-Test-Client |
 | 4.62 | 2026-12-04 | WEB-T5 umgesetzt: „Entfernung messen ab diesem Punkt“ im Punktinfo-Popup, der nächste Klick zeigt die Luftlinie und eine Linie auf der Karte, „Messung beenden“ entfernt beides; Tests in `scripts/test_point_info_logic.html` und `scripts/test_point_info.html` |
 | 4.58 | 2026-12-04 | WEB-T4 umgesetzt: „Entfernung zu meinem Standort“ im Punktinfo-Popup (Luftlinie mit Genauigkeit des Standorts, Ortung nur auf Knopfdruck, nicht gespeichert); Tests in `scripts/test_point_info_logic.html` und `scripts/test_point_info.html` |
 | 4.57 | 2026-12-04 | Lawinenlage Österreich: neue Quellen `oesterreich` und `kaernten` (Provider mit Ausweichadressen, Tests `test_avalanche_austria.py`), Fußzeile und Landingpage ergänzt; Lizenz der Sammeldatei offen |
