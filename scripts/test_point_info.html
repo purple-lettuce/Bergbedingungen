@@ -144,6 +144,18 @@ function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.rou
   ok('Standort nicht freigegeben: verständliche Meldung im Popup', /Standort wurde nicht freigegeben/.test(text()), text());
   geoMode = 'ok';
 
+  // Messung zwischen zwei Punkten (WEB-T5): Startpunkt, zweiter Punkt 1,5 km östlich, Linie auf der Karte, Ende
+  function measBtn(re) { return Array.prototype.find.call(pop().querySelectorAll('button'), function (b) { return re.test(b.textContent) && !b.hidden; }); }
+  click(47.2654321, 11.3948512); await wait(600);
+  measBtn(/Entfernung messen/).click(); await wait(200);
+  ok('Startpunkt gesetzt: Hinweis im Popup, noch keine Linie, „Messung beenden“ sichtbar', /Startpunkt gesetzt/.test(text()) && d.querySelectorAll('.mr-measure-line').length === 0 && !!measBtn(/Messung beenden/) && !measBtn(/Entfernung messen/), text());
+  click(47.2654321, 11.4148512); await wait(600);
+  ok('zweiter Klick: Luftlinie 1,5 km und Linie auf der Karte', /Luftlinie zum Startpunkt: 1,5 km/.test(text()) && d.querySelectorAll('.mr-measure-line').length === 1, text() + ' / ' + d.querySelectorAll('.mr-measure-line').length);
+  measBtn(/Neue Messung/).click(); await wait(200);
+  ok('„Neue Messung“ ab diesem Punkt: Linie weg, Hinweis auf den neuen Startpunkt', d.querySelectorAll('.mr-measure-line').length === 0 && /Startpunkt gesetzt/.test(text()), text());
+  measBtn(/Messung beenden/).click(); await wait(200);
+  ok('„Messung beenden“: Linie und Hinweis weg, wieder „Entfernung messen“', d.querySelectorAll('.mr-measure-line').length === 0 && !/Startpunkt/.test(text()) && !!measBtn(/Entfernung messen/), text());
+
   f.remove();
   var passed = results.filter(function (x) { return x.ok; }).length;
   document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
