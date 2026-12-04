@@ -1,0 +1,16 @@
+name: Lawinen-Adressen messen
+
+# Einmalige, manuell gestartete Messung (schreibt nichts): welche Dateiadressen für Österreich antworten.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/probe_austria.py
