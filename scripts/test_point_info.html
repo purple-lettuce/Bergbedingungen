@@ -11,6 +11,7 @@
 // - ein zweiter Klick ersetzt das Popup; ein spät eintreffendes Ergebnis des ersten Klicks überschreibt das zweite nicht,
 // - Vorrang: ein echter Klick auf eine Fläche mit eigenem Popup öffnet nur dieses (kein Punktinfo-Popup),
 // - Wetter im selben Popup aus derselben Antwort wie die Wetterkarte (genau eine Abfrage je Klick), Fehlerfall wie heute, späte Antworten überschreiben nichts,
+// - Entfernung zum Standort (WEB-T4): Ortung nur auf Knopfdruck, Luftlinie mit Genauigkeit, Fehlerfall sichtbar,
 // - Koordinaten kopieren meldet Erfolg oder Misserfolg, nichts bleibt stumm.
 // Braucht keine Netzwerkverbindung.
 var results = [];
@@ -125,6 +126,23 @@ function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.rou
   Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: function () { return Promise.reject(new Error('verweigert')); } } });
   btn.click(); await wait(200);
   ok('Kopieren fehlgeschlagen: Meldung mit den Koordinaten statt Stille', /Kopieren nicht möglich/.test(text()) && /47\.26543/.test(text()), text());
+
+  // Entfernung zum Standort (WEB-T4): Attrappe für die Ortung, Standort 1,5 km östlich des Klickpunkts
+  var geoCount = 0, geoMode = 'ok';
+  Object.defineProperty(win.navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: function (okFn, failFn) {
+    geoCount++;
+    setTimeout(function () { if (geoMode === 'ok') okFn({ coords: { latitude: 47.2654321, longitude: 11.4148512, accuracy: 25 } }); else failFn({ code: geoMode }); }, 50);
+  } } });
+  function distBtn() { return Array.prototype.find.call(pop().querySelectorAll('button'), function (b) { return /Entfernung zu meinem Standort/.test(b.textContent); }); }
+  click(47.2654321, 11.3948512); await wait(600);
+  ok('Ein Klick auf die Karte fragt den Standort nicht ab', geoCount === 0, String(geoCount));
+  ok('Knopf „Entfernung zu meinem Standort“ im Popup, Typ button', !!distBtn() && distBtn().type === 'button');
+  distBtn().click(); await wait(300);
+  ok('Entfernung zum Standort: Luftlinie 1,5 km mit Genauigkeit, Hinweis ohne Speicherung', /Luftlinie 1,5 km \(Standort auf ±25 m genau\)/.test(text()) && /nicht gespeichert/.test(text()) && geoCount === 1, text());
+  geoMode = 1; click(47.2654321, 11.3948512); await wait(600);
+  distBtn().click(); await wait(300);
+  ok('Standort nicht freigegeben: verständliche Meldung im Popup', /Standort wurde nicht freigegeben/.test(text()), text());
+  geoMode = 'ok';
 
   f.remove();
   var passed = results.filter(function (x) { return x.ok; }).length;
