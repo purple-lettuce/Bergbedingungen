@@ -427,7 +427,7 @@ data/avalanche/index.json          (Verzeichnis für Frontend)
 
 ### Weitere Kartenquellen für das Kartenmenü (UX6, Recherche am 01.12.2026, kein Code in der Anwendung)
 
-Maßstab laut Arbeitsplan: keine Karte ohne belegte Nutzungserlaubnis. Wichtig vorab: Leaflet lädt Kartenkacheln als Bilder (`<img>`), dafür ist **kein CORS** nötig; CORS betrifft nur Abrufe per `fetch` (Beschreibungen, Höhenraster). Die Kachel-URLs wurden aus dem Arbeitsrechner nicht abgerufen (Netzwerk gesperrt), die Messung im Browser übernimmt `scripts/spike_tile_sources.html`.
+Maßstab laut Arbeitsplan: keine Karte ohne belegte Nutzungserlaubnis. Wichtig vorab: Leaflet lädt Kartenkacheln als Bilder (`<img>`), dafür ist **kein CORS** nötig; CORS betrifft nur Abrufe per `fetch` (Beschreibungen, Höhenraster). Die Kachel-URLs wurden aus dem Arbeitsrechner nicht abgerufen (Netzwerk gesperrt), die Messung im Browser übernimmt `scripts/spike_tile_sources.html`. **Messung 04.12.2026** (headless Chrome, Herkunft 127.0.0.1): OpenStreetMap und Freemap laden in Innsbruck, Zillertal, Dolomiten und Zürich; basemap.at Gelände und Oberfläche über `mapsneu.wien.gv.at` in den drei Orten in Österreich (Zürich erwartungsgemäß nicht); die OpenSlopeMap-WMTS-Beschreibung ist aus dem Browser nicht abrufbar. `maps1` bis `maps4` waren in dieser Umgebung nicht erreichbar, die Anwendung nutzt `maps.wien.gv.at` (geprüft, lädt mit und ohne Referrer).
 
 | Quelle | Kachelschema und URL | Zoom, Abdeckung | Lizenz, Namensnennung | Nutzungsbedingungen, Kosten, Last | Aktualität | Entscheidung |
 |---|---|---|---|---|---|---|

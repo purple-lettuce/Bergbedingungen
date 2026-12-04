@@ -216,7 +216,7 @@ Begründung: Der Name sagt zuerst, was es für eine Karte ist (Straßenkarte, To
 
 # UX6 – Weitere Karten: Quellenentscheidung und Spike
 
-Status: Umgesetzt (Entscheidungen getroffen; die Messung im Browser steht aus). Schicht: Recherche/Entscheidung, Prototyp außerhalb der Anwendung.
+Status: Umgesetzt (Entscheidungen getroffen; Messung im Browser am 04.12.2026 durchgeführt, Ergebnisse in DATENQUELLEN). Schicht: Recherche/Entscheidung, Prototyp außerhalb der Anwendung.
 
 **Ziel:** Für jede gewünschte Karte klären, ob und wie sie rechtlich und technisch einbindbar ist.
 
