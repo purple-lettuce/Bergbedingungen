@@ -97,7 +97,7 @@ Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | **Route Intelligence, Ebene 2: eigene Route** | Umgesetzt (RI1–RI10): GPX lokal laden, Karte, Statistik, Höhenprofil, Routenverwaltung im Browser, Schutzgebiete, Sperrungen, Lawinenlage und Wetter entlang der Route | Saisontest der Lawinenanzeige (RI9b); Wegschwierigkeit (sac_scale, OSM) zurückgestellt | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz), noch ohne Anzeige | RI13 Steigung, RI14 Exposition, RI15 Gelände im Profil; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15f–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design) | Befundmodell und Befundliste (RI16, RI17), Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
-| **Mountain Radar Toolbox** | Website: Wetter, Koordinaten, Höhe und Entfernung zum Standort am Punkt (UX4a, WEB-T4); Mobile: Zukunft | Website-Werkzeuge WEB-T5 und T6 (Phase 1; WEB-T2, T3, T4 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
+| **Mountain Radar Toolbox** | Website: Wetter, Koordinaten, Höhe und Entfernung zum Standort und zwischen zwei Punkten am Punkt (UX4a, WEB-T4, WEB-T5); Mobile: Zukunft | Website-Werkzeug WEB-T6 (Phase 1; WEB-T2 bis T5 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
 | **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b, UX8, UX9, UX10, UX10a und UX10b umgesetzt (Kartenquellen entschieden: basemap.at Gelände und Freemap eingebaut, OpenSlopeMap zurückgestellt, Freizeitkarte nein): Kartenmenü mit „Basiskarte“ (Straßenkarte, Topokarte) vor den Layern und Quellenzeile je Eintrag, Klick auf die Karte zeigt Koordinaten, Höhe und Wetter im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX7d Spike Hangneigung berechnen, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
 | **Landing Experience** | LP1–LP8b erledigt: Startseite mit Erklärung, Quellen, Vision, Navigation, SEO, absolute Metadaten (öffentliche Adresse GitHub Pages) | Texte an ausgelieferte Funktionen anpassen (RI-L); Sharing-Vorschau mit Debugger prüfen | Checkliste, Abschnitt „Landing Experience“ |
@@ -116,7 +116,7 @@ Phase 1: Grundlagen (Q4 2026 - Q1 2027)
 ├─ Bereits umgesetzt: GPX-Import, Karte, Statistik, Höhenprofil, Routenverwaltung, Kontext entlang der Route (RI1–RI10)
 ├─ Bereits umgesetzt: DEM-Zugriff (RI12, Höhe an einem Punkt)
 ├─ Offen: OSM, Kartografie, Geländeanalyse-Module (Steigung, Exposition: RI13, RI14)
-└─ Offen: Website Toolbox (Entfernung zwischen zwei Punkten, Höhenprofil; Koordinaten, Höhe und Entfernung zum Standort umgesetzt)
+└─ Offen: Website Toolbox (Höhenprofil entlang einer Linie; Koordinaten, Höhe und beide Entfernungswerkzeuge umgesetzt)
 
 Phase 2: Wetterintegration (Q1 - Q2 2027)
 ├─ GeoSphere-Integration
@@ -183,7 +183,7 @@ Datenquellen für alle Module sind in **DATENQUELLEN.md** dokumentiert.
 - **WEB-T2:** Koordinaten anzeigen (umgesetzt mit UX4a: Klick-Popup, Dezimalgrad, Kopieren)
 - **WEB-T3:** Höhe anzeigen (umgesetzt mit UX4a: Modellhöhe über den DEM-Zugriff RI12, mit Quellenhinweis)
 - **WEB-T4:** Entfernung zum Standort (Phase 1) ✅ (umgesetzt: Knopf im Punktinfo-Popup, Luftlinie mit Genauigkeit des Standorts; Ortung nur auf Knopfdruck, nicht gespeichert)
-- **WEB-T5:** Entfernung zwischen zwei Punkten (Phase 1)
+- **WEB-T5:** Entfernung zwischen zwei Punkten (Phase 1) ✅ (umgesetzt: Messung ab einem Startpunkt im Punktinfo-Popup, Luftlinie und Linie auf der Karte bis „Messung beenden“)
 - **WEB-T6:** Höhenprofil entlang Linie (Phase 1)
 - **WEB-T7:** Weather Intelligence Popup ✅ umgesetzt mit UX4b (Wetter im Punktinfo-Popup; siehe unten)
 
@@ -235,7 +235,7 @@ Details finden sich in DATENQUELLEN.md (Abschnitt 11. TOOLBOX-DATENQUELLEN).
 
 # 📋 Implementierungs-Checkliste
 
-Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt die Plattform-Landkarte. Noch ohne Code sind OSM Overpass, Wegschwierigkeit und Toolbox-Werkzeuge WEB-T5 und T6.
+Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt die Plattform-Landkarte. Noch ohne Code sind OSM Overpass, Wegschwierigkeit und Toolbox-Werkzeug WEB-T6.
 
 ### Phase 1 — Status: IN PROGRESS
 - [x] Schutzgebiete (Layer, Legende, Filter, Popup mit Regeln), Wildlife (Namen, Symbole), Sperrungen & Hinweise als Kartenebenen
@@ -256,7 +256,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] Wetter entlang der Route, Anzeige (RI10b, Block „Wetter entlang der Route“: js/route_weather_view.js, js/route_weather_logic.js mit Tests; Abruf erst auf Knopfdruck mit Datenschutzhinweis; Nullgradgrenze neben der Höhe der Route ohne Wertung; mit echten Open-Meteo-Daten geprüft)
 - [ ] Wegschwierigkeit-Matching (sac_scale)
 - [x] Website Toolbox: Koordinaten & Höhe (UX4a)
-- [ ] Website Toolbox: Entfernungsmessungen (WEB-T4 Entfernung zum Standort umgesetzt; WEB-T5 Entfernung zwischen zwei Punkten offen)
+- [x] Website Toolbox: Entfernungsmessungen (WEB-T4 Entfernung zum Standort, WEB-T5 Entfernung zwischen zwei Punkten)
 - [x] Website Toolbox: Weather Intelligence Popup (WEB-T7, umgesetzt mit UX4b)
 - [x] Basemap.at Integration: Schummerung Gelände (UX7a), Karte Österreich, Luftbild Österreich und Schummerung Oberfläche (UX7f, 03.12.2026); Messung der Endpunkte im Browser steht aus
 
@@ -425,6 +425,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.62 | 2026-12-04 | WEB-T5 umgesetzt: „Entfernung messen ab diesem Punkt“ im Punktinfo-Popup, der nächste Klick zeigt die Luftlinie und eine Linie auf der Karte, „Messung beenden“ entfernt beides; Tests in `scripts/test_point_info_logic.html` und `scripts/test_point_info.html` |
 | 4.58 | 2026-12-04 | WEB-T4 umgesetzt: „Entfernung zu meinem Standort“ im Punktinfo-Popup (Luftlinie mit Genauigkeit des Standorts, Ortung nur auf Knopfdruck, nicht gespeichert); Tests in `scripts/test_point_info_logic.html` und `scripts/test_point_info.html` |
 | 4.57 | 2026-12-04 | Lawinenlage Österreich: neue Quellen `oesterreich` und `kaernten` (Provider mit Ausweichadressen, Tests `test_avalanche_austria.py`), Fußzeile und Landingpage ergänzt; Lizenz der Sammeldatei offen |
 | 4.56 | 2026-12-03 | UX7f: basemap.at ausgebaut: Basiskarten „Karte Österreich“ (bmaphidpi) und „Luftbild Österreich“ (Orthofoto 30 cm), Layer „Schummerung Oberfläche“; Quellenangabe in Fußzeile und Landingpage, Tests erweitert |

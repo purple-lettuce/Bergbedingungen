@@ -4,7 +4,7 @@
 <pre id="result">läuft …</pre>
 <script type="module">
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
-import { wrapLon, formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo, distanceText, ownDistanceView } from '../js/point_info_logic.js';
+import { wrapLon, formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo, distanceText, ownDistanceView, measureText, MEASURE_START_TEXT } from '../js/point_info_logic.js';
 
 var results = [];
 function test(name, fn) {
@@ -82,6 +82,11 @@ test('opensPointInfo: freie Fläche ja; Sperrung, Schutzgebiet, Route, Popup und
 test('distanceText: Meter bis 999 m, Kilometer mit einer Stelle bis 10 km, danach ganze Kilometer', function () {
   eq([distanceText(0), distanceText(42.4), distanceText(999.4), distanceText(999.6), distanceText(2440), distanceText(9960), distanceText(12345)], ['0 m', '42 m', '999 m', '1,0 km', '2,4 km', '10,0 km', '12 km']);
   eq([distanceText(null), distanceText(NaN), distanceText(-5)], ['–', '–', '–']);
+});
+test('measureText: Luftlinie vom Startpunkt, auch über die Datumsgrenze', function () {
+  eq(measureText({ lat: 47, lon: 11 }, 47, 11.02), 'Luftlinie zum Startpunkt: 1,5 km');
+  eq(measureText({ lat: 47, lon: 179.99 }, 47, -179.99), 'Luftlinie zum Startpunkt: 1,5 km');
+  eq(MEASURE_START_TEXT, 'Startpunkt gesetzt. Klicke auf der Karte auf den zweiten Punkt.');
 });
 test('ownDistanceView: läuft, Luftlinie mit Genauigkeit des Standorts', function () {
   eq(ownDistanceView(null, 47, 11), { state: 'loading', text: 'Standort wird ermittelt …' });

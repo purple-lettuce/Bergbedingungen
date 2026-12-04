@@ -420,6 +420,7 @@ footer a { color: var(--accent); }
 .mr-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--mr-space-xs) var(--mr-space-md); margin: 0; font-size: var(--mr-text-base); }
 .mr-kv dt { align-self: baseline; color: var(--mr-text-muted); font-size: var(--mr-text-xs); }
 .mr-pointinfo > p:empty { margin-top: calc(-1 * var(--mr-space-sm)); }   /* Punktinfo-Popup (UX4a): leere Statuszeile belegt keinen Abstand */
+.mr-measure-line { stroke: var(--mr-primary); }   /* Messlinie zwischen zwei Punkten (WEB-T5), Strich aus Leaflet */
 .mr-kv dd { align-self: baseline; margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .mr-kv--stacked { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--mr-space-sm) var(--mr-space-md); }
 .mr-kv--stacked .mr-kv__item { min-width: 0; }

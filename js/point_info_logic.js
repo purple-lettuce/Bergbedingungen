@@ -79,6 +79,13 @@ export function distanceText(m) {
   return Math.round(m / 1000).toLocaleString('de-DE') + ' km';
 }
 
+// Messung zwischen zwei Punkten (WEB-T5): Luftlinie vom Startpunkt { lat, lon } zum angeklickten Punkt.
+export var MEASURE_START_TEXT = 'Startpunkt gesetzt. Klicke auf der Karte auf den zweiten Punkt.';
+
+export function measureText(from, lat, lon) {
+  return 'Luftlinie zum Startpunkt: ' + distanceText(haversine(from, { lat: lat, lon: wrapLon(lon) }));
+}
+
 var GEO_ERR_TEXT = {
   1: 'Standort wurde nicht freigegeben.',
   2: 'Standort gerade nicht verfügbar.',

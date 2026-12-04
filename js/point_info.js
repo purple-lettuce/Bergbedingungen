@@ -2,10 +2,11 @@
 // Die Koordinaten erscheinen sofort, die Höhe (js/dem.js, elevationAt) und das Wetter (UX4b, dieselbe Antwort, die auch die Wetterkarte der
 // Seitenleiste füllt, keine zweite Abfrage) werden nachgeladen und ersetzen „wird geladen …“, auch im Fehlerfall mit einer Meldung. Sperrungen, Schutzgebiete, Lawinenlage und Route behalten ihre Popups (Vorrang, siehe point_info_logic.js).
 // Entfernung zum Standort (WEB-T4): erst auf Knopfdruck fragt die Seite den Standort ab, gespeichert wird er nicht.
+// Messung (WEB-T5): „Entfernung messen ab diesem Punkt“ merkt den Startpunkt; der nächste Klick zeigt die Luftlinie und eine Linie auf der Karte, bis „Messung beenden“.
 // Leaflet (`L`) wird vorher über vendor/leaflet/leaflet.js global geladen.
 
 import { elevationAt } from './dem.js';
-import { formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo, wrapLon, ownDistanceView } from './point_info_logic.js';
+import { formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo, wrapLon, ownDistanceView, measureText, MEASURE_START_TEXT } from './point_info_logic.js';
 
 // Standort für die Entfernung (WEB-T4). Liefert { lat, lon, accuracy } oder { error } mit dem Code aus point_info_logic.js.
 function locateOwn() {
@@ -17,7 +18,7 @@ function locateOwn() {
   });
 }
 
-function build(lat, lon) {
+function build(lat, lon, measure) {
   var root = document.createElement('div');
   root.className = 'mr-stack mr-gap-sm mr-pointinfo';
   var kv = document.createElement('dl');
@@ -56,6 +57,28 @@ function build(lat, lon) {
     locateOwn().then(function (res) { dist.textContent = ownDistanceView(res, lat, lon).text; });
   });
   own.append(locate, dist, privacy);
+  var meas = document.createElement('div');
+  meas.className = 'mr-stack mr-gap-xs mr-divider-top';
+  var mtext = document.createElement('p');
+  mtext.className = 'mr-text-sm mr-m-0';
+  mtext.setAttribute('role', 'status');
+  var mbegin = document.createElement('button');
+  mbegin.type = 'button';
+  var mend = document.createElement('button');
+  mend.type = 'button';
+  mend.textContent = 'Messung beenden';
+  // from: Startpunkt der Messung oder null. Ist dieser Punkt selbst der Startpunkt, bleiben nur der Hinweis und „Messung beenden“.
+  function showMeasure(from) {
+    var isStart = !!from && from.lat === lat && from.lon === lon;
+    mtext.textContent = !from ? '' : isStart ? MEASURE_START_TEXT : measureText(from, lat, lon);
+    mbegin.hidden = isStart;
+    mbegin.textContent = from ? 'Neue Messung ab diesem Punkt' : 'Entfernung messen ab diesem Punkt';
+    mend.hidden = !from;
+  }
+  mbegin.addEventListener('click', function () { measure.begin(lat, lon); showMeasure({ lat: lat, lon: lon }); });
+  mend.addEventListener('click', function () { measure.end(); showMeasure(null); });
+  showMeasure(measure.from);
+  meas.append(mtext, mbegin, mend);
   var copy = document.createElement('button');
   copy.type = 'button';
   copy.textContent = 'Koordinaten kopieren';
@@ -68,7 +91,7 @@ function build(lat, lon) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
     else done(false);
   });
-  root.append(kv, note, wx, own, copy, live);
+  root.append(kv, note, wx, own, meas, copy, live);
   var ncEl = null;
   function setNowcast(sum) { if (!ncEl || !sum || sum.state === 'unknown') return; ncEl.hidden = false; ncEl.dataset.nowcast = sum.state; ncEl.textContent = sum.text; }
   function setWeather(view) {
@@ -92,13 +115,19 @@ function build(lat, lon) {
 // auch wenn ein Sperrungs-, Schutzgebiets-, Lawinen- oder Routen-Popup Vorrang hat (die Wetterkarte folgt wie früher jedem Klick).
 export function initPointInfo(map, loadWeather) {
   var current = 0;   // nur das Ergebnis des zuletzt geöffneten Popups wird eingetragen
+  var from = null, line = null;   // Messung (WEB-T5): Startpunkt und Linie vom Startpunkt zum letzten Klick, bleiben bis „Messung beenden“
+  function clearLine() { if (line) { map.removeLayer(line); line = null; } }
+  function beginMeasure(lat, lon) { from = { lat: lat, lon: lon }; clearLine(); }
+  function endMeasure() { from = null; clearLine(); }
   map.on('click', function (ev) {
     var oe = ev.originalEvent;
     var lat = ev.latlng.lat, lon = wrapLon(ev.latlng.lng);
     var weather = loadWeather ? loadWeather(lat, lon) : Promise.resolve(null);
     if (!opensPointInfo(oe && oe.target)) return;
     var token = ++current;
-    var ui = build(lat, lon);
+    var ui = build(lat, lon, { from: from, begin: beginMeasure, end: endMeasure });
+    clearLine();
+    if (from && (from.lat !== lat || from.lon !== lon)) line = L.polyline([[from.lat, from.lon], [lat, lon]], { className: 'mr-measure-line', dashArray: '6 6', interactive: false }).addTo(map);
     ui.setElevation(elevationView(null));
     ui.setWeather(weatherView(null));
     var popup = L.popup({ className: 'mr-popup mr-popup--point', maxWidth: 320, minWidth: 220 }).setLatLng([lat, lon]).setContent(ui.root).openOn(map);
