@@ -1,10 +1,21 @@
 // Punktinfo (UX4a): Ein Klick auf eine freie Stelle der Karte öffnet ein Popup mit Koordinaten und Höhe des Punkts.
 // Die Koordinaten erscheinen sofort, die Höhe (js/dem.js, elevationAt) und das Wetter (UX4b, dieselbe Antwort, die auch die Wetterkarte der
 // Seitenleiste füllt, keine zweite Abfrage) werden nachgeladen und ersetzen „wird geladen …“, auch im Fehlerfall mit einer Meldung. Sperrungen, Schutzgebiete, Lawinenlage und Route behalten ihre Popups (Vorrang, siehe point_info_logic.js).
+// Entfernung zum Standort (WEB-T4): erst auf Knopfdruck fragt die Seite den Standort ab, gespeichert wird er nicht.
 // Leaflet (`L`) wird vorher über vendor/leaflet/leaflet.js global geladen.
 
 import { elevationAt } from './dem.js';
-import { formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo, wrapLon } from './point_info_logic.js';
+import { formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo, wrapLon, ownDistanceView } from './point_info_logic.js';
+
+// Standort für die Entfernung (WEB-T4). Liefert { lat, lon, accuracy } oder { error } mit dem Code aus point_info_logic.js.
+function locateOwn() {
+  return new Promise(function (resolve) {
+    if (!navigator.geolocation) { resolve({ error: 'unsupported' }); return; }
+    navigator.geolocation.getCurrentPosition(function (p) {
+      resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy });
+    }, function (e) { resolve({ error: e.code }); }, { timeout: 10000 });
+  });
+}
 
 function build(lat, lon) {
   var root = document.createElement('div');
@@ -29,6 +40,22 @@ function build(lat, lon) {
   wxb.className = 'mr-stack mr-gap-xs';
   wxb.setAttribute('aria-live', 'polite');
   wx.append(wxh, wxb);
+  var own = document.createElement('div');
+  own.className = 'mr-stack mr-gap-xs mr-divider-top';
+  var locate = document.createElement('button');
+  locate.type = 'button';
+  locate.textContent = 'Entfernung zu meinem Standort';
+  var dist = document.createElement('p');
+  dist.className = 'mr-text-sm mr-m-0';
+  dist.setAttribute('role', 'status');
+  var privacy = document.createElement('p');
+  privacy.className = 'mr-text-muted mr-text-sm mr-m-0';
+  privacy.textContent = 'Der Standort wird nur für diese Berechnung abgefragt und von Mountain Radar nicht gespeichert.';
+  locate.addEventListener('click', function () {
+    dist.textContent = ownDistanceView(null, lat, lon).text;
+    locateOwn().then(function (res) { dist.textContent = ownDistanceView(res, lat, lon).text; });
+  });
+  own.append(locate, dist, privacy);
   var copy = document.createElement('button');
   copy.type = 'button';
   copy.textContent = 'Koordinaten kopieren';
@@ -41,7 +68,7 @@ function build(lat, lon) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
     else done(false);
   });
-  root.append(kv, note, wx, copy, live);
+  root.append(kv, note, wx, own, copy, live);
   var ncEl = null;
   function setNowcast(sum) { if (!ncEl || !sum || sum.state === 'unknown') return; ncEl.hidden = false; ncEl.dataset.nowcast = sum.state; ncEl.textContent = sum.text; }
   function setWeather(view) {

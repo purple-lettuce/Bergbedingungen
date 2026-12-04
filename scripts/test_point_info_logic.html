@@ -4,7 +4,7 @@
 <pre id="result">läuft …</pre>
 <script type="module">
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
-import { wrapLon, formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo } from '../js/point_info_logic.js';
+import { wrapLon, formatCoords, coordsCopyText, elevationView, weatherView, opensPointInfo, distanceText, ownDistanceView } from '../js/point_info_logic.js';
 
 var results = [];
 function test(name, fn) {
@@ -77,6 +77,24 @@ test('opensPointInfo: freie Fläche ja; Sperrung, Schutzgebiet, Route, Popup und
   var ctl = document.createElement('div'); ctl.className = 'leaflet-control'; map.append(ctl);
   eq([opensPointInfo(map), opensPointInfo(pane), opensPointInfo(null)], [true, true, true]);
   eq([opensPointInfo(path), opensPointInfo(inner), opensPointInfo(pc), opensPointInfo(ctl)], [false, false, false, false]);
+});
+
+test('distanceText: Meter bis 999 m, Kilometer mit einer Stelle bis 10 km, danach ganze Kilometer', function () {
+  eq([distanceText(0), distanceText(42.4), distanceText(999.4), distanceText(999.6), distanceText(2440), distanceText(9960), distanceText(12345)], ['0 m', '42 m', '999 m', '1,0 km', '2,4 km', '10,0 km', '12 km']);
+  eq([distanceText(null), distanceText(NaN), distanceText(-5)], ['–', '–', '–']);
+});
+test('ownDistanceView: läuft, Luftlinie mit Genauigkeit des Standorts', function () {
+  eq(ownDistanceView(null, 47, 11), { state: 'loading', text: 'Standort wird ermittelt …' });
+  eq(ownDistanceView({ lat: 47, lon: 11.02, accuracy: 25 }, 47, 11), { state: 'ok', text: 'Luftlinie 1,5 km (Standort auf ±25 m genau)' });
+  eq(ownDistanceView({ lat: 47, lon: 11.02 }, 47, 11).text, 'Luftlinie 1,5 km');
+  eq(ownDistanceView({ lat: 47, lon: 11.02, accuracy: 2400 }, 47, 11).text, 'Luftlinie 1,5 km (Standort auf ±2,4 km genau)');
+});
+test('ownDistanceView: Fehlerfälle mit verständlichem Text, unbekannte Codes ohne Absturz', function () {
+  eq(ownDistanceView({ error: 1 }, 47, 11), { state: 'error', text: 'Standort wurde nicht freigegeben.' });
+  eq(ownDistanceView({ error: 2 }, 47, 11).state, 'error');
+  eq(ownDistanceView({ error: 3 }, 47, 11).text, 'Standort nicht rechtzeitig ermittelt. Erneut versuchen.');
+  eq(ownDistanceView({ error: 'unsupported' }, 47, 11).text, 'Standort wird von diesem Browser nicht unterstützt.');
+  eq(ownDistanceView({ error: 99 }, 47, 11).text, 'Standort nicht verfügbar.');
 });
 
 document.getElementById('result').textContent = JSON.stringify({ passed: results.filter(function (r) { return r.ok; }).length, failed: results.filter(function (r) { return !r.ok; }).length, results: results });

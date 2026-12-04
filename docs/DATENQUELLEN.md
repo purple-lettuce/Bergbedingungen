@@ -484,7 +484,7 @@ Datenquellen speziell für die Mountain Radar Toolbox (Website + Mobile App).
 |---|---|
 | **Beschreibung** | Standard-Browser-API für Standorterkennung |
 | **Fachlicher Nutzen** | Nutzer-Standort für Entfernungsmessung |
-| **Geplanter Einsatz** | WEB-T4, MOB-T4, MOB-T5 — Standort-basierte Werkzeuge |
+| **Geplanter Einsatz** | WEB-T4 umgesetzt (nur auf Knopfdruck, nicht gespeichert); MOB-T4, MOB-T5 geplant — Standort-basierte Werkzeuge |
 | **Lizenzsituation** | Open Standard (W3C Geolocation API) ✅ |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 1 (Website Toolbox) |
