@@ -671,10 +671,25 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 ---
 
+### Lawinenlage Österreich (UX-Folge, 04.12.2026)
+
+| Punkt | Stand |
+|---|---|
+| Ziel | Alle österreichischen Warngebiete anzeigen (bisher nur Tirol über Euregio), danach der Alpenbogen |
+| Quelle Salzburg, Steiermark, Oberösterreich, Vorarlberg | EAWS-Sammeldatei „GEOSPHERE“ bei lawinen-warnung.eu: `https://static.lawinen-warnung.eu/bulletins/{Datum}/{Datum}_GEOSPHERE_{de\|en}_CAAMLv6.json` (CAAML v6; die XML-Fassung desselben Namens ist über Suchtreffer belegt, die JSON-Adresse und `latest/` sind Annahmen nach dem Muster von avalanche.report). Regionen: `AT-04-01…08`, `AT-05-01…21`, `AT-06-01…18`, `AT-08-01…07`; die Datei enthält auch Bayern (`DE-BY-11…60`) und Slowenien (`SI-1…10`). GeoSphere Austria betreibt im Auftrag der Länder die Dienste für Salzburg, Steiermark und Niederösterreich (laut geosphere.at); Oberösterreich und Vorarlberg haben eigene Dienste |
+| Quelle Kärnten | `https://static.avalanche.report/bulletins/{Datum}/{Datum}_AT-02_{de\|en}_CAAMLv6.json` (belegt für `en`), CC BY 4.0 wie die übrigen Daten von avalanche.report; die Datei enthält auch Nachbarregionen (Osttirol, Südtirol), die der Provider herausfiltert |
+| Lizenz Sammeldatei | **Nicht bestätigt.** Die Dateien tragen keine Lizenzangabe. Annahme: CC BY 4.0 wie bei avalanche.report; im Provider und in der Fußzeile als „Lizenz in Klärung“ gekennzeichnet. Vor einer Veröffentlichung klären (Anfrage an die Betreiber über avalanche.report bzw. die Länder-Warndienste) |
+| Technik | `FallbackCaamlV6Provider` probiert mehrere Adressen (latest, heute, gestern; de, en); erste mit Bulletin gewinnt, Protokollzeile „Adresse: …“ zeigt, welche. Optionale Polygondateien (`AT-03`) dürfen fehlen. Tests: `scripts/test_avalanche_austria.py` |
+| Nicht prüfbar aus der Entwicklungsumgebung | Alle Adressen (Netz gesperrt). Der erste Lauf des Workflows „Lawinenlage“ entscheidet: Protokoll lesen (welche Adresse, wie viele Regionen mit Bericht, „Polygone ohne Bericht“) |
+| Offen | Niederösterreich (`AT-03`: bisher keine Region in der Sammeldatei gesehen), Liechtenstein, Bayern und Slowenien aus derselben Sammeldatei (Kennungen der Polygone abgleichen: `SI`-Polygone heißen teils `SI4`), Frankreich (Météo-France), Italien (AINEVA, Meteomont), Details siehe Architektur, Abschnitt „Weitere Länder“ |
+
+---
+
 # Versionshistorie
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.0 | 2026-12-04 | Lawinenlage Österreich: Quellen Salzburg, Steiermark, Oberösterreich, Vorarlberg (Sammeldatei lawinen-warnung.eu) und Kärnten (avalanche.report) mit offener Lizenzfrage |
 | 3.9 | 2026-12-03 | UX7f: basemap.at Karte, Luftbild und Oberfläche eingebunden (Kachelvorlagen, Grenzen, Namensnennung) |
 | 3.8 | 2026-12-03 | UX7d: Hangneigung zurückgestellt; Messung bei Zoom 12/13/14 und Befunde zu BEV-Diensten; Übergabe in `docs/HANGNEIGUNG_UEBERGABE.md` |
 | 3.7 | 2026-12-03 | UX7d: Messung 1 (AWS, Vergleich swisstopo) eingetragen; Recherche österreichischer Höhendaten (BEV 5 m und 1 m, Tirol Laserscan) mit Lizenzlage; Messseite 2 |
@@ -1084,11 +1099,11 @@ data/avalanche/index.json         Verzeichnis der Quellen für das Frontend
 
 ## Status
 
-🔬 Recherche
+🔬 Recherche (Österreich: umgesetzt am 04.12.2026, siehe „Lawinenlage Österreich“)
 
 ## Regionen
 
-- Österreich (übrige Bundesländer)
+- ~~Österreich (übrige Bundesländer)~~ umgesetzt
 - Frankreich
 - Italien (außerhalb der Euregio)
 - Slowenien

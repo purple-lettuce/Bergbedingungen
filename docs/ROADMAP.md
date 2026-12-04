@@ -266,7 +266,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] Mehrländriges Lawinenframework (siehe Technische Meilensteine)
 - [ ] GeoSphere API Integration
 - [x] Lawinenlage-Visualisierung für Euregio und Schweiz umgesetzt
-- [ ] Lawinenlage: Test mit aktuellen Berichten im Browser ab Saisonstart 2026/27
+- [ ] Lawinenlage: Test mit aktuellen Berichten im Browser ab Saisonstart 2026/27 (04.12.2026: Österreich ergänzt: Salzburg, Steiermark, Oberösterreich, Vorarlberg, Kärnten; Alpenbogen offen)
 - [ ] Tourenwarnungen-Logik
 - [ ] Website Wetter-am-Punkt erweitert
 
@@ -425,6 +425,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.57 | 2026-12-04 | Lawinenlage Österreich: neue Quellen `oesterreich` und `kaernten` (Provider mit Ausweichadressen, Tests `test_avalanche_austria.py`), Fußzeile und Landingpage ergänzt; Lizenz der Sammeldatei offen |
 | 4.56 | 2026-12-03 | UX7f: basemap.at ausgebaut: Basiskarten „Karte Österreich“ (bmaphidpi) und „Luftbild Österreich“ (Orthofoto 30 cm), Layer „Schummerung Oberfläche“; Quellenangabe in Fußzeile und Landingpage, Tests erweitert |
 | 4.55 | 2026-12-03 | UX7d/UX7e Hangneigung zurückgestellt; Übergabedokument `docs/HANGNEIGUNG_UEBERGABE.md` (Stand, Messergebnisse z12–z14, BEV-Dienste ohne Höhenwerte, BigTIFF, Quellen und Lizenzen, Optionen A–D, Startvorlage) |
 | 4.54 | 2026-12-03 | UX7d: Messung 1 ausgewertet (5 von 8 Punkten wie swisstopo, Unterschätzung feiner Steilhänge); Recherche BEV 5 m / 1 m und Tirol Laserscan; Messseite 2 `scripts/spike_hangneigung_at.html` |

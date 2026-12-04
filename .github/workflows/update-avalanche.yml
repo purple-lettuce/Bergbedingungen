@@ -1,6 +1,6 @@
 name: Lawinenlage aktualisieren
 
-# Alle Lawinenwarndienste aus scripts/avalanche_sources.py (Euregio, Schweiz SLF), zweimal täglich und manuell startbar.
+# Alle Lawinenwarndienste aus scripts/avalanche_sources.py (Euregio, Schweiz SLF, Österreich, Kärnten), zweimal täglich und manuell startbar.
 # 07:20 UTC: nach dem Morgen-Update des SLF (8 Uhr Ortszeit, nur im Winter) und außerplanmäßigen Euregio-Updates.
 # 16:20 UTC: nach der Abendausgabe beider Dienste (17 Uhr Ortszeit = 16:00 UTC Winterzeit, 15:00 UTC Sommerzeit).
 # Die Zeiten sind eine Projektentscheidung auf Basis der Veröffentlichungszeiten (siehe docs/LAWINENLAGE_ANALYSE.md).
@@ -32,6 +32,7 @@ jobs:
           python3 scripts/test_avalanche_model.py
           python3 scripts/test_fetch_avalanche.py
           python3 scripts/test_avalanche_framework.py
+          python3 scripts/test_avalanche_austria.py
 
       - name: Lawinenlage abrufen
         id: fetch

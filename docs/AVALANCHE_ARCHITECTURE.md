@@ -72,6 +72,8 @@ Grundsätze:
 |---|---|---|---|---|
 | Euregio-Lawinenreport (ALBINA): Tirol, Südtirol, Trentino | `AlbinaProvider` (`euregio`) | CAAML v6, eine Datei mit allen Bulletins | Mikroregion `AT-07-14-01`, `IT-32-BZ-08-03` | CC BY 4.0 |
 | SLF Lawinenbulletin Schweiz | `SLFProvider` (`slf`) | CAAML v6, V4 | Warnregion `CH-1111` | CC BY 4.0 |
+| Lawinenwarndienste Salzburg, Steiermark, Oberösterreich, Vorarlberg (Sammeldatei „GEOSPHERE“ bei lawinen-warnung.eu) | `AustriaProvider` (`oesterreich`, `FallbackCaamlV6Provider`) | CAAML v6 JSON, mehrere Ausweichadressen (latest, Datum, de/en) | `AT-04-01`, `AT-05-01`, `AT-06-01`, `AT-08-01` | Lizenz der Sammeldatei nicht bestätigt (Annahme CC BY 4.0) |
+| Lawinenwarndienst Kärnten (avalanche.report) | `KaerntenProvider` (`kaernten`) | CAAML v6 JSON je Land, Nachbarregionen werden gefiltert | `AT-02-10` | CC BY 4.0 |
 | Polygone aller Länder | in jedem Provider (Standard) | GeoJSON, [eaws-regions](https://gitlab.com/eaws/eaws-regions) | `id` = EAWS-Kennung | CC0 1.0 |
 
 Adressen, Befunde und Lizenzpflichten je Quelle: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md) Abschnitte 1, 2 und 8 sowie [DATENQUELLEN.md](DATENQUELLEN.md). Namensnennung und Lizenz sind Pflichtangaben jedes Providers (`validate()` prüft das) und erscheinen im Popup, in der Legende und in der Kartenquellenangabe.
@@ -341,7 +343,7 @@ Quellenlage und Empfehlungen: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md) A
 | Frankreich | Météo-France BRA je Massiv (35 Polygone `FR-01`...) | `FranceProvider(AvalancheProvider)` mit eigenem `parse_bulletins`. Stufen mit Höhe, Lawinenprobleme, Expositionen sind im Modell vorgesehen. | Lizenz, Format, Kennungen der Massive gegen eaws-regions |
 | Italien (außerhalb der Euregio) | AINEVA-Bulletins je Region, Meteomont (`IT-34`, `IT-MeteoMont`) | `ItalyProvider`, je nach Dienst mehrere Adressen: `fetch_bulletins` überschreiben und Rohdokumente zusammenführen. Euregio-Regionen (`IT-32-BZ`, `IT-32-TN`) bleiben beim `AlbinaProvider`. | Lizenz, ein Provider für mehrere Regionaldienste oder je ein Provider je Dienst |
 | Slowenien | ARSO (Quelle slowenisch) | `SloveniaProvider`. Kennungen der Polygone (`SI4`) und der `ratings.json` (`SI-10`) vorher abgleichen. | Lizenz, Sprache, Kennungen |
-| Österreich, übrige Bundesländer | EUREGIO-Datei enthält teils Kärnten (`AT-02`) | `region_codes` des `AlbinaProvider` erweitern oder eigener Provider, `geometry_codes` ergänzen | Quelle der übrigen Länder prüfen |
+| Österreich, übrige Bundesländer | **Umgesetzt 04.12.2026:** `oesterreich` (AT-04, -05, -06, -08, AT-03 optional) und `kaernten` (AT-02); offen: Niederösterreich (`AT-03`), Lizenz der Sammeldatei. Die Sammeldatei enthält zusätzlich Bayern (`DE-BY`) und Slowenien (`SI`), für die nächste Erweiterung. Früher: EUREGIO-Datei enthält teils Kärnten (`AT-02`) | `region_codes` des `AlbinaProvider` erweitern oder eigener Provider, `geometry_codes` ergänzen | Quelle der übrigen Länder prüfen |
 
 **Schrittweiser Einstieg** (Empfehlung der Analyse): Zuerst nur Gefahrenstufen je Region aus `https://static.avalanche.report/eaws_bulletins/{Datum}/{Datum}.ratings.json` (höchste Stufe je EAWS-Region für viele Länder). Das ergibt ein Modellbulletin nur mit `danger_ratings` (Stufe, sonst nichts). Das Popup zeigt dann ehrlich nur Stufe und Link, weil alle übrigen Felder leer sind. Vollständige Bulletins folgen je Land als eigener Provider. Voraussetzung bleibt die Lizenzklärung beim ursprünglichen Warndienst.
 

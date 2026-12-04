@@ -2,11 +2,13 @@
 
 Pipeline (fetch_avalanche.py), Workflow und Frontend bleiben unverändert. Anleitung: docs/AVALANCHE_ARCHITECTURE.md.
 """
-from avalanche_providers import AlbinaProvider, SLFProvider, REGIONS_URL   # noqa: F401  (REGIONS_URL: Vorgabe der Pipeline)
+from avalanche_providers import AlbinaProvider, SLFProvider, AustriaProvider, KaerntenProvider, REGIONS_URL   # noqa: F401  (REGIONS_URL: Vorgabe der Pipeline)
 
 PROVIDERS = [
     AlbinaProvider(),
     SLFProvider(),
+    AustriaProvider(),
+    KaerntenProvider(),
     # FranceProvider(), ItalyProvider(), SloveniaProvider(): siehe docs/AVALANCHE_ARCHITECTURE.md
 ]
 
