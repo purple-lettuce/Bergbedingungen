@@ -319,7 +319,7 @@ Status: Umgesetzt (02.12.2026). Schicht: Design. Entscheidung: kein eigenes Zeic
 
 # UX10 – GeoSphere: Quellenentscheidung (Wetter Österreich)
 
-Status: Recherche abgeschlossen (03.12.2026), Entscheidungsvorlage in DATENQUELLEN („GeoSphere Austria“, Abschnitt „Entscheidungsvorlage UX10“); Messseite `scripts/spike_geosphere.html` wartet auf die Messung im Browser; entspricht AP-2.1 „GeoSphere Integration“ (Phase 2). Schicht: Recherche/Entscheidung.
+Status: Recherche abgeschlossen (03.12.2026), Entscheidungsvorlage in DATENQUELLEN („GeoSphere Austria“, Abschnitt „Entscheidungsvorlage UX10“); Messseite `scripts/spike_geosphere.html` am 04.12.2026 im Browser gemessen (Ergebnisse in DATENQUELLEN und ROADMAP); entspricht AP-2.1 „GeoSphere Integration“ (Phase 2). Schicht: Recherche/Entscheidung.
 
 **Ziel:** Klären, welche GeoSphere-Daten sich als zusätzliche Wetterquelle eignen und wie sie eingebunden werden.
 
