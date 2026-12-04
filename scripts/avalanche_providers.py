@@ -17,6 +17,8 @@ Vertrag (Pflicht: Metadaten und parse_bulletins; alles andere hat eine Standardi
 get_json ist die Abruffunktion der Pipeline (Wiederholungen, Fehlerbehandlung, Schonung der Dienste); ein Provider ruft
 das Netz nie selbst. Neue Länder: docs/AVALANCHE_ARCHITECTURE.md, Abschnitt "Neuen Provider anlegen".
 """
+import datetime
+
 import avalanche_model as m
 
 # Polygone aller Länder: https://gitlab.com/eaws/eaws-regions (CC0 1.0)
@@ -39,6 +41,7 @@ class AvalancheProvider:
     geometry_codes = ()    # Dateien in eaws-regions, aus denen die Polygone kommen, z. B. ("AT-07", "CH")
     empty_ok = False       # True: ein Bulletin ohne Regionen ist die Saisonpause, False: ein Fehler
     notes = ()             # optional: Hinweise zur Quelle für die Legende, [{"text", "url"?, "url_label"?}]
+    optional_geometry_codes = ()   # Polygondateien, die fehlen dürfen (die Region erscheint dann nur, wenn sie im Bulletin und in anderen Dateien vorkommt)
 
     def meta(self):
         """Metadaten der Quelle für <id>.json und das Frontend (Namensnennung, Lizenz, Link auf den Lagebericht)."""
@@ -75,7 +78,12 @@ class AvalancheProvider:
     def fetch_geometries(self, get_json, regions_url=REGIONS_URL):
         features = []
         for code in self.geometry_codes:
-            features.extend(get_json(regions_url.format(code=code))["features"])
+            try:
+                features.extend(get_json(regions_url.format(code=code))["features"])
+            except Exception as e:
+                if code not in self.optional_geometry_codes:
+                    raise
+                print("[%s] Hinweis: Polygone %s nicht geladen (%s)" % (self.id, code, e))
         return features
 
 
@@ -90,6 +98,43 @@ class CaamlV6Provider(AvalancheProvider):
 
     def parse_bulletins(self, raw):
         return m.parse_caaml(raw, self.id, self.in_scope)
+
+
+class FallbackCaamlV6Provider(CaamlV6Provider):
+    """CAAML-v6-Dienst mit mehreren möglichen Adressen: die erste, die ein gültiges Bulletin liefert, gilt.
+
+    Gedacht für Dienste, deren Adressmuster nicht vollständig belegt ist ("latest" oder Datumsordner, Sprachen). In
+    bulletin_urls steht {date} für das Datum (heute, dann gestern, UTC). bulletin_url (Pflichtangabe) ist die erste Adresse.
+    """
+
+    bulletin_urls = ()
+
+    def candidate_urls(self, today=None):
+        today = today or datetime.datetime.now(datetime.timezone.utc).date()
+        days = [today, today - datetime.timedelta(days=1)]
+        out = []
+        for tpl in self.bulletin_urls:
+            for d in (days if "{date}" in tpl else [today]):
+                u = tpl.format(date=d.isoformat())
+                if u not in out:
+                    out.append(u)
+        return out
+
+    def fetch_bulletins(self, get_json, url=None):
+        if url:
+            return super().fetch_bulletins(get_json, url)
+        errors = []
+        for u in self.candidate_urls():
+            try:
+                doc = super().fetch_bulletins(get_json, u)
+            except Exception as e:
+                errors.append("%s (%s)" % (u, e))
+                continue
+            if doc["bulletins"] or self.empty_ok:
+                print("[%s] Adresse: %s" % (self.id, u))
+                return doc
+            errors.append("%s (leer)" % u)
+        raise RuntimeError("Keine Adresse lieferte ein Bulletin: " + "; ".join(errors))
 
 
 class AlbinaProvider(CaamlV6Provider):
@@ -151,3 +196,58 @@ class SLFProvider(CaamlV6Provider):
             if s.get("sector_id") and name:
                 names["CH-%s" % s["sector_id"]] = name
         return names
+
+
+class AustriaProvider(FallbackCaamlV6Provider):
+    """Lawinenwarndienste Österreichs außer Tirol: Salzburg, Steiermark, Oberösterreich, Vorarlberg (Niederösterreich, falls vorhanden).
+
+    Die Berichte liegen als CAAML v6 in der EAWS-Sammeldatei "GEOSPHERE" bei lawinen-warnung.eu (zusätzlich Bayern und Slowenien,
+    hier nicht übernommen). Die Lizenz der Sammeldatei ist nicht bestätigt: Annahme CC BY 4.0 wie bei avalanche.report.
+    """
+
+    id = "oesterreich"
+    name = "Lawinenlagebericht Österreich (ohne Tirol und Kärnten)"
+    provider = "Lawinenwarndienste Salzburg, Steiermark, Oberösterreich und Vorarlberg"
+    countries = ["AT"]
+    attribution = "Lawinenwarndienste Salzburg, Steiermark, Oberösterreich und Vorarlberg (bereitgestellt über lawinen-warnung.eu)"
+    attribution_url = "https://lawinen.at/"
+    license = "CC BY 4.0 (Annahme, Lizenz der Sammeldatei nicht bestätigt)"
+    license_url = "https://creativecommons.org/licenses/by/4.0/"
+    report_url = "https://lawinen.at/"
+    report_url_fallback = "https://lawinen.at/"
+    bulletin_urls = (
+        "https://static.lawinen-warnung.eu/bulletins/latest/GEOSPHERE_de_CAAMLv6.json",
+        "https://static.lawinen-warnung.eu/bulletins/{date}/{date}_GEOSPHERE_de_CAAMLv6.json",
+        "https://static.lawinen-warnung.eu/bulletins/latest/GEOSPHERE_en_CAAMLv6.json",
+        "https://static.lawinen-warnung.eu/bulletins/{date}/{date}_GEOSPHERE_en_CAAMLv6.json",
+    )
+    bulletin_url = bulletin_urls[0]
+    region_codes = ("AT-03", "AT-04", "AT-05", "AT-06", "AT-08")
+    geometry_codes = ("AT-03", "AT-04", "AT-05", "AT-06", "AT-08")
+    optional_geometry_codes = ("AT-03",)   # Niederösterreich: im GEOSPHERE-Bulletin bisher keine Region gesehen
+    empty_ok = True                        # außerhalb der Saison kann das Bulletin leer sein
+
+
+class KaerntenProvider(FallbackCaamlV6Provider):
+    """Lawinenwarndienst Kärnten: CAAML v6 je Land bei avalanche.report (die Datei nennt auch Nachbarregionen, sie werden gefiltert)."""
+
+    id = "kaernten"
+    name = "Lawinenlagebericht Kärnten"
+    provider = "Lawinenwarndienst Kärnten"
+    countries = ["AT"]
+    attribution = "Lawinenwarndienst Kärnten (bereitgestellt über avalanche.report)"
+    attribution_url = "https://lawinenwarndienst.ktn.gv.at/"
+    license = "CC BY 4.0"
+    license_url = "https://creativecommons.org/licenses/by/4.0/"
+    report_url = "https://lawinenwarndienst.ktn.gv.at/"
+    report_url_fallback = "https://lawinenwarndienst.ktn.gv.at/"
+    bulletin_urls = (
+        "https://static.avalanche.report/bulletins/latest/AT-02_de_CAAMLv6.json",
+        "https://static.avalanche.report/bulletins/{date}/{date}_AT-02_de_CAAMLv6.json",
+        "https://static.avalanche.report/bulletins/latest/AT-02_en_CAAMLv6.json",
+        "https://static.avalanche.report/bulletins/{date}/{date}_AT-02_en_CAAMLv6.json",
+    )
+    bulletin_url = bulletin_urls[0]
+    region_codes = ("AT-02",)
+    geometry_codes = ("AT-02",)
+    empty_ok = True

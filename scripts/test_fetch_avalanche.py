@@ -14,6 +14,8 @@ import test_avalanche_model as tm
 NOW = datetime.datetime(2026, 1, 15, 8, 0, tzinfo=datetime.timezone.utc)
 SLF = s.get_provider("slf")
 EUREGIO = s.get_provider("euregio")
+ALL_PROVIDERS = list(s.PROVIDERS)          # Registry wie produktiv; diese Tests laufen mit den zwei Quellen Euregio und SLF (weitere Quellen: test_avalanche_austria.py)
+BASE_PROVIDERS = [EUREGIO, SLF]
 SLF_NAMES = {"sectors": [{"sector_id": "4115", "sector_name": "Glarus Nord", "sector_names": {"de": "Glarus Nord (de)"}},
                          {"sector_id": "4116", "sector_name": "Glarus Süd", "sector_names": {}}]}
 
@@ -42,6 +44,7 @@ def setup(table):
     fa.DATA_DIR = tmp.name
     fa.PAUSE = 0
     fa.get_json = Fake(table)
+    s.PROVIDERS = list(BASE_PROVIDERS)
     return tmp
 
 
@@ -173,9 +176,9 @@ def test_in_scope_and_slf_names():
 
 
 def test_registry_is_consistent():
-    ids = [p.id for p in s.PROVIDERS]
-    assert len(ids) == len(set(ids)) and ids == ["euregio", "slf"]
-    for p in s.PROVIDERS:
+    ids = [p.id for p in ALL_PROVIDERS]
+    assert len(ids) == len(set(ids)) and ids == ["euregio", "slf", "oesterreich", "kaernten"]
+    for p in ALL_PROVIDERS:
         p.validate()
         assert set(fa.META_KEYS) <= set(p.meta()) and set(p.meta()) - set(fa.META_KEYS) <= {"notes"}
         assert all(p.meta()[k] for k in fa.META_KEYS)
