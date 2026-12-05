@@ -645,13 +645,15 @@ Ebene 3 · Stufe 3.2. Status: RI13a umgesetzt, RI13b geplant. Zwei PRs: RI13a Lo
 
 ### RI14 – Exposition entlang der Route
 
-Ebene 3 · Stufe 3.2. Status: Geplant. Zwei PRs: RI14a Logik, RI14b Anzeige.
+Ebene 3 · Stufe 3.2. Status: RI14a umgesetzt (Logik), RI14b Anzeige offen. Zwei PRs: RI14a Logik, RI14b Anzeige.
 
 **Ziel:** Himmelsrichtung, in die das Gelände an der Route abfällt.
 
 **Umfang:**
 - RI14a: Exposition aus dem DEM in acht Sektoren (wie die Lawinenrose); bei flachem Gelände „flach“ statt einer Richtung. Zusätzlich wird der Azimut der Hangrichtung in Grad ausgegeben (Eingang für RI15g, Sonne und Schatten).
 - RI14b: Anzeige je Abschnitt; Gegenüberstellung mit den im Bericht genannten Expositionen als Information („Lawinenproblem betrifft N, NO, O; Abschnitt exponiert NO“), ohne Schlussfolgerung.
+
+**Methode RI14a (js/route_aspect_logic.js):** Exposition ist die Himmelsrichtung, in die das Gelände abfällt (Falllinie), nicht die Richtung des Weges, und kommt aus dem Höhenmodell im Umfeld des Punktes, nicht aus der GPX-Linie. Fenster wie bei der Neigung (RI13a): 3×3 Stützstellen im Abstand 30 m (60 m × 60 m, Nord oben), Horn-Verfahren liefert den Anstieg nach Osten (gx) und Norden (gn); die Falllinie zeigt bergab, ihr Azimut ist atan2(-gx, -gn) in Grad im Uhrzeigersinn von Nord (0 = Nord, 90 = Ost, 180 = Süd, 270 = West). Ein nach Norden ansteigender Hang fällt nach Süden ab und hat die Exposition Süd. Acht Sektoren zu je 45° wie die Lawinenrose (Kennungen N, NE, E, SE, S, SW, W, NW wie im Lawinenlagebericht): Nord 337,5° bis unter 22,5°, Nordost 22,5° bis unter 67,5° usw.; die Grenze gehört zum Sektor im Uhrzeigersinn dahinter. Flach: unter 5° Neigung (FLAT_DEG, über opts.flatDeg einstellbar) hat das Gelände keine verlässliche Richtung (Höhenrauschen kippt sie), der Punkt bekommt 'flach' statt eines Sektors; der Azimut bleibt als Zahl erhalten (Eingang für RI15g, Sonne und Schatten), genau 5° gilt als geneigt. Proben alle 50 m (Start und Ziel eingeschlossen). Je Abschnitt: Zahl der Proben je Sektor, Zahl flacher Proben, vorherrschender Sektor (meiste Proben; bei Gleichstand der erste von N bis NW; 'flach' nur, wenn strikt häufiger als jeder Sektor) mit Anteil. Es wird kein Mittel der Azimute gebildet (Nord und Süd ergäben Ost oder West, wo kein Hang liegt). Fehlende Höhe (NoData, Kachel nicht verfügbar) ergibt unbekannt (null), nie 'flach' und keine Schätzung; ein Abschnitt ohne bekannte Probe hat keinen vorherrschenden Sektor. Grenzen: Rinnen, Steilstufen und Grate unter etwa 60 m Breite werden geglättet, Wald und Gebäude (Oberflächenmodell) können die Richtung verfälschen; keine Aussage über Lawinengefahr. Schnittstelle: routeAspect(route, { elevationsAlong, stepM, sampleM, flatDeg, sections | sectionM }) -> { samples [{ km, lat, lon, azimuthDeg, sector, flat, slope, ele, source, kind, error }], sections [{ fromKm, toKm, n, total, counts, flat, dominant, dominantShare }], summary, stepM, sampleM, windowM, flatDeg, source, kind, unknown, method }; terrainAspect(neun Höhen, stepM, flatDeg) für Einzelpunkte (RI15g).
 
 **Nicht im Umfang:** automatische Einstufung, Gesamtwertung.
 

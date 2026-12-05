@@ -95,7 +95,7 @@ Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | **Lawinenlage** | Umgesetzt für Euregio und Schweiz (Provider-Framework, Popup, Layer); getestet mit archivierten Berichten | Test mit aktuellen Berichten ab Saisonstart 2026/27; weitere Länder als Provider (Phase 4) | AVALANCHE_ARCHITECTURE, LAWINENLAGE_ANALYSE |
 | **Wetter** | Wetter am Punkt (Open-Meteo, WEB-T1; im Klick-Popup seit UX4b, WEB-T7) und Wetter entlang der Route (RI10) | GeoSphere (Phase 2) | DATENQUELLEN |
 | **Route Intelligence, Ebene 2: eigene Route** | Umgesetzt (RI1–RI10): GPX lokal laden, Karte, Statistik, Höhenprofil, Routenverwaltung im Browser, Schutzgebiete, Sperrungen, Lawinenlage und Wetter entlang der Route | Routenansicht als Vollbreiten-Panel (Höhenprofil oben, Befund-Zusammenfassung oben, Text unten); Fehler „Entlang der Route“ beheben (Gesamtzahlen statt Treffer); Saisontest der Lawinenanzeige (RI9b); Wegschwierigkeit (sac_scale, OSM) zurückgestellt | ROUTE_INTELLIGENCE_PLAN |
-| **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz) und RI13a (Hangneigung je Abschnitt aus dem DEM, Logik) umgesetzt, noch ohne Anzeige; Sonnenstand als Logik umgesetzt (RI15f: Azimut, Höhe, Auf- und Untergang, ohne Anzeige) | RI13b Anzeige der Steigung in Klassen in Liste und Profil, RI14 Exposition, RI15 Gelände im Profil; Steigung und Sonne/Schatten als Kartenlayer; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15g–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
+| **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz) und RI13a (Hangneigung je Abschnitt aus dem DEM, Logik) umgesetzt, noch ohne Anzeige; RI14a (Exposition als Logik, acht Sektoren und Azimut, noch ohne Anzeige) umgesetzt; Sonnenstand als Logik umgesetzt (RI15f: Azimut, Höhe, Auf- und Untergang, ohne Anzeige) | RI13b Anzeige der Steigung in Klassen in Liste und Profil, RI14b Anzeige der Exposition, RI15 Gelände im Profil; Steigung und Sonne/Schatten als Kartenlayer; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15g–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design) | Befund-Zusammenfassung oben in der Routenansicht (Vorstufe aus Stufe 2.2), Befundmodell und Befundliste (RI16, RI17) mit Befundmarkern auf der Karte, Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
 | **Mountain Radar Toolbox** | Website: Wetter, Koordinaten, Höhe und Entfernung zum Standort am Punkt (UX4a, WEB-T4); Mobile: Zukunft | Website-Werkzeuge WEB-T5 und T6 (Phase 1; WEB-T2, T3, T4 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
@@ -133,7 +133,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 | 8 | CT-2 Vollbreiten-Panel mit Befund-Zusammenfassung | CT-1 |
 | 9 | RI13b Steigung in Liste und Profil | RI13a, CT-2 |
 | 10 | HN-1 Hangneigung gegen Referenzwerte prüfen | RI13a |
-| 11 | RI14a Exposition aus dem Höhenmodell | RI13a |
+| 11 | RI14a Exposition aus dem Höhenmodell (erledigt) | RI13a |
 | 12 | CT-3a Kartenlayer Hangneigung | RI13a, HN-1, CT-2 |
 | 13 | RI15g Hangbesonnung (Eigenschatten) | RI15f, RI13a, RI14a |
 | 14 | RI15i Sonne und Schatten entlang der Route (Logik) | RI15f, RI15g, RI2 |
@@ -212,11 +212,11 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Dateien:** Dokumentation, ggf. `scripts/spike_hangneigung*.html`
 
 ### RI14a Exposition aus dem Höhenmodell (Logik)
-- **Status:** offen
-- **Abhängig von:** RI13a
+- **Status:** RI14a – Exposition aus dem Höhenmodell (Logik): umgesetzt. js/route_aspect_logic.js (routeAspect: Exposition je Probe aus 3x3-Fenster mit 30 m Schritt, Horn-Verfahren; acht Sektoren, unter 5° Neigung 'flach', Azimut in Grad als Eingang für RI15g; je Abschnitt Zählung je Sektor und vorherrschender Sektor; fehlende Höhe ist unbekannt statt flach), Tests in scripts/test_route_aspect_logic.html (16). Anzeige folgt mit RI14b.
+- **Abhängig von:** RI13a (erledigt)
 - **Auftrag:** Exposition je Punkt in acht Sektoren, bei flachem Gelände „flach“. Der Azimut in Grad dient als Eingang für RI15g.
-- **Abnahme:** Tests, Methode dokumentiert.
-- **Dateien:** neues Logikmodul, Test
+- **Abnahme:** Reine Logik mit Tests; Methode in `docs/ROUTE_INTELLIGENCE_PLAN.md` (RI14) dokumentiert.
+- **Dateien:** `js/route_aspect_logic.js`, `js/route_slope_logic.js` (Nutzung), `js/slope_logic.js` (Nutzung), Test
 
 ### CT-3a Kartenlayer Hangneigung
 - **Status:** offen
