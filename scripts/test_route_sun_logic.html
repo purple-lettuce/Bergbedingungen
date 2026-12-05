@@ -1,0 +1,388 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<title>Tests Sonne und Schatten entlang der Route (RI15i)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py. Reine Rechnung; das Höhenmodell ist durch künstliche Gelände ersetzt, kein Netz.
+// Feste Routen und feste Zeiten. Referenzen sind unabhängig von der Umsetzung: analytische Fälle (Sonne trifft eine Ostwand genau bis zum Mittag, eine flache Fläche
+// von Aufgang bis Untergang), die Hangbesonnung RI15g und die Sonnenzeiten RI15f für denselben Ort sowie die Zeitumstellungen 2026 (29. März und 25. Oktober, Europe/Vienna).
+import * as R from '../js/route_sun_logic.js';
+import * as S from '../js/sun_logic.js';
+import * as H from '../js/slope_sun_logic.js';
+import { createRoute } from '../js/route_model.js';
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function near(a, b, tol, what) { if (a == null || !(Math.abs(a - b) <= tol)) throw new Error((what || '') + ' erwartet ' + b + ' ± ' + tol + ', erhalten ' + a); }
+function minutes(a, b) { return (a.getTime() - b.getTime()) / 60000; }
+function utc(y, mo, d, h, mi) { return Date.UTC(y, mo - 1, d, h || 0, mi || 0); }
+
+var M = 6371008.8 * Math.PI / 180, LAT0 = 47, LON0 = 11;
+var SUMMER = '2026-06-21', WINTER = '2026-12-21';
+
+// ---- Hilfen: Gelände, Route, Proben ----
+function north(lat) { return (lat - LAT0) * M; }
+function east(lat, lon) { return (lon - LON0) * M * Math.cos(LAT0 * Math.PI / 180); }
+function dem(f, opts) {   // Ersatz für dem.elevationsAlong (zählt die Abrufe)
+  var o = opts || {};
+  var fn = async function (points) {
+    fn.calls += points.length;
+    return points.map(function (p, i) {
+      if (o.fail && o.fail(p, i)) return { ele: null, error: 'tile-unavailable' };
+      return { ele: f(north(p.lat), east(p.lat, p.lon)), source: 'copernicus', kind: 'surface' };
+    });
+  };
+  fn.calls = 0;
+  return fn;
+}
+function tilt(deg, bearingDeg) {   // Ebene, steigt mit dem Winkel deg in Richtung bearingDeg (0 = Nord); sie fällt nach bearingDeg + 180 ab
+  var t = Math.tan(deg * Math.PI / 180), b = bearingDeg * Math.PI / 180;
+  return function (n, e) { return 2000 + t * (n * Math.cos(b) + e * Math.sin(b)); };
+}
+function route(n, startLat, startLon, stepNorthM, stepEastM) {
+  var pts = [];
+  for (var i = 0; i < n; i++) pts.push({ lat: startLat + i * stepNorthM / M, lon: startLon + i * stepEastM / (M * Math.cos(startLat * Math.PI / 180)), ele: null, time: null });
+  var r = createRoute({ ok: true, tracks: [{ segments: [pts] }] });
+  if (!r.ok) throw new Error(r.error);
+  return r.route;
+}
+// 5 Punkte, 500 m Abstand, nach Norden: 2 km Route, vier Abschnitte zu 500 m
+function route2km() { return route(5, LAT0, LON0, 500, 0); }
+
+// Fertiges Ergebnis von routeAspect von Hand: Abschnitte zu 500 m nach Norden, eine Probe alle 50 m (Ziel eingeschlossen); hangs[i] gilt für Abschnitt i
+// (eine Liste von Hängen: die Proben des Abschnitts wechseln der Reihe nach durch die Liste).
+var FLAT = { slope: 2, azimuthDeg: 100, flat: true }, SOUTH30 = { slope: 30, azimuthDeg: 180, flat: false }, NORTH30 = { slope: 30, azimuthDeg: 0, flat: false };
+var EAST_WALL = { slope: 90, azimuthDeg: 90, flat: false }, WEST_WALL = { slope: 90, azimuthDeg: 270, flat: false }, UNKNOWN = { slope: null, azimuthDeg: null, flat: false };
+function aspectOf(hangs) {
+  var n = hangs.length, samples = [], sections = [];
+  for (var s = 0; s < n; s++) sections.push({ fromKm: s * 0.5, toKm: (s + 1) * 0.5 });
+  for (var i = 0; i < n * 10; i++) {
+    var km = i * 0.05, sec = Math.min(n - 1, Math.floor(i / 10)), list = Array.isArray(hangs[sec]) ? hangs[sec] : [hangs[sec]], h = list[i % list.length];
+    samples.push({ km: km, lat: LAT0 + km * 1000 / M, lon: LON0, slope: h.slope, azimuthDeg: h.azimuthDeg, flat: h.flat, sector: null, ele: 2000, source: 'x', kind: 'y', error: null });
+  }
+  return { samples: samples, sections: sections };
+}
+function ref(day, hang) { return H.slopeSunDay(utc(+day.slice(0, 4), +day.slice(5, 7), +day.slice(8, 10), 11), LAT0 + 0.009, LON0, hang); }   // Sonnentag wie in sunFromAspect (lokaler Mittag)
+function ok(res) { if (!res.ok) throw new Error('Fehler: ' + res.error); return res; }
+
+// ---- Zeitzone und Ortszeit ----
+test('Zeitzone: gültige und ungültige Kennungen', function () {
+  eq([R.validTimeZone('Europe/Vienna'), R.validTimeZone('UTC'), R.validTimeZone('Asia/Kolkata')], [true, true, true]);
+  eq([R.validTimeZone('Mars/Base'), R.validTimeZone(''), R.validTimeZone(null), R.validTimeZone(5), R.validTimeZone(undefined)], [false, false, false, false, false]);
+});
+
+test('Abstand zu UTC: Wien Sommer 120 und Winter 60 Minuten, UTC 0, Kalkutta 330, New York im Juli -240; offsetText', function () {
+  eq([R.utcOffsetMinutes(utc(2026, 7, 1, 12), 'Europe/Vienna'), R.utcOffsetMinutes(utc(2026, 1, 15, 12), 'Europe/Vienna')], [120, 60]);
+  eq([R.utcOffsetMinutes(utc(2026, 7, 1, 12), 'UTC'), R.utcOffsetMinutes(utc(2026, 7, 1, 12), 'Asia/Kolkata'), R.utcOffsetMinutes(utc(2026, 7, 1, 12), 'America/New_York')], [0, 330, -240]);
+  eq([R.offsetText(120), R.offsetText(0), R.offsetText(330), R.offsetText(-240), R.offsetText(-570)], ['UTC+02:00', 'UTC+00:00', 'UTC+05:30', 'UTC-04:00', 'UTC-09:30']);
+});
+
+test('Zeitumstellung 2026: der Abstand springt am 29. März um 01:00 UTC von 60 auf 120 und am 25. Oktober um 01:00 UTC von 120 auf 60', function () {
+  eq([R.utcOffsetMinutes(utc(2026, 3, 29, 0, 59), 'Europe/Vienna'), R.utcOffsetMinutes(utc(2026, 3, 29, 1, 0), 'Europe/Vienna')], [60, 120]);
+  eq([R.utcOffsetMinutes(utc(2026, 10, 25, 0, 59), 'Europe/Vienna'), R.utcOffsetMinutes(utc(2026, 10, 25, 1, 0), 'Europe/Vienna')], [120, 60]);
+});
+
+test('Ortszeit nach UTC: 12:00 in Wien im Sommer 10:00 UTC, im Winter 11:00 UTC; am Tag der Umstellung 28. und 29. März 11:00 und 10:00 UTC', function () {
+  eq(R.localToUtc(2026, 6, 21, 12, 0, 'Europe/Vienna'), { ms: utc(2026, 6, 21, 10), status: 'ok' });
+  eq(R.localToUtc(2026, 12, 21, 12, 0, 'Europe/Vienna'), { ms: utc(2026, 12, 21, 11), status: 'ok' });
+  eq(R.localToUtc(2026, 3, 28, 12, 0, 'Europe/Vienna'), { ms: utc(2026, 3, 28, 11), status: 'ok' });
+  eq(R.localToUtc(2026, 3, 29, 12, 0, 'Europe/Vienna'), { ms: utc(2026, 3, 29, 10), status: 'ok' });
+  eq(R.localToUtc(2026, 6, 21, 12, 0, 'UTC'), { ms: utc(2026, 6, 21, 12), status: 'ok' });
+  eq(R.localToUtc(2026, 6, 21, 12, 0, 'Asia/Kolkata'), { ms: utc(2026, 6, 21, 6, 30), status: 'ok' });
+});
+
+test('Ortszeit in der Lücke (29. März 02:30 gibt es nicht) gilt mit dem Abstand vor der Umstellung: 03:30 Sommerzeit, Status gap; vor und nach der Lücke ok', function () {
+  var g = R.localToUtc(2026, 3, 29, 2, 30, 'Europe/Vienna');
+  eq(g, { ms: utc(2026, 3, 29, 1, 30), status: 'gap' });
+  eq(R.localTimeText(g.ms, 'Europe/Vienna'), '03:30');
+  eq(R.localToUtc(2026, 3, 29, 1, 59, 'Europe/Vienna').status, 'ok'); eq(R.localToUtc(2026, 3, 29, 3, 0, 'Europe/Vienna'), { ms: utc(2026, 3, 29, 1), status: 'ok' });
+});
+
+test('Doppelte Ortszeit (25. Oktober 02:30 kommt zweimal vor) gilt als die frühere (Sommerzeit), Status ambiguous; 03:00 und 01:59 sind eindeutig', function () {
+  eq(R.localToUtc(2026, 10, 25, 2, 30, 'Europe/Vienna'), { ms: utc(2026, 10, 25, 0, 30), status: 'ambiguous' });
+  eq(R.localToUtc(2026, 10, 25, 3, 0, 'Europe/Vienna'), { ms: utc(2026, 10, 25, 2), status: 'ok' });
+  eq(R.localToUtc(2026, 10, 25, 1, 59, 'Europe/Vienna').status, 'ok');
+  eq(R.localToUtc(2026, 10, 25, 12, 0, 'Europe/Vienna'), { ms: utc(2026, 10, 25, 11), status: 'ok' });
+});
+
+test('describeTimeZone: Sommerzeit-Kennzeichen und Quelle; localTimeText rundet auf die Minute und kennt ungültige Werte nicht', function () {
+  eq(R.describeTimeZone(utc(2026, 6, 21, 10), 'Europe/Vienna', 'default'), { id: 'Europe/Vienna', source: 'default', utcOffsetMinutes: 120, offsetText: 'UTC+02:00', dst: true });
+  eq(R.describeTimeZone(utc(2026, 12, 21, 10), 'Europe/Vienna', 'given'), { id: 'Europe/Vienna', source: 'given', utcOffsetMinutes: 60, offsetText: 'UTC+01:00', dst: false });
+  eq(R.describeTimeZone(utc(2026, 6, 21, 10), 'UTC', 'given').dst, false);
+  eq(R.describeTimeZone(utc(2026, 1, 15, 10), 'Australia/Sydney', 'given').dst, true);   // Südhalbkugel: Sommerzeit im Januar
+  eq([R.localTimeText(utc(2026, 6, 21, 4, 29) + 40000, 'Europe/Vienna'), R.localTimeText(utc(2026, 6, 21, 22, 0), 'Europe/Vienna'), R.localTimeText(NaN, 'UTC'), R.localTimeText(null, 'UTC')], ['06:30', '00:00', null, null]);
+});
+
+// ---- Eingabe ----
+test('parseQuery: Uhrzeit, Zeitfenster und Zeitpunkt; ohne Zeitzone gilt die Voreinstellung Europe/Vienna und wird als solche gekennzeichnet', function () {
+  var a = R.parseQuery({ date: SUMMER, time: '12:00' });
+  eq([a.ok, a.kind, a.tz, a.tzSource, a.instantMs, a.noonMs, a.date, a.time, a.localStatus], [true, 'instant', 'Europe/Vienna', 'default', utc(2026, 6, 21, 10), utc(2026, 6, 21, 10), SUMMER, '12:00', 'ok']);
+  var b = R.parseQuery({ date: SUMMER, from: '9:00', to: '12:30', timeZone: 'UTC' });
+  eq([b.kind, b.tzSource, b.fromMs, b.toMs, b.from, b.to], ['window', 'given', utc(2026, 6, 21, 9), utc(2026, 6, 21, 12, 30), '09:00', '12:30']);
+  var c = R.parseQuery({ at: new Date(utc(2026, 6, 21, 10)) });
+  eq([c.kind, c.date, c.time, c.instantMs], ['instant', SUMMER, '12:00', utc(2026, 6, 21, 10)]);
+  eq(R.parseQuery({ at: utc(2026, 6, 21, 22, 30) }).date, '2026-06-22');   // 00:30 Ortszeit am nächsten Tag
+});
+
+test('parseQuery: ungültige Eingaben ergeben { ok: false, error } und werfen nicht', function () {
+  [{}, null, undefined, { date: '2026-02-30', time: '12:00' }, { date: '21.06.2026', time: '12:00' }, { date: SUMMER }, { date: SUMMER, time: '24:00' }, { date: SUMMER, time: '12:60' },
+    { date: SUMMER, time: 'mittags' }, { date: SUMMER, time: '12:00', timeZone: 'Mars/Base' }, { date: SUMMER, from: '10:00' }, { date: SUMMER, from: '12:00', to: '12:00' },
+    { date: SUMMER, from: '13:00', to: '09:00' }, { at: NaN }, { at: new Date(NaN) }, { at: 'x' }].forEach(function (q) {
+    var r = R.parseQuery(q);
+    eq([r.ok, typeof r.error], [false, 'string']);
+    if (!r.error) throw new Error('Fehlertext fehlt');
+  });
+});
+
+test('parseQuery: Zeitumstellung wird gemeldet (localStatus gap und ambiguous), 02:30 am 29. März gilt als 03:30', function () {
+  var g = R.parseQuery({ date: '2026-03-29', time: '02:30' }), a = R.parseQuery({ date: '2026-10-25', time: '02:30' });
+  eq([g.localStatus, g.instantMs, a.localStatus, a.instantMs], ['gap', utc(2026, 3, 29, 1, 30), 'ambiguous', utc(2026, 10, 25, 0, 30)]);
+});
+
+// ---- Besonnung entlang der Route, Proben von Hand (feste Hänge) ----
+test('Winter, 12:00 Ortszeit: flach und Südhang sonnig, Nordhang schattig, unbekannt bleibt unbekannt; vier Streckenstücke, Anteile in km getrennt', function () {
+  var res = ok(R.sunFromAspect(aspectOf([FLAT, SOUTH30, NORTH30, UNKNOWN]), { date: WINTER, time: '12:00' }));
+  eq(res.sections.map(function (s) { return s.state; }), ['sun', 'sun', 'shade', 'unknown']);
+  eq(res.runs.map(function (r) { return [r.state, r.fromKm, r.toKm]; }), [['sun', 0, 1], ['shade', 1, 1.5], ['unknown', 1.5, 2]]);
+  eq(res.summary.km, { sun: 1, shade: 0.5, mixed: 0, night: 0, unknown: 0.5 });
+  eq([res.summary.lengthKm, res.summary.samples, res.summary.unknownSamples], [2, 40, 10]);
+  eq(res.sections.map(function (s) { return s.counts; }), [{ sun: 10, shade: 0, night: 0, unknown: 0 }, { sun: 10, shade: 0, night: 0, unknown: 0 }, { sun: 0, shade: 10, night: 0, unknown: 0 }, { sun: 0, shade: 0, night: 0, unknown: 10 }]);
+  eq([res.sections[0].sunShare, res.sections[2].sunShare, res.sections[3].sunShare], [1, 0, null]);
+});
+
+test('Winter: Dauer, erste und letzte Besonnung. Flach: Aufgang bis Untergang, Südhang 30 Grad ebenso, Nordhang nie, unbekannt ohne Angaben', function () {
+  var res = ok(R.sunFromAspect(aspectOf([FLAT, SOUTH30, NORTH30, UNKNOWN]), { date: WINTER, time: '12:00' }));
+  var t = S.sunTimes(utc(2026, 12, 21, 11), LAT0 + 0.009, LON0);
+  [0, 1].forEach(function (i) {
+    var s = res.sections[i];
+    eq(s.intervals.length, 1); near(minutes(s.firstLight, t.sunrise), 0, 1, 'Aufgang'); near(minutes(s.lastLight, t.sunset), 0, 1, 'Untergang');
+    near(s.durationMinutes, t.dayLengthMinutes, 2, 'Dauer'); near(s.shareOfDay, 1, 0.01); eq(s.dayClass, 'allDay'); near(s.meanMinutes, s.durationMinutes, 0.5);
+  });
+  var n = res.sections[2];
+  eq([n.durationMinutes, n.firstLight, n.lastLight, n.firstLightLocal, n.lastLightLocal, n.shareOfDay, n.dayClass, n.intervals.length], [0, null, null, null, null, 0, 'none', 0]);
+  var u = res.sections[3];
+  eq([u.durationMinutes, u.firstLight, u.shareOfDay, u.dayClass, u.known, u.unknown], [null, null, null, null, 0, 10]);
+  if (!(t.dayLengthMinutes > 480 && t.dayLengthMinutes < 540)) throw new Error('kurzer Wintertag erwartet, erhalten ' + t.dayLengthMinutes);
+});
+
+test('Ortszeit der ersten und letzten Besonnung: Winter in Winterzeit (UTC+1), Sommer in Sommerzeit (UTC+2)', function () {
+  var w = ok(R.sunFromAspect(aspectOf([FLAT]), { date: WINTER, time: '12:00' })), s = ok(R.sunFromAspect(aspectOf([FLAT]), { date: SUMMER, time: '12:00' }));
+  [w, s].forEach(function (res) {
+    var sec = res.sections[0], off = res.timeZone.utcOffsetMinutes;
+    function hm(d) { var m = Math.round(d.getTime() / 60000) + off; m = ((m % 1440) + 1440) % 1440; return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + m % 60).slice(-2); }
+    eq([sec.firstLightLocal, sec.lastLightLocal, res.day.sunriseLocal, res.day.sunsetLocal], [hm(sec.firstLight), hm(sec.lastLight), hm(res.day.sunrise), hm(res.day.sunset)]);
+  });
+  eq([w.timeZone.offsetText, w.timeZone.dst, s.timeZone.offsetText, s.timeZone.dst], ['UTC+01:00', false, 'UTC+02:00', true]);
+  eq(w.day.sunriseLocal, '07:59'); eq(w.day.sunsetLocal, '16:29'); eq(s.day.sunriseLocal, '05:21'); eq(s.day.sunsetLocal, '21:15');
+});
+
+test('Ostwand (90 Grad, Hangrichtung Ost) im Sommer: besonnt vom Aufgang bis zum Sonnenmittag (Sonnenazimut unter 180), die Hälfte der Tageslänge; Westwand spiegelbildlich', function () {
+  var res = ok(R.sunFromAspect(aspectOf([EAST_WALL, WEST_WALL]), { date: SUMMER, time: '08:00' }));
+  var t = S.sunTimes(utc(2026, 6, 21, 10), LAT0 + 0.009, LON0), e = res.sections[0], w = res.sections[1];
+  near(minutes(e.firstLight, t.sunrise), 0, 1, 'Ost: Aufgang'); near(minutes(e.lastLight, t.solarNoon), 0, 1, 'Ost: Mittag');
+  near(minutes(w.firstLight, t.solarNoon), 0, 1, 'West: Mittag'); near(minutes(w.lastLight, t.sunset), 0, 1, 'West: Untergang');
+  near(e.shareOfDay, 0.5, 0.02); near(w.shareOfDay, 0.5, 0.02);
+  eq([res.sections[0].state, res.sections[1].state], ['sun', 'shade']);   // 08:00 Ortszeit: Morgensonne auf der Ostwand
+});
+
+test('Zustand zum Zeitpunkt wechselt mit der Uhrzeit: Ostwand im Sommer um 08:00 sonnig, 14:00 schattig, 23:30 Nacht; Westwand umgekehrt', function () {
+  function st(time, hang) { return ok(R.sunFromAspect(aspectOf([hang]), { date: SUMMER, time: time })).sections[0].state; }
+  eq([st('08:00', EAST_WALL), st('14:00', EAST_WALL), st('23:30', EAST_WALL), st('03:00', EAST_WALL)], ['sun', 'shade', 'night', 'night']);
+  eq([st('08:00', WEST_WALL), st('18:00', WEST_WALL), st('23:30', WEST_WALL)], ['shade', 'sun', 'night']);
+  eq([st('05:00', FLAT), st('05:30', FLAT), st('21:00', FLAT), st('21:30', FLAT)], ['night', 'sun', 'sun', 'night']);   // Aufgang 05:21, Untergang 21:15 Ortszeit
+});
+
+test('Mehrheit im Abschnitt: sechs flache und vier Nordhang-Proben ergeben einen ganztägig besonnten Abschnitt (Zustand mixed bei Anteil 0,6), vier und sechs keine Besonnung (mixed bei 0,4)', function () {
+  var a = ok(R.sunFromAspect(aspectOf([[FLAT, FLAT, FLAT, NORTH30, FLAT, FLAT, NORTH30, NORTH30, FLAT, NORTH30]]), { date: WINTER, time: '12:00' })).sections[0];
+  eq([a.state, a.sunShare, a.dayClass, a.counts.sun, a.counts.shade], ['mixed', 0.6, 'allDay', 6, 4]);
+  var b = ok(R.sunFromAspect(aspectOf([[FLAT, NORTH30, FLAT, NORTH30, NORTH30, NORTH30, FLAT, NORTH30, FLAT, NORTH30]]), { date: WINTER, time: '12:00' })).sections[0];
+  eq([b.state, b.sunShare, b.dayClass, b.durationMinutes], ['mixed', 0.4, 'none', 0]);
+  var c = ok(R.sunFromAspect(aspectOf([[FLAT, FLAT, FLAT, FLAT, FLAT, FLAT, FLAT, FLAT, FLAT, NORTH30]]), { date: WINTER, time: '12:00' })).sections[0];
+  eq([c.state, c.sunShare], ['sun', 0.9]);   // 0,8 und mehr: sonnig
+  var d = ok(R.sunFromAspect(aspectOf([[NORTH30, NORTH30, NORTH30, NORTH30, NORTH30, NORTH30, NORTH30, NORTH30, NORTH30, FLAT]]), { date: WINTER, time: '12:00' })).sections[0];
+  eq([d.state, d.sunShare, d.durationMinutes], ['shade', 0.1, 0]);   // 0,2 und weniger: schattig
+});
+
+test('Tagesklasse über die Schwellen: ganztägig ab 90 Prozent der Tageslänge, überwiegend schattig unter 50 Prozent, dazwischen überwiegend sonnig, keine Besonnung none', function () {
+  eq([R.ALL_DAY_SHARE, R.MOSTLY_SHADE_SHARE, R.SUN_SHARE, R.SHADE_SHARE, R.SECTION_LIT_SHARE, R.MIN_KNOWN_SHARE], [0.9, 0.5, 0.8, 0.2, 0.5, 0.5]);
+  eq([R.dayClassOf(480, 0.95), R.dayClassOf(480, 0.9), R.dayClassOf(480, 0.89), R.dayClassOf(480, 0.5), R.dayClassOf(480, 0.49), R.dayClassOf(1, 0.01), R.dayClassOf(0, 0), R.dayClassOf(10, null)],
+    ['allDay', 'allDay', 'mostlySun', 'mostlySun', 'mostlyShade', 'mostlyShade', 'none', null]);
+  var res = ok(R.sunFromAspect(aspectOf([FLAT]), { date: WINTER, time: '12:00' }));
+  eq(res.thresholds, { allDayShare: 0.9, mostlyShadeShare: 0.5, sunShare: 0.8, shadeShare: 0.2, sectionLitShare: 0.5, minKnownShare: 0.5 });
+});
+
+test('Zu wenig bekannte Proben: bei sechs von zehn unbekannten Proben ist der Abschnitt unbekannt und trägt keine Zeiten; bei vier von zehn bleibt er bekannt', function () {
+  var U = UNKNOWN;
+  var a = ok(R.sunFromAspect(aspectOf([[FLAT, FLAT, FLAT, FLAT, U, U, U, U, U, U]]), { date: WINTER, time: '12:00' })).sections[0];
+  eq([a.state, a.known, a.unknown, a.durationMinutes, a.firstLight, a.dayClass], ['unknown', 4, 6, null, null, null]);
+  var b = ok(R.sunFromAspect(aspectOf([[FLAT, FLAT, FLAT, FLAT, FLAT, FLAT, U, U, U, U]]), { date: WINTER, time: '12:00' })).sections[0];
+  eq([b.state, b.known, b.unknown], ['sun', 6, 4]); near(b.durationMinutes, b.dayLengthMinutes, 1);
+});
+
+test('Zeitfenster im Sommer, Ostwand: 07:00 bis 10:00 sonnig, 14:00 bis 18:00 schattig, 06:00 bis 20:00 gemischt, 23:00 bis 23:59 Nacht; flach im ganzen Fenster sonnig', function () {
+  function win(from, to, hang) { var r = ok(R.sunFromAspect(aspectOf([hang]), { date: SUMMER, from: from, to: to })); return r.sections[0]; }
+  var a = win('07:00', '10:00', EAST_WALL), b = win('14:00', '18:00', EAST_WALL), c = win('06:00', '20:00', EAST_WALL), d = win('23:00', '23:59', EAST_WALL), e = win('06:00', '20:00', FLAT);
+  eq([a.state, b.state, c.state, d.state, e.state], ['sun', 'shade', 'mixed', 'night', 'sun']);
+  near(a.window.litMinutes, 180, 0.1); eq(a.window.sunUpMinutes, 180); eq(a.window.share, 1);
+  eq([b.window.litMinutes, b.window.share], [0, 0]);
+  // Sonne über dem ganzen Fenster (Aufgang 05:21, Untergang 21:15); die Ostwand ist von 06:00 bis zum Sonnenmittag besonnt
+  var noon = S.sunTimes(utc(2026, 6, 21, 10), LAT0 + 0.009, LON0).solarNoon, expectLit = (noon.getTime() - utc(2026, 6, 21, 4)) / 60000;
+  near(c.window.sunUpMinutes, 840, 0.01); near(c.window.litMinutes, expectLit, 1); near(c.window.share, expectLit / 840, 0.002);
+  eq([d.window.sunUpMinutes, d.window.share], [0, null]);
+  near(e.window.share, 1, 1e-9);
+});
+
+test('Zeitfenster: Ergebnis nennt Fenster, kein Zeitpunkt; Zeitpunkt nennt keinen Fensterblock', function () {
+  var w = ok(R.sunFromAspect(aspectOf([FLAT]), { date: SUMMER, from: '09:00', to: '11:00' })), i = ok(R.sunFromAspect(aspectOf([FLAT]), { date: SUMMER, time: '10:00' }));
+  eq([w.query.kind, w.query.from, w.query.to, w.query.fromAt.getTime(), w.query.toAt.getTime(), w.query.instant], ['window', '09:00', '11:00', utc(2026, 6, 21, 7), utc(2026, 6, 21, 9), undefined]);
+  eq([i.query.kind, i.query.time, i.query.instant.getTime(), i.query.from, i.sections[0].window, w.sections[0].sunShare], ['instant', '10:00', utc(2026, 6, 21, 8), undefined, null, null]);
+});
+
+test('Pflichtfelder: ohne Fernschatten, ohne Bewölkung, Bezeichnung und Methodentext mit Vorbehalt; Zeitzone steht im Ergebnis, Quelle given oder default', function () {
+  var res = ok(R.sunFromAspect(aspectOf([FLAT]), { date: SUMMER, time: '12:00' }));
+  eq([res.horizon, res.clouds, res.label, R.LABEL], ['none', 'none', 'Besonnung ohne Bewölkung und ohne Fernschatten', 'Besonnung ohne Bewölkung und ohne Fernschatten']);
+  ['Ohne Bewölkung', 'umliegende Berge', 'Ortszeit', 'Zeitzone', 'keine Wetterprognose', 'keine Eignung', 'Gehzeit'].forEach(function (w) { if (res.method.indexOf(w) < 0) throw new Error('Methodentext ohne ' + w); });
+  eq(res.timeZone, { id: 'Europe/Vienna', source: 'default', utcOffsetMinutes: 120, offsetText: 'UTC+02:00', dst: true });
+  var g = ok(R.sunFromAspect(aspectOf([FLAT]), { date: SUMMER, time: '12:00', timeZone: 'UTC' }));
+  eq(g.timeZone, { id: 'UTC', source: 'given', utcOffsetMinutes: 0, offsetText: 'UTC+00:00', dst: false });
+});
+
+test('Dieselbe Weltzeit in zwei Zeitzonen gibt dasselbe Ergebnis: 12:00 Wien im Sommer = 10:00 UTC; die Zeitzone wirkt nur auf die Ortszeit', function () {
+  var a = ok(R.sunFromAspect(aspectOf([EAST_WALL, FLAT]), { date: SUMMER, time: '12:00' })), b = ok(R.sunFromAspect(aspectOf([EAST_WALL, FLAT]), { date: SUMMER, time: '10:00', timeZone: 'UTC' }));
+  eq(a.query.instant.getTime(), b.query.instant.getTime());
+  eq(a.sections.map(function (s) { return s.state; }), b.sections.map(function (s) { return s.state; }));
+  eq(a.sections[1].firstLight.getTime(), b.sections[1].firstLight.getTime());
+  eq([a.sections[1].firstLightLocal, b.sections[1].firstLightLocal], ['05:21', '03:21']);
+});
+
+test('Zeitumstellungstag: 29. März 12:00 Ortszeit liegt eine Stunde früher in UTC als am 28. März, Aufgang in Ortszeit springt nur um eine Stunde weniger zurück', function () {
+  var a = ok(R.sunFromAspect(aspectOf([FLAT]), { date: '2026-03-28', time: '12:00' })), b = ok(R.sunFromAspect(aspectOf([FLAT]), { date: '2026-03-29', time: '12:00' }));
+  eq([a.timeZone.utcOffsetMinutes, b.timeZone.utcOffsetMinutes, a.timeZone.dst, b.timeZone.dst], [60, 120, false, true]);
+  near((b.query.instant.getTime() - a.query.instant.getTime()) / 3600000, 23, 1e-9);
+  // Aufgang rückt pro Tag um etwa 2 Minuten nach vorn; in Ortszeit am 29. März zusätzlich plus eine Stunde
+  var d = (+b.day.sunriseLocal.slice(0, 2) * 60 + +b.day.sunriseLocal.slice(3)) - (+a.day.sunriseLocal.slice(0, 2) * 60 + +a.day.sunriseLocal.slice(3));
+  near(d, 60 - 2, 3);
+  // der Tag am 29. März ist in Ortszeit 23 Stunden lang, die Sonnenzeiten hängen davon nicht ab
+  near(b.sections[0].durationMinutes - a.sections[0].durationMinutes, 3, 2);
+  eq(b.query.localStatus, 'ok');
+});
+
+test('Zeitumstellungstag Herbst: 25. Oktober 12:00 Ortszeit ist 11:00 UTC; 02:30 ist doppelt (ambiguous) und gilt als 00:30 UTC (Sommerzeit)', function () {
+  var a = ok(R.sunFromAspect(aspectOf([FLAT]), { date: '2026-10-25', time: '12:00' }));
+  eq([a.timeZone.utcOffsetMinutes, a.query.instant.getTime()], [60, utc(2026, 10, 25, 11)]);
+  var b = ok(R.sunFromAspect(aspectOf([FLAT]), { date: '2026-10-25', time: '02:30' }));
+  eq([b.query.localStatus, b.query.instant.getTime(), b.sections[0].state, b.timeZone.utcOffsetMinutes], ['ambiguous', utc(2026, 10, 25, 0, 30), 'night', 120]);
+});
+
+test('Polartag: Sonne über dem Horizont den ganzen Sonnentag (Nordkap, Juni): ganztägig, 1440 Minuten; Polarnacht im Dezember: nie besonnt', function () {
+  var sam = [], N = 71.17, E = 25.78;
+  for (var i = 0; i <= 10; i++) sam.push({ km: i * 0.05, lat: N, lon: E, slope: 3, azimuthDeg: 180, flat: true, sector: null });
+  var asp = { samples: sam, sections: [{ fromKm: 0, toKm: 0.5 }] };
+  var s = ok(R.sunFromAspect(asp, { date: SUMMER, time: '03:00', timeZone: 'Europe/Oslo' })), w = ok(R.sunFromAspect(asp, { date: WINTER, from: '09:00', to: '15:00', timeZone: 'Europe/Oslo' }));
+  eq([s.day.state, s.day.sunrise, s.sections[0].state, s.sections[0].dayClass], ['polarDay', null, 'sun', 'allDay']); near(s.sections[0].durationMinutes, 1440, 0.1);
+  eq([w.day.state, w.sections[0].state, w.sections[0].durationMinutes, w.sections[0].dayClass, w.sections[0].shareOfDay], ['polarNight', 'night', 0, 'none', null]);
+});
+
+test('Ungültige Eingabe in sunFromAspect ergibt { ok: false, error }; fehlende oder leere Proben ergeben keine Abschnitte, keinen Absturz', function () {
+  eq(R.sunFromAspect(aspectOf([FLAT]), { date: 'x', time: '12:00' }).ok, false);
+  eq(R.sunFromAspect(null, { date: SUMMER, time: '12:00' }).sections, []);
+  var e = ok(R.sunFromAspect({ samples: [], sections: [] }, { date: SUMMER, time: '12:00' }));
+  eq([e.sections, e.runs, e.summary.lengthKm, e.day], [[], [], 0, null]);
+  var u = ok(R.sunFromAspect({ samples: [], sections: [{ fromKm: 0, toKm: 0.5 }] }, { date: SUMMER, time: '12:00' }));
+  eq([u.sections[0].state, u.sections[0].n, u.summary.km.unknown], ['unknown', 0, 0.5]);
+});
+
+// ---- mit Höhenmodell (künstliches Gelände) ----
+test('routeSun, Südhang 30 Grad (Gelände steigt nach Norden) im Winter um 12:00: alle vier Abschnitte sonnig, ein Streckenstück; Ergebnis stimmt mit slopeSunDay für denselben Hang überein', async function () {
+  var d = dem(tilt(30, 0)), res = ok(await R.routeSun(route2km(), { elevationsAlong: d, date: WINTER, time: '12:00' }));
+  var r6 = function (x) { return Math.round(x * 1e6) / 1e6; };
+  eq(res.sections.map(function (s) { return s.state; }), ['sun', 'sun', 'sun', 'sun']);
+  eq(res.runs.map(function (r) { return [r.state, r6(r.fromKm), r6(r.toKm), r6(r.lengthKm), r.sections]; }), [['sun', 0, 2, 2, 4]]);
+  var oracle = ref(WINTER, { slope: 30, azimuthDeg: 180, flat: false }), s = res.sections[1];
+  near(minutes(s.firstLight, oracle.firstLight), 0, 1.5, 'erste Besonnung'); near(minutes(s.lastLight, oracle.lastLight), 0, 1.5, 'letzte Besonnung'); near(s.durationMinutes, oracle.durationMinutes, 3);
+  eq([res.horizon, res.clouds, res.timeZone.id, res.timeZone.source, d.calls === res.aspect.samples.length * 9], ['none', 'none', 'Europe/Vienna', 'default', true]);
+});
+
+test('routeSun, Nordhang 30 Grad im Winter: alle Abschnitte schattig, nie besonnt; derselbe Hang im Sommer um 12:00 sonnig (Sonnenhöhe 66 Grad über dem Hang)', async function () {
+  var w = ok(await R.routeSun(route2km(), { elevationsAlong: dem(tilt(30, 180)), date: WINTER, time: '12:00' }));
+  eq(w.sections.map(function (s) { return [s.state, s.durationMinutes, s.dayClass]; }), [['shade', 0, 'none'], ['shade', 0, 'none'], ['shade', 0, 'none'], ['shade', 0, 'none']]);
+  near(w.summary.km.shade, 2, 1e-6); eq(w.summary.km.sun, 0);
+  var s = ok(await R.routeSun(route2km(), { elevationsAlong: dem(tilt(30, 180)), date: SUMMER, time: '12:00' }));
+  eq(s.sections[0].state, 'sun');
+});
+
+test('routeSun, Ostabfall 40 Grad im Sommer: erste und letzte Besonnung wie slopeSunDay für Neigung 40 und Hangrichtung Ost; vormittags sonnig, nachmittags schattig', async function () {
+  var d = dem(tilt(40, 270));   // steigt nach Westen, fällt nach Osten ab
+  var a = ok(await R.routeSun(route2km(), { elevationsAlong: d, date: SUMMER, time: '09:00' }));
+  var oracle = ref(SUMMER, { slope: 40, azimuthDeg: 90, flat: false }), s = a.sections[2];
+  near(minutes(s.firstLight, oracle.firstLight), 0, 1.5); near(minutes(s.lastLight, oracle.lastLight), 0, 1.5); near(s.durationMinutes, oracle.durationMinutes, 3);
+  eq(a.sections[0].state, 'sun');
+  var b = ok(await R.routeSun(route2km(), { elevationsAlong: d, date: SUMMER, time: '18:30', aspect: a.aspect }));
+  eq(b.sections[0].state, 'shade');
+});
+
+test('Neue Uhrzeit mit fertigem aspect: kein weiterer Höhenabruf; ungültige Eingabe bricht vor dem Höhenabruf ab', async function () {
+  var d = dem(tilt(30, 0)), a = ok(await R.routeSun(route2km(), { elevationsAlong: d, date: WINTER, time: '12:00' })), calls = d.calls;
+  var b = ok(await R.routeSun(route2km(), { elevationsAlong: d, date: WINTER, time: '08:30', aspect: a.aspect }));
+  eq([d.calls, b.aspect === a.aspect, b.sections[0].state], [calls, true, 'sun']);
+  var d2 = dem(tilt(30, 0)), bad = await R.routeSun(route2km(), { elevationsAlong: d2, date: '2026-13-01', time: '12:00' });
+  eq([bad.ok, typeof bad.error, d2.calls], [false, 'string', 0]);
+  var bad2 = await R.routeSun(route2km(), { elevationsAlong: d2, date: WINTER, time: '12:00', timeZone: 'Mars/Base' });
+  eq([bad2.ok, d2.calls], [false, 0]);
+});
+
+test('Ohne elevationsAlong und ohne aspect wirft routeSun (wie routeAspect), mit gültiger Eingabe', async function () {
+  var threw = false;
+  try { await R.routeSun(route2km(), { date: WINTER, time: '12:00' }); } catch (e) { threw = true; }
+  eq(threw, true);
+});
+
+test('Route ohne DEM-Abdeckung: kein Höhenwert ergibt unbekannt, nie sonnig und nie flach; Anteil ohne Daten getrennt in summary', async function () {
+  var all = ok(await R.routeSun(route2km(), { elevationsAlong: dem(tilt(30, 0), { fail: function () { return true; } }), date: WINTER, time: '12:00' }));
+  eq(all.sections.map(function (s) { return [s.state, s.dayClass, s.durationMinutes]; }), [['unknown', null, null], ['unknown', null, null], ['unknown', null, null], ['unknown', null, null]]);
+  near(all.summary.km.unknown, 2, 1e-6); eq([all.summary.km.sun, all.summary.unknownSamples === all.aspect.samples.length, all.runs.length], [0, true, 1]);
+  // Abdeckung endet bei 1 km: Abschnitte 0 und 1 sonnig, Abschnitt 3 unbekannt
+  var lat1 = LAT0 + 1050 / M;
+  var part = ok(await R.routeSun(route2km(), { elevationsAlong: dem(tilt(30, 0), { fail: function (p) { return p.lat > lat1; } }), date: WINTER, time: '12:00' }));
+  eq(part.sections.map(function (s) { return s.state; }), ['sun', 'sun', 'unknown', 'unknown']);
+  near(part.summary.km.sun, 1, 1e-6); near(part.summary.km.unknown, 1, 1e-6); eq(part.runs.map(function (r) { return r.state; }), ['sun', 'unknown']);
+});
+
+test('Flaches Gelände (Neigung unter 5 Grad): nur die Sonnenhöhe zählt, auch im Winter ganztägig besonnt, keine Richtung erfunden', async function () {
+  var res = ok(await R.routeSun(route2km(), { elevationsAlong: dem(function () { return 1500; }), date: WINTER, time: '12:00' }));
+  eq(res.sections.map(function (s) { return s.state + '/' + s.dayClass; }), ['sun/allDay', 'sun/allDay', 'sun/allDay', 'sun/allDay']);
+  var t = S.sunTimes(utc(2026, 12, 21, 11), LAT0 + 0.009, LON0);
+  near(res.sections[0].durationMinutes, t.dayLengthMinutes, 2);
+});
+
+test('Wechsel des Geländes entlang der Route: erst Südhang, dann Nordhang (Grat bei 1,5 km): Streckenstücke sonnig, schattig mit km von bis', async function () {
+  var f = function (n) { return n < 1500 ? 2000 + 0.5774 * n : 2000 + 0.5774 * 1500 - 0.5774 * (n - 1500); };   // Südhang bis 1500 m, danach Nordhang
+  var res = ok(await R.routeSun(route(7, LAT0, LON0, 500, 0), { elevationsAlong: dem(function (n) { return f(n); }), date: WINTER, time: '12:00' }));
+  eq([res.sections[0].state, res.sections[1].state, res.sections[4].state, res.sections[5].state], ['sun', 'sun', 'shade', 'shade']);
+  var runs = res.runs; eq([runs[0].state, runs[0].fromKm, runs[runs.length - 1].state], ['sun', 0, 'shade']); near(runs[runs.length - 1].toKm, 3, 1e-6);
+});
+
+test('Zeitzone im Ergebnis auch bei Zeitfenster; Fenster für die Route am Vormittag: Ostabfall sonnig, Westabfall schattig', async function () {
+  var e = ok(await R.routeSun(route2km(), { elevationsAlong: dem(tilt(40, 270)), date: SUMMER, from: '06:30', to: '08:00' }));
+  var w = ok(await R.routeSun(route2km(), { elevationsAlong: dem(tilt(40, 90)), date: SUMMER, from: '06:30', to: '08:00', aspect: null }));
+  eq([e.sections[0].state, w.sections[0].state, e.timeZone.offsetText, e.query.kind], ['sun', 'shade', 'UTC+02:00', 'window']);
+  eq([e.sections[0].window.share, w.sections[0].window.litMinutes], [1, 0]);
+});
+
+test('Rechenzeit: eine 100-km-Route (2000 Proben, 200 Abschnitte, das Höchstmaß von routeAspect) rechnet aus fertigen Proben in wenigen Sekunden (großzügig geprüft: unter 10 Sekunden)', async function () {
+  var r = route(201, LAT0, LON0, 500, 0), a = await routeAspectOnce(r);
+  var t0 = Date.now(), res = ok(R.sunFromAspect(a, { date: SUMMER, time: '10:00' })), ms = Date.now() - t0;
+  eq([res.sections.length, a.samples.length > 1990], [200, true]);
+  if (ms > 10000) throw new Error('zu langsam: ' + ms + ' ms');
+});
+async function routeAspectOnce(r) { return (await R.routeSun(r, { elevationsAlong: dem(tilt(30, 0)), date: SUMMER, time: '10:00' })).aspect; }
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>
