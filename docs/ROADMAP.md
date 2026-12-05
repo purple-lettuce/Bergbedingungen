@@ -95,7 +95,7 @@ Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | **Lawinenlage** | Umgesetzt für Euregio und Schweiz (Provider-Framework, Popup, Layer); getestet mit archivierten Berichten | Test mit aktuellen Berichten ab Saisonstart 2026/27; weitere Länder als Provider (Phase 4) | AVALANCHE_ARCHITECTURE, LAWINENLAGE_ANALYSE |
 | **Wetter** | Wetter am Punkt (Open-Meteo, WEB-T1; im Klick-Popup seit UX4b, WEB-T7) und Wetter entlang der Route (RI10) | GeoSphere (Phase 2) | DATENQUELLEN |
 | **Route Intelligence, Ebene 2: eigene Route** | Umgesetzt (RI1–RI10): GPX lokal laden, Karte, Statistik, Höhenprofil, Routenverwaltung im Browser, Schutzgebiete, Sperrungen, Lawinenlage und Wetter entlang der Route | Routenansicht als Vollbreiten-Panel (Höhenprofil oben, Befund-Zusammenfassung oben, Text unten); Fehler „Entlang der Route“ beheben (Gesamtzahlen statt Treffer); Saisontest der Lawinenanzeige (RI9b); Wegschwierigkeit (sac_scale, OSM) zurückgestellt | ROUTE_INTELLIGENCE_PLAN |
-| **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz) und RI13a (Hangneigung je Abschnitt aus dem DEM, Logik) umgesetzt, noch ohne Anzeige | RI13b Anzeige der Steigung in Klassen in Liste und Profil, RI14 Exposition, RI15 Gelände im Profil; Steigung und Sonne/Schatten als Kartenlayer; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15f–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
+| **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz) und RI13a (Hangneigung je Abschnitt aus dem DEM, Logik) umgesetzt, noch ohne Anzeige; Sonnenstand als Logik umgesetzt (RI15f: Azimut, Höhe, Auf- und Untergang, ohne Anzeige) | RI13b Anzeige der Steigung in Klassen in Liste und Profil, RI14 Exposition, RI15 Gelände im Profil; Steigung und Sonne/Schatten als Kartenlayer; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15g–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design) | Befund-Zusammenfassung oben in der Routenansicht (Vorstufe aus Stufe 2.2), Befundmodell und Befundliste (RI16, RI17) mit Befundmarkern auf der Karte, Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
 | **Mountain Radar Toolbox** | Website: Wetter, Koordinaten, Höhe und Entfernung zum Standort am Punkt (UX4a, WEB-T4); Mobile: Zukunft | Website-Werkzeuge WEB-T5 und T6 (Phase 1; WEB-T2, T3, T4 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
@@ -125,7 +125,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 |---|---|---|
 | 1 | CT-1 Fehler „Entlang der Route“ | – |
 | 2 | RI13a Steigung aus dem Höhenmodell | RI12 (erledigt) |
-| 3 | RI15f Sonnenstand | – |
+| 3 | RI15f Sonnenstand (erledigt) | – |
 | 4 | LA-1 Lawinenlage-Test mit aktuellen Berichten | – |
 | 5 | PF-1 Performance messen | – |
 | 6 | LP-1 Landing-Texte | – |
@@ -159,7 +159,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Dateien:** `js/dem.js` (Nutzung), `js/slope_logic.js`, neues Logikmodul für die Route, Test
 
 ### RI15f Sonnenstand (Logik)
-- **Status:** offen
+- **Status:** erledigt (Modul js/sun_logic.js, Testseite scripts/test_sun_logic.html, 22 Tests grün)
 - **Abhängig von:** –
 - **Auftrag:** Sonnenstand (Azimut und Höhe, Auf- und Untergang) für Datum, Uhrzeit und Ort. Eigener Code, keine Bibliothek (Entscheidung E16). Grundlage für RI15g und RI15i.
 - **Abnahme:** Tests gegen Referenzwerte, die im Test benannt sind. Keine DOM-Abhängigkeit.

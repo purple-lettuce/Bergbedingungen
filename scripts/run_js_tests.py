@@ -50,6 +50,7 @@ PAGES = [
     "test_dem_tiff.html",
     "test_dem.html",
     "test_route_slope_logic.html",
+    "test_sun_logic.html",
 ]
 REALTIME_PAGES = {"test_routebar.html", "test_route_store.html", "test_route_overlay.html", "test_route_avalanche.html", "test_route_weather.html", "test_dem_tiff.html", "test_dem.html"}   # brauchen echte Zeit (IndexedDB läuft in einem eigenen Thread); laufen über scripts/cdp_client.py
 CANDIDATES = [

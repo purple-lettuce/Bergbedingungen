@@ -1,0 +1,166 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<title>Tests sun_logic.js</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+// Referenzwerte: Sie sind entweder "AUS DEM GEDÄCHTNIS" (bekannte Beispiele und Kalenderdaten, nicht nachgeschlagen)
+// oder "GERECHNET" (aus der Geometrie von Hand abgeleitet, Rechenweg im Test). Toleranzen sind angegeben.
+import * as S from '../js/sun_logic.js';
+
+var results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+function near(actual, expected, tol, what) { if (!(Math.abs(actual - expected) <= tol)) throw new Error((what || '') + ' erwartet ' + expected + ' ± ' + tol + ', erhalten ' + actual); }
+var MS_TOL = 0.001;   // Minuten: Date rundet auf ganze Millisekunden
+function minutes(a, b) { return (a.getTime() - b.getTime()) / 60000; }
+function utc(y, mo, d, h, mi) { return new Date(Date.UTC(y, mo - 1, d, h || 0, mi || 0)); }
+
+var INNSBRUCK = { lat: 47.27, lon: 11.39 };
+
+test('Deklination 13.10.1992 0 Uhr: AUS DEM GEDÄCHTNIS (Rechenbeispiel aus dem Lehrbuch von Meeus: -7,785 Grad), Toleranz 0,03', function () {
+  near(S.sunDeclination(utc(1992, 10, 13, 0, 0)), -7.785, 0.03);
+});
+
+test('Deklination bei Tagundnachtgleiche 20.3.2026 14:46 UTC: AUS DEM GEDÄCHTNIS (Kalenderzeit des Frühlingsbeginns), nahe 0, Toleranz 0,05', function () {
+  near(S.sunDeclination(utc(2026, 3, 20, 14, 46)), 0, 0.05);
+});
+
+test('Deklination bei Sonnenwenden: AUS DEM GEDÄCHTNIS (Schiefe der Ekliptik 23,44 Grad), Toleranz 0,05', function () {
+  near(S.sunDeclination(utc(2026, 6, 21, 8, 24)), 23.44, 0.05, 'Juni');
+  near(S.sunDeclination(utc(2026, 12, 21, 20, 50)), -23.44, 0.05, 'Dezember');
+});
+
+test('Höhe am Mittag der Sonnenwenden bei 47 Grad Nord: GERECHNET (90 - Breite + Deklination), Toleranz 0,15', function () {
+  var s = S.sunTimes(utc(2026, 6, 21, 12), 47, 11);
+  near(S.sunPosition(s.solarNoon, 47, 11).altitude, 90 - 47 + 23.44, 0.15, 'Sommer');
+  s = S.sunTimes(utc(2026, 12, 21, 12), 47, 11);
+  near(S.sunPosition(s.solarNoon, 47, 11).altitude, 90 - 47 - 23.44, 0.15, 'Winter');
+});
+
+test('Azimut: am Mittag Süd, vormittags Südost, nachmittags Südwest', function () {
+  var s = S.sunTimes(utc(2026, 3, 10, 12), INNSBRUCK.lat, INNSBRUCK.lon);
+  near(S.sunPosition(s.solarNoon, INNSBRUCK.lat, INNSBRUCK.lon).azimuth, 180, 0.5, 'Mittag');
+  var am = S.sunPosition(new Date(s.solarNoon.getTime() - 3 * 3600000), INNSBRUCK.lat, INNSBRUCK.lon).azimuth;
+  var pm = S.sunPosition(new Date(s.solarNoon.getTime() + 3 * 3600000), INNSBRUCK.lat, INNSBRUCK.lon).azimuth;
+  if (!(am > 90 && am < 180)) throw new Error('vormittags ' + am);
+  if (!(pm > 180 && pm < 270)) throw new Error('nachmittags ' + pm);
+  near(am + pm, 360, 0.5, 'Symmetrie');
+});
+
+test('Südhalbkugel: Sonne steht am Mittag im Norden (Azimut 0), Kapstadt im Januar', function () {
+  var s = S.sunTimes(utc(2026, 1, 15, 12), -33.92, 18.42);
+  var az = S.sunPosition(s.solarNoon, -33.92, 18.42).azimuth;
+  if (!(az < 5 || az > 355)) throw new Error('Azimut ' + az);
+});
+
+test('Äquator, Tagundnachtgleiche, Sonnenmittag: Höhe nahe 90 Grad: GERECHNET (Breite 0, Deklination 0), Toleranz 0,5', function () {
+  var s = S.sunTimes(utc(2026, 3, 20, 12), 0, 0);
+  near(S.sunPosition(s.solarNoon, 0, 0).altitude, 90, 0.5);
+});
+
+test('Sonnenmittag bei 15 Grad Ost am 21.6.2026: AUS DEM GEDÄCHTNIS (mittlerer Mittag 11:00 UTC, Zeitgleichung etwa -2 Minuten: die Sonne steht nach der Uhr spät, also 11:02 UTC), Toleranz 2 Minuten', function () {
+  var s = S.sunTimes(utc(2026, 6, 21, 12), 50, 15);
+  near(minutes(s.solarNoon, utc(2026, 6, 21, 11, 2)), 0, 2);
+});
+
+test('Tageslänge Innsbruck am 21.6.: GERECHNET (cos H = (sin -0,833° - sin φ sin δ) / (cos φ cos δ), H = 119,5°, Tag 15 h 56 min), Toleranz 3 Minuten', function () {
+  var s = S.sunTimes(utc(2026, 6, 21, 12), INNSBRUCK.lat, INNSBRUCK.lon);
+  eq(s.state, 'normal');
+  near(s.dayLengthMinutes, 15 * 60 + 56, 3);
+  near(minutes(s.sunset, s.sunrise), s.dayLengthMinutes, MS_TOL);
+});
+
+test('Tageslänge Innsbruck am 21.12.: GERECHNET (gleiche Formel, phi 47,27, delta -23,44, h0 -0,833: cos H = 0,446, H = 63,5°, Tag 8 h 28 min), Toleranz 3 Minuten', function () {
+  var s = S.sunTimes(utc(2026, 12, 21, 12), INNSBRUCK.lat, INNSBRUCK.lon);
+  near(s.dayLengthMinutes, 8 * 60 + 28, 3);
+});
+
+test('Tageslänge bei Tagundnachtgleiche auf 47 Grad Nord: GERECHNET (gleiche Formel mit Deklination 0, Tag 12 h 10 min wegen Strahlenbrechung und Sonnenradius), Toleranz 3 Minuten', function () {
+  var s = S.sunTimes(utc(2026, 3, 20, 12), 47, 11);
+  near(s.dayLengthMinutes, 12 * 60 + 10, 3);
+});
+
+test('Auf- und Untergang liegen fast symmetrisch um den Mittag (Deklination ändert sich im Lauf des Tages, daher Toleranz 1 Minute), Höhe dort -0,833 Grad', function () {
+  var s = S.sunTimes(utc(2026, 11, 3, 12), INNSBRUCK.lat, INNSBRUCK.lon);
+  near(minutes(s.solarNoon, s.sunrise), minutes(s.sunset, s.solarNoon), 1);
+  near(S.sunPosition(s.sunrise, INNSBRUCK.lat, INNSBRUCK.lon).altitude, -0.833, 0.1, 'Aufgang');
+  near(S.sunPosition(s.sunset, INNSBRUCK.lat, INNSBRUCK.lon).altitude, -0.833, 0.1, 'Untergang');
+});
+
+test('Azimut bei Aufgang am 21.6. bei 47,27 Grad Nord: GERECHNET (cos A = sin δ / cos φ, A = 54 Grad, ohne Brechung), Toleranz 1,5', function () {
+  var s = S.sunTimes(utc(2026, 6, 21, 12), INNSBRUCK.lat, INNSBRUCK.lon);
+  near(S.sunPosition(s.sunrise, INNSBRUCK.lat, INNSBRUCK.lon).azimuth, 54.1, 1.5, 'Aufgang');
+  near(S.sunPosition(s.sunset, INNSBRUCK.lat, INNSBRUCK.lon).azimuth, 305.9, 1.5, 'Untergang');
+});
+test('Greenwich (51,48 Nord, 0 Ost) am 21.6.2026: AUS DEM GEDÄCHTNIS (Aufgang etwa 04:43 und Untergang etwa 21:21 Sommerzeit, also 03:43 und 20:21 UTC), Toleranz 3 Minuten', function () {
+  var s = S.sunTimes(utc(2026, 6, 21, 12), 51.48, 0);
+  near(minutes(s.sunrise, utc(2026, 6, 21, 3, 43)), 0, 3, 'Aufgang');
+  near(minutes(s.sunset, utc(2026, 6, 21, 20, 21)), 0, 3, 'Untergang');
+});
+
+test('Polartag und Polarnacht: Tromsø am 21.6. und 21.12.', function () {
+  var d = S.sunTimes(utc(2026, 6, 21, 12), 69.65, 18.96);
+  eq([d.state, d.sunrise, d.sunset, d.dayLengthMinutes], ['polarDay', null, null, 1440]);
+  var n = S.sunTimes(utc(2026, 12, 21, 12), 69.65, 18.96);
+  eq([n.state, n.sunrise, n.sunset, n.dayLengthMinutes], ['polarNight', null, null, 0]);
+  if (!(n.solarNoon instanceof Date)) throw new Error('Mittag fehlt');
+});
+
+test('Pole: kein Fehler', function () {
+  eq(S.sunTimes(utc(2026, 6, 21, 12), 90, 0).state, 'polarDay');
+  eq(S.sunTimes(utc(2026, 12, 21, 12), 90, 0).state, 'polarNight');
+});
+
+test('Dämmerungshöhe wählbar: bürgerliche Dämmerung (-6 Grad) beginnt vor dem Aufgang', function () {
+  var a = S.sunTimes(utc(2026, 10, 1, 12), 47, 11), c = S.sunTimes(utc(2026, 10, 1, 12), 47, 11, -6);
+  var diff = minutes(a.sunrise, c.sunrise);
+  if (!(diff > 20 && diff < 40)) throw new Error('Unterschied ' + diff + ' Minuten');
+});
+
+test('Sonnentag hängt nicht von der Zeitzone ab: gleiche Ergebnisse für jede Uhrzeit desselben Sonnentags', function () {
+  var a = S.sunTimes(utc(2026, 10, 1, 3), 47, 11), b = S.sunTimes(utc(2026, 10, 1, 17), 47, 11);
+  eq(a.sunrise.getTime(), b.sunrise.getTime());
+  var c = S.sunTimes(utc(2026, 10, 2, 3), 47, 11);
+  near(minutes(c.sunrise, a.sunrise), 24 * 60, 5);   // einen Tag später, nur wenige Minuten Unterschied
+});
+
+test('Datumsgrenze: Auf- und Untergang bei 179,5 Ost und 179,5 West liegen auf der Höhe -0,833 Grad, Tageslänge gleich (Sonnentag nach Ortszeit, nicht nach UTC)', function () {
+  [179.5, -179.5].forEach(function (lon) {
+    var s = S.sunTimes(utc(2026, 9, 1, 12), -17, lon);
+    eq(s.state, 'normal');
+    near(S.sunPosition(s.sunrise, -17, lon).altitude, -0.833, 0.1, 'Aufgang ' + lon);
+    near(S.sunPosition(s.sunset, -17, lon).altitude, -0.833, 0.1, 'Untergang ' + lon);
+    near(s.dayLengthMinutes, 11 * 60 + 46, 10, 'Tageslänge ' + lon);   // GERECHNET: cos H = 0,0276, H = 88,4 Grad, etwa 11 h 46 min
+  });
+});
+
+test('Nachts steht die Sonne unter dem Horizont, Mittag darüber; Brechung hebt nahe dem Horizont an', function () {
+  var s = S.sunTimes(utc(2026, 12, 21, 12), INNSBRUCK.lat, INNSBRUCK.lon);
+  var mid = new Date(s.solarNoon.getTime() + 12 * 3600000);
+  if (!(S.sunPosition(mid, INNSBRUCK.lat, INNSBRUCK.lon).altitude < -30)) throw new Error('Mitternacht zu hoch');
+  var p = S.sunPosition(s.sunrise, INNSBRUCK.lat, INNSBRUCK.lon);
+  near(p.apparentAltitude - p.altitude, 0.57, 0.1, 'Brechung am Horizont');
+  eq(S.refraction(-5), 0);
+});
+
+test('Ungültige Eingaben ergeben null', function () {
+  eq(S.sunPosition(new Date(NaN), 47, 11), null); eq(S.sunPosition(utc(2026, 1, 1), 91, 11), null);
+  eq(S.sunPosition(utc(2026, 1, 1), 47, 181), null); eq(S.sunPosition(utc(2026, 1, 1), '47', 11), null);
+  eq(S.sunPosition(undefined, 47, 11), null); eq(S.sunTimes('x', 47, 11), null); eq(S.sunTimes(utc(2026, 1, 1), NaN, 11), null);
+  eq(S.sunDeclination(NaN), null);
+});
+
+test('Zeit als Millisekunden und als Date gleichwertig', function () {
+  var d = utc(2026, 5, 5, 9, 30);
+  eq(S.sunPosition(d.getTime(), 47, 11), S.sunPosition(d, 47, 11));
+});
+
+var passed = results.filter(function (r) { return r.ok; }).length;
+document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+</script>
