@@ -484,7 +484,7 @@ Datenquellen speziell für die Mountain Radar Toolbox (Website + Mobile App).
 |---|---|
 | **Beschreibung** | Standard-Browser-API für Standorterkennung |
 | **Fachlicher Nutzen** | Nutzer-Standort für Entfernungsmessung |
-| **Geplanter Einsatz** | WEB-T4, MOB-T4, MOB-T5 — Standort-basierte Werkzeuge |
+| **Geplanter Einsatz** | WEB-T4 umgesetzt (nur auf Knopfdruck, nicht gespeichert); MOB-T4, MOB-T5 geplant — Standort-basierte Werkzeuge |
 | **Lizenzsituation** | Open Standard (W3C Geolocation API) ✅ |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 1 (Website Toolbox) |
@@ -1252,25 +1252,33 @@ Geplant:
 
 ## Status
 
-🔬 Recherche
+🔎 Zugang bekannt, Lizenz offen (Stand 04.12.2026)
 
 ---
 
 ## Quelle
 
-Projekt Digiway
+Euregio (Europaregion Tirol, Südtirol, Trentino), Projekt DIGIWAY „Geodaten für Sicherheit am Berg“, Ausgesetztheitskarte: https://www.europaregion.info/euregio/projekte/nachhaltigkeit/digiway-geodaten-fuer-sicherheit-am-berg/ausgesetztheitskarte/
+
+Ansprechpartner laut Seite: Matthias Fink (Generalsekretär der Euregio). Fachkontakte: Land Tirol (Abteilung Forstorganisation), Provinz Trient (Dienststelle für Sport und Tourismus).
 
 ---
 
 ## Lizenz
 
-🔬 Recherche erforderlich
+🔬 Nicht angegeben. Die Seite nennt weder Lizenz noch Nutzungsbedingungen. Vor Nutzung im Kartenlayer Rückfrage bei der Euregio.
 
 ---
 
 ## API
 
-🔬 Recherche erforderlich
+Zugang laut Seite: Web-Karte, Desktop- und Mobil-Anwendung (ArcGIS), Kartendienst ArcGIS MapServer auf gis.tirol.gv.at. Ein Download oder WMS wird nicht genannt. Technische Prüfung (Abruf, CORS, Abdeckung Südtirol und Trentino) steht aus.
+
+---
+
+## Methode
+
+Geoinformations-Berechnung mit vier Klassen (gering, mäßig, hoch, sehr hoch) und Markierung potenzieller Absturzbereiche. Nicht enthalten: technische Schwierigkeit, Wegoberfläche, Sicherungen. Die Übergänge zwischen den Klassen sind fließend.
 
 ---
 

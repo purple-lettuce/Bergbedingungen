@@ -299,7 +299,7 @@ Ebene 2 · Stufe 2.1. Status: Erledigt (15.11.2026). Schicht: Anzeige (Diagramm)
 - Platz in der Routenkarte; keine neue schwebende Karte.
 - Skalierung und Abtastung als getestete Logik.
 
-**Nicht im Umfang:** Steigungsfärbung (RI15), Befundmarker (RI17).
+**Nicht im Umfang:** Befundmarker (RI17). Steigung als Kartenlayer ist ein eigenes Paket (ROADMAP, Phase 1).
 
 **Voraussetzungen:** RI4.
 
@@ -1120,7 +1120,7 @@ Ebene 3 · Stufe 3.3. Status: Geplant. Schicht: Anzeige. Bei Bedarf nach Paketre
 - Dauerhafter Hinweis: „Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.“
 - Mobil im Sheet. Keine neue Rechenlogik.
 
-**Nicht im Umfang:** neue Analysen, Wetter, Hitzebewertung, Schattenkarte als Flächenlayer, Befunde.
+**Nicht im Umfang:** neue Analysen, Wetter, Hitzebewertung, Befunde. Die Schattenkarte als Kartenlayer ist ein eigenes Paket nach RI15j (ROADMAP, Phase 1).
 
 **Voraussetzungen:** RI15i, RI5; abgestimmt mit RI15 und RI15d (Bandkomponente, Palette).
 
