@@ -14,7 +14,8 @@ Du übernimmst einen freigegebenen WP-Branch in den Integrationszweig `crunchtim
    - `Testseite`: in `scripts/run_js_tests.py` in die Liste `PAGES` eintragen, am Ende der Liste, falls noch nicht vorhanden.
    - Geänderte Dokumente mit `git add` stagen, zusammen mit dem Merge committen: `git -C <INT> commit -m "Merge ap/<slug>: <WP-ID>"`.
 5. Tests in `<INT>`: `python scripts/run_js_tests.py --require-browser` (vollständige Suite).
-   - Fehlschlag: `git -C <INT> revert -m 1 HEAD --no-edit`. Das macht Merge und Dokumentation zusammen rückgängig, ohne die Historie zu löschen. `ok: false`, `notiz` mit den fehlgeschlagenen Tests, gekürzt.
+   - Schlagen nur Tests mit Netzabruf fehl (Name enthält „Echter Abruf“, z. B. `test_route_weather.html`), ist das kein Fehler des Merges. Dann nicht revertieren: `ok: true`, `notiz` nennt die Tests als Befund.
+   - Fehlschlag sonst: `git -C <INT> revert -m 1 HEAD --no-edit`. Das macht Merge und Dokumentation zusammen rückgängig, ohne die Historie zu löschen. `ok: false`, `notiz` mit den fehlgeschlagenen Tests, gekürzt.
 6. Erfolg: `merge` = Kurz-Hash von `git -C <INT> rev-parse --short HEAD`, `ok: true`.
 
 ## Verboten
