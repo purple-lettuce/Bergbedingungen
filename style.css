@@ -46,6 +46,11 @@
   --mr-upcoming: #3B6EA5;
   --mr-success: var(--mr-secondary);
   --mr-route: #6B2E8F;              /* eigene GPX-Route (RI3): Violett, weder Lawinenstufe noch Sperrungs-/Hinweisfarbe */
+  /* Neigungsklassen (RI13b): Datenfarben wie die Hangneigungs-Ebene (SLOPE_CLASSES in js/slope_logic.js), steigende Intensität mit steigender Neigung; "unter 30°" neutral */
+  --mr-slope-flat: #C5CED6;
+  --mr-slope-s30: #E6B800;
+  --mr-slope-s35: #E07B00;
+  --mr-slope-s40: #C42020;
 
   /* Radien */
   --mr-radius-xs: 4px;
@@ -120,6 +125,10 @@
     --mr-upcoming: #7FB0E3;
     --mr-success: #6FBF98;
     --mr-route: #D2A8F5;
+    --mr-slope-flat: #4A5B6B;
+    --mr-slope-s30: #F2C500;
+    --mr-slope-s35: #F29A2E;
+    --mr-slope-s40: #F0554A;
     --mr-shadow-sm: 0 1px 4px rgba(0,0,0,.6);
     --mr-shadow-up: 0 -4px 16px rgba(0,0,0,.6);
     --mr-scrim: rgba(0,0,0,.65);
@@ -732,6 +741,17 @@ path.mr-route-pos { fill: var(--mr-route); stroke: var(--mr-surface); stroke-wid
 .mr-profile__cursor { stroke: var(--mr-text); stroke-width: 1px; stroke-dasharray: 3 3; }
 .mr-profile__dot { fill: var(--mr-route); stroke: var(--mr-surface); stroke-width: 2px; }
 .mr-profile__readout { min-height: 1.4em; font-variant-numeric: tabular-nums; }
+/* Steigung (RI13b): Band der Neigungsklassen über dem Höhenprofil, Farbfelder in Legende und Liste; die Klasse steht immer auch als Text daneben */
+.mr-profile__band { stroke: none; }
+.mr-profile__band.mr-slope--unknown { fill: none; stroke: var(--mr-text-muted); stroke-width: 1px; stroke-dasharray: 2 2; }
+rect.mr-slope--flat, span.mr-slope--flat { fill: var(--mr-slope-flat); background: var(--mr-slope-flat); }
+rect.mr-slope--s30, span.mr-slope--s30 { fill: var(--mr-slope-s30); background: var(--mr-slope-s30); }
+rect.mr-slope--s35, span.mr-slope--s35 { fill: var(--mr-slope-s35); background: var(--mr-slope-s35); }
+rect.mr-slope--s40, span.mr-slope--s40 { fill: var(--mr-slope-s40); background: var(--mr-slope-s40); }
+.mr-slope-sw { flex: none; width: 14px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 1px var(--mr-line); }
+span.mr-slope-sw.mr-slope--unknown { background: none; border: 1px dashed var(--mr-text-muted); box-shadow: none; }
+.mr-slope__shares { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--mr-space-xs) var(--mr-space-md); }
+.mr-slope__share { display: flex; align-items: center; gap: var(--mr-space-xs); }
 /* Meine Routen (RI6): Liste gespeicherter Routen in der Routenkarte; Tokens statt fester Werte */
 .mr-saved { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mr-space-sm); }
 .mr-saved__item { padding: var(--mr-space-sm); border: 1px solid var(--mr-line); border-radius: var(--mr-radius-sm); background: var(--mr-bg); min-width: 0; }

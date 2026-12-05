@@ -20,6 +20,7 @@ import { createSaved } from './route_saved.js';
 import { initRouteContext, setRouteContext } from './route_context.js';
 import { initRouteAvalanche, setRouteAvalanche } from './route_avalanche_view.js';
 import { initRouteWeather, setRouteWeather } from './route_weather_view.js';
+import { initRouteSlope, setRouteSlope } from './route_slope_view.js';
 import { initRouteSummary, setSummaryRoute } from './route_summary.js';
 
 var DISPLAY_TOLERANCE_M = 3;   // Vereinfachung der Linie für die Darstellung; die Route selbst bleibt unverändert
@@ -152,6 +153,7 @@ async function load(readText, fileName, meta) {
     draw();
     setSummaryRoute(route);   // zuerst: die Blöcke melden ihre Ergebnisse an die Befund-Zusammenfassung (CT-2)
     setRouteContext(route);   // nach draw(): clearLayers entfernt die Hervorhebung der Abschnitte
+    setRouteSlope(route);
     setRouteAvalanche(route);
     setRouteWeather(route);
     profile.show(route, stats);
@@ -217,6 +219,7 @@ function clearRoute() {
   routeLayer.clearLayers();
   setSummaryRoute(null);
   setRouteContext(null);
+  setRouteSlope(null);
   setRouteAvalanche(null);
   setRouteWeather(null);
   map.closePopup();
@@ -233,6 +236,7 @@ export function initRoute() {
   fileInput = document.getElementById('route-file');
   info = document.getElementById('route-info');
   initRouteContext(document.getElementById('route-context'));
+  initRouteSlope(document.getElementById('route-slope'), { onResult: function (res) { profile.setSlope(res); } });   // Ergebnis geht auch ans Höhenprofil (RI13b)
   initRouteSummary(document.getElementById('route-summary'));
   initRouteAvalanche(document.getElementById('route-avalanche'));
   initRouteWeather(document.getElementById('route-weather'));
