@@ -148,6 +148,8 @@ Warum diese Reihenfolge: Ebene 2 ist ohne Datenquelle machbar und liefert sofort
 
 **Abgrenzung 2.2 gegen Ebene 4:** In 2.2 zeigt jede Quelle ihr eigenes Ergebnis in ihrer eigenen Form (Schutzgebietsliste, Lawinenstufen je Abschnitt, Wetterwerte je Stützpunkt). Erst Ebene 4 übersetzt alle in ein gemeinsames Befundformat und führt sie zusammen.
 
+**Vorstufe seit CT-2:** In der Routenansicht (Vollbreiten-Panel ab 1200 px) steht eine Befund-Zusammenfassung „Was erwartet mich?“ ohne Bewertung. Sie listet nur vorhandene Ergebnisse aus Stufe 2.2 (Schutzgebiete, Sperrungen, Lawinenlage, Wetter) mit Abschnitt in km, Quelle und Stand und nennt nicht geladene Quellen; sie ruft keine Quelle selbst ab und gibt keine Empfehlung. RI16 und RI17 ersetzen sie später durch Befundmodell und Befundliste oder speisen sie daraus.
+
 ---
 # 4. Ebene 1 – Kartenplattform: Entscheidungen (Stufe 1.1)
 

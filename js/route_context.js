@@ -10,6 +10,7 @@ import { revealMap } from './sheet.js';
 import { prepareFeatures, routeOverlay } from './route_overlay.js';
 import { getRouteSource, onRouteSource } from './route_sources.js';
 import { SOURCES, buildEntries, rangesText, summarize, sectionPath, sectionMiddle } from './route_context_logic.js';
+import { setSummaryPart } from './route_summary.js';
 
 var MAX_ZOOM = 16;
 
@@ -99,12 +100,14 @@ function update() {
   if (!route) { box.hidden = true; box.replaceChildren(); hitGroup.clearLayers(); return; }
   box.hidden = false;
   box.replaceChildren(el('h3', 'mr-label', 'Entlang der Route'), el('p', 'mr-text-muted mr-text-sm mr-m-0', 'Wird geprüft …'));
+  setSummaryPart('context', null);
   // erst zeichnen lassen: die Vorbereitung der Schutzgebiete dauert beim ersten Mal einige hundert Millisekunden
   timer = setTimeout(function () {
     if (mine !== token) return;
     var results = compute();
     render(results);
     highlight(results);
+    setSummaryPart('context', results);   // dieselben Ergebnisse für die Befund-Zusammenfassung (CT-2)
   }, 30);
 }
 

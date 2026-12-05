@@ -6,7 +6,7 @@
 
 import { map, routeLayer, esc, warn, unwarn } from './map.js';
 import { panel } from './layers.js';
-import { fitPadded, coveredInsets } from './layout.js';
+import { fitPadded, coveredInsets, isFloating } from './layout.js';
 import { revealMap } from './sheet.js';
 import { setSourceStatus } from './status_bar.js';
 import { parseGpx } from './gpx.js';
@@ -20,9 +20,11 @@ import { createSaved } from './route_saved.js';
 import { initRouteContext, setRouteContext } from './route_context.js';
 import { initRouteAvalanche, setRouteAvalanche } from './route_avalanche_view.js';
 import { initRouteWeather, setRouteWeather } from './route_weather_view.js';
+import { initRouteSummary, setSummaryRoute } from './route_summary.js';
 
 var DISPLAY_TOLERANCE_M = 3;   // Vereinfachung der Linie für die Darstellung; die Route selbst bleibt unverändert
 var MAX_ZOOM = 15;
+var REFIT_DELAY_MS = 400;   // so lange braucht das Routenmenü, bis es als Vollbreiten-Panel steht (Blöcke melden ihre Ergebnisse)
 
 var route = null, stats = null, title = '', loading = false, registered = false;
 var gpxText = '', savedId = null;   // Originaltext der geöffneten Route; Kennung im Speicher (null = nicht gespeichert)
@@ -127,6 +129,7 @@ function frame() { return new Promise(function (r) { requestAnimationFrame(funct
 async function load(readText, fileName, meta) {
   if (loading) return;
   loading = true;
+  var loaded = false;
   unwarn('route');
   btnLoad.disabled = true;
   setSourceStatus('route', STATUS_LOADING.state, STATUS_LOADING.text);
@@ -147,6 +150,7 @@ async function load(readText, fileName, meta) {
     title = meta ? meta.name : routeTitle(route, fileName);
     register();
     draw();
+    setSummaryRoute(route);   // zuerst: die Blöcke melden ihre Ergebnisse an die Befund-Zusammenfassung (CT-2)
     setRouteContext(route);   // nach draw(): clearLayers entfernt die Hervorhebung der Abschnitte
     setRouteAvalanche(route);
     setRouteWeather(route);
@@ -155,6 +159,7 @@ async function load(readText, fileName, meta) {
     map.closePopup();
     revealMap();
     fitPadded(map, route.bounds, MAX_ZOOM);
+    loaded = true;
   } catch (err) {
     console.error('Fehler beim Lesen der GPX-Datei', err);
     warn('route', 'Die Datei konnte nicht gelesen werden.');
@@ -162,7 +167,14 @@ async function load(readText, fileName, meta) {
     loading = false;
     showCurrent();
     saved.setCurrent(savedId);
+    if (loaded) refitAfterLayout(route);
   }
+}
+
+// Das Routenmenü wird nach dem Laden breiter und höher (Vollbreiten-Panel ab 1200 px, CT-2): die Route danach noch einmal auf die dann freie Karte einpassen.
+function refitAfterLayout(shown) {
+  if (!isFloating()) return;
+  setTimeout(function () { if (route === shown) fitPadded(map, route.bounds, MAX_ZOOM); }, REFIT_DELAY_MS);
 }
 
 function loadFile(file) {
@@ -203,6 +215,7 @@ function clearRoute() {
   savedId = null;
   profile.hide();
   routeLayer.clearLayers();
+  setSummaryRoute(null);
   setRouteContext(null);
   setRouteAvalanche(null);
   setRouteWeather(null);
@@ -220,6 +233,7 @@ export function initRoute() {
   fileInput = document.getElementById('route-file');
   info = document.getElementById('route-info');
   initRouteContext(document.getElementById('route-context'));
+  initRouteSummary(document.getElementById('route-summary'));
   initRouteAvalanche(document.getElementById('route-avalanche'));
   initRouteWeather(document.getElementById('route-weather'));
   profile = createProfile(document.getElementById('route-profile'), showPosition);

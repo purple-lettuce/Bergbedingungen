@@ -1,0 +1,177 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests route_summary_logic.js (Befund-Zusammenfassung „Was erwartet mich?“, CT-2)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+// Prüft die reine Logik: nur vorhandene Ergebnisse, je Eintrag Abschnitt in km, Quelle und Stand, nicht geladene Quellen werden genannt,
+// ohne Ergebnisse ein klarer Hinweis, keine Bewertung und keine Empfehlung. Das Panel selbst (Layout, Reihenfolge) prüft test_routebar.html.
+import * as T from '../js/route_summary_logic.js';
+
+var results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+function yes(cond, info) { if (!cond) throw new Error('nicht erfüllt' + (info ? ': ' + info : '')); }
+
+var SOURCE = { id: 'euregio', name: 'Euregio-Lawinenreport', attribution: 'Euregio', attribution_url: 'https://lawinen.report/more/open-data', report_url: 'https://lawinen.report/{main_date}', report_url_fallback: 'https://lawinen.report/' };
+function seg(over) {
+  return Object.assign({ regionId: 'R1', regionName: 'Testregion', sourceId: 'euregio', source: SOURCE, status: 'valid', fromKm: 1, toKm: 3.5, validFrom: '2026-12-05T06:00:00Z', validUntil: '2026-12-06T06:00:00Z',
+    publishedAt: '2026-12-05T06:00:00Z', mainDate: '2026-12-06', problemTypes: ['wind_slab'], eleMin: 2100, eleMax: 2589.6, level: 2, subdivision: null, uncertain: false, basis: 'route', reason: null, nearBoundary: false }, over || {});
+}
+function entry(title, meta, ranges) { return { key: title, title: title, meta: meta, ranges: ranges, firstKm: ranges[0][0], totalKm: 1, popupHtml: '<p>x</p>' }; }
+function context(over) {
+  return Object.assign({
+    protectedAreas: { state: 'ready', entries: [entry('Naturschutzgebiet Karwendel', 'Naturschutzgebiet', [[2.4, 26.6]])], info: { count: 2551, stand: '' } },
+    closures: { state: 'ready', entries: [entry('Weg gesperrt', 'Sperrung · Aktuell · bis 31.12.', [[5, 5.02]])], info: { count: 1243, stand: '05.12.2026, 06:51' } }
+  }, over || {});
+}
+function forecast(over) {
+  return Object.assign({ time: '2026-12-05T10:15', code: 3, temperature: 4.4, apparent: 1.2, wind: 12, gust: 30, precipitation: 0, freezingLevel: 2604, elevation: 1700, days: [{ tmax: 6, tmin: -2, precipitation: 0.5, gustMax: 40 }] }, over || {});
+}
+function wxPoint(role, km, ele) { return { role: role, km: km, lat: 47, lon: 11, ele: ele }; }
+function wx(list) { return { state: 'done', results: list }; }
+var READY_AV = { state: 'ready', result: { segments: [seg()], uncovered: [], routeKm: 3.5 } };
+var DONE_WX = wx([{ point: wxPoint('start', 0, 1800), state: 'ok', forecast: forecast() }]);
+
+function allText(sum) {
+  var out = [sum.title, sum.headline].concat(sum.missing, sum.notes);
+  sum.groups.forEach(function (g) { out.push(g.label); g.entries.forEach(function (e) { out.push(e.title, e.range, e.source, e.stand); e.facts.forEach(function (f) { out.push(f); }); }); });
+  return out.join('\n');
+}
+
+test('ohne Ergebnisse (alles noch offen): klarer Hinweis, jede nicht geladene Quelle wird genannt', function () {
+  var s = T.buildSummary(null);
+  eq(s.title, 'Was erwartet mich?');
+  eq(s.count, 0);
+  eq(s.groups, []);
+  eq(s.headline, 'Noch keine Ergebnisse: nicht alle Quellen sind geladen.');
+  eq(s.missing.length, 4);
+  ['Schutzgebiete', 'Sperrungen und Hinweise', 'Lawinenlage', 'Wetter'].forEach(function (name) {
+    yes(s.missing.some(function (t) { return t.indexOf(name + ':') === 0; }), name);
+  });
+  yes(/nicht geladen/.test(s.missing[3]) && /Knopfdruck/.test(s.missing[3]), s.missing[3]);
+});
+
+test('Quellen nicht verfügbar oder im Laden: genannt als nicht berücksichtigt, keine Einträge erfunden', function () {
+  var s = T.buildSummary({ context: { protectedAreas: { state: 'failed', entries: [] }, closures: { state: 'pending', entries: [] } }, avalanche: { state: 'failed', result: null }, weather: { state: 'loading', results: null } });
+  eq(s.count, 0);
+  eq(s.missing, ['Schutzgebiete: nicht verfügbar, hier nicht geprüft.', 'Sperrungen und Hinweise: werden noch geladen, hier noch nicht geprüft.',
+    'Lawinenlage: nicht verfügbar, hier nicht berücksichtigt.', 'Wetter: wird noch geladen, hier noch nicht berücksichtigt.']);
+  eq(s.headline, 'Noch keine Ergebnisse: nicht alle Quellen sind geladen.');
+  var l = T.buildSummary({ context: context(), avalanche: { state: 'loading', result: null }, weather: { state: 'idle', results: null } });
+  yes(l.missing.indexOf('Lawinenlage: wird noch geladen, hier noch nicht berücksichtigt.') >= 0);
+});
+
+test('alle Quellen geladen, aber nichts auf der Route: „Keine Ergebnisse“ und die Grenze der Aussage', function () {
+  var s = T.buildSummary({ context: context({ protectedAreas: { state: 'ready', entries: [], info: { count: 2551, stand: '' } }, closures: { state: 'ready', entries: [], info: { count: 3, stand: '' } } }),
+    avalanche: { state: 'ready', result: { segments: [], uncovered: [[0, 5]], routeKm: 5 } }, weather: wx([]) });
+  eq(s.count, 0);
+  eq(s.headline, 'Keine Ergebnisse: Die geladenen Quellen enthalten nichts zu dieser Route.');
+  yes(s.missing.indexOf('Lawinenlage: Die Route liegt in keiner Region der geladenen Berichte.') >= 0);
+  yes(s.notes.indexOf(T.LIMIT_NOTE) >= 0 && /keine Aussage über Risiken/.test(T.LIMIT_NOTE));
+});
+
+test('Schutzgebiete und Sperrungen: Abschnitt in km, Quelle, Stand (ohne Zeitangabe wird das gesagt)', function () {
+  var s = T.buildSummary({ context: context(), avalanche: null, weather: null });
+  var pa = s.groups[0], cl = s.groups[1];
+  eq(pa.id, 'protectedAreas'); eq(pa.label, 'Schutzgebiete');
+  eq(pa.entries[0], { title: 'Naturschutzgebiet Karwendel', range: 'km 2,4–26,6', firstKm: 2.4, facts: ['Naturschutzgebiet'], source: 'Digitize the Planet e.V.', stand: T.NO_STAND });
+  eq(cl.label, 'Sperrungen und Hinweise');
+  eq(cl.entries[0].range, 'bei km 5,0');
+  eq(cl.entries[0].facts, ['Sperrung · Aktuell · bis 31.12.']);
+  eq(cl.entries[0].stand, 'Stand: 05.12.2026, 06:51');
+  eq(s.headline, '2 Einträge aus 2 Quellen zur Route.');
+});
+
+test('mehrere Abschnitte eines Eintrags stehen in einer Zeile, Einträge je Quelle nach Kilometer sortiert', function () {
+  var e1 = entry('Später', 'Hinweis', [[8, 9]]), e2 = entry('Früher', 'Hinweis', [[1, 2], [4, 4.5]]);
+  var s = T.buildSummary({ context: context({ closures: { state: 'ready', entries: [e1, e2], info: { count: 2, stand: 'x' } } }), avalanche: null, weather: null });
+  var cl = s.groups.filter(function (g) { return g.id === 'closures'; })[0];
+  eq(cl.entries.map(function (e) { return e.title; }), ['Früher', 'Später']);
+  eq(cl.entries[0].range, 'km 1,0–2,0; km 4,0–4,5');
+});
+
+test('Lawinenlage: Region, Stufe, Höhe, Probleme, Quelle und Stand der Veröffentlichung', function () {
+  var s = T.buildSummary({ context: null, avalanche: READY_AV, weather: null });
+  var g = s.groups.filter(function (x) { return x.id === 'avalanche'; })[0], e = g.entries[0];
+  eq(g.label, 'Lawinenlage');
+  eq(e.title, 'Testregion');
+  eq(e.range, 'km 1,0–3,5');
+  eq(e.facts, ['Stufe 2 – Mäßig', 'Höhe der Route 2.100–2.590 m', 'Lawinenprobleme der Region: Triebschnee']);
+  eq(e.source, 'Euregio-Lawinenreport');
+  yes(/^Stand: .*05\.12\.2026.*Uhr$/.test(e.stand), e.stand);
+});
+
+test('Lawinenlage ohne gültigen Bericht: sagt „kein aktueller Lagebericht“, nie „keine Gefahr“; Stand nennt den Grund', function () {
+  var none = seg({ level: null, reason: 'none', publishedAt: null, status: 'none', eleMin: null, eleMax: null });
+  var exp = seg({ level: null, reason: 'expired', status: 'expired', fromKm: 3.5, toKm: 6 });
+  var s = T.buildSummary({ context: null, avalanche: { state: 'ready', result: { segments: [none, exp], uncovered: [[6, 8]], routeKm: 8 } }, weather: null });
+  var es = s.groups[0].entries;
+  eq(es[0].facts, ['Kein aktueller Lagebericht']);
+  eq(es[0].stand, 'Stand: kein aktueller Bericht');
+  yes(/^Kein aktueller Lagebericht \(letzter Bericht galt bis /.test(es[1].facts[0]), es[1].facts[0]);
+  yes(/^Stand: letzter Bericht vom .*05\.12\.2026.*Uhr$/.test(es[1].stand), es[1].stand);
+  yes(s.missing.indexOf('Lawinenlage: für km 6,0–8,0 liegt keine Region der geladenen Berichte vor.') >= 0, JSON.stringify(s.missing));
+  yes(!/keine Gefahr|ungefährlich|sicher/i.test(allText(s)));
+});
+
+test('Wetter: nur Stützpunkte mit Werten, Abschnitt „bei km“, Quelle Open-Meteo, Stand in Ortszeit, Nullgradgrenze und Höhe der Route ohne Wertung', function () {
+  var s = T.buildSummary({ context: null, avalanche: null, weather: wx([
+    { point: wxPoint('start', 0, 1800), state: 'ok', forecast: forecast() },
+    { point: wxPoint('highest', 12.34, 2500), state: 'error' },
+    { point: wxPoint('end', 20, null), state: 'ok', forecast: forecast({ freezingLevel: null }) }
+  ]) });
+  var g = s.groups.filter(function (x) { return x.id === 'weather'; })[0];
+  eq(g.entries.map(function (e) { return e.title + '|' + e.range; }), ['Start|bei km 0,0', 'Ziel|bei km 20,0']);
+  eq(g.entries[0].source, 'Open-Meteo');
+  eq(g.entries[0].stand, 'Stand: 10:15 (Ortszeit)');
+  eq(g.entries[0].facts, ['Bedeckt · 4 °C (gefühlt 1 °C) · Wind / Böen 12 / 30 km/h', 'Nullgradgrenze 2.600 m · Höhe der Route hier 1.800 m']);
+  eq(g.entries[1].facts[1], 'Nullgradgrenze – · Höhe der Route hier keine Höhe in der Datei');
+  yes(s.missing.indexOf('Wetter: für 2 von 3 Stützpunkten nicht abrufbar.') >= 0, JSON.stringify(s.missing));
+  var failed = T.buildSummary({ context: null, avalanche: null, weather: wx([{ point: wxPoint('start', 0, 1), state: 'error' }]) });
+  eq(failed.groups.filter(function (x) { return x.id === 'weather'; }), []);
+  yes(failed.missing.indexOf('Wetter: nicht abrufbar, hier nicht berücksichtigt.') >= 0);
+});
+
+test('Reihenfolge der Quellen: Schutzgebiete, Sperrungen und Hinweise, Lawinenlage, Wetter', function () {
+  var s = T.buildSummary({ context: context(), avalanche: READY_AV, weather: DONE_WX });
+  eq(s.groups.map(function (g) { return g.id; }), ['protectedAreas', 'closures', 'avalanche', 'weather']);
+  eq(s.count, 4);
+  eq(s.headline, '4 Einträge aus 4 Quellen zur Route.');
+  eq(s.missing, []);
+});
+
+test('jeder Eintrag hat Abschnitt in km, Quelle und Stand', function () {
+  var s = T.buildSummary({ context: context(), avalanche: READY_AV, weather: DONE_WX });
+  s.groups.forEach(function (g) {
+    g.entries.forEach(function (e) {
+      yes(/^(km \d|bei km \d)/.test(e.range), g.id + ' Abschnitt: ' + e.range);
+      yes(e.source && e.source.length > 2, g.id + ' Quelle');
+      yes(/^Stand: ./.test(e.stand), g.id + ' Stand: ' + e.stand);
+      yes(e.title, g.id + ' Titel');
+    });
+  });
+});
+
+test('keine Bewertung und keine Empfehlung im erzeugten Text', function () {
+  var s = T.buildSummary({ context: context(), avalanche: READY_AV, weather: DONE_WX });
+  var text = allText(s);
+  yes(!/gefährlich|Konflikt|ratsam|vermeiden|umgehen|Achtung|Vorsicht|Risikostufe|Tour (ist|nicht)|empfehle|sollten Sie|nicht begehen/i.test(text), text);
+  yes(/ohne neue Bewertung und ohne Empfehlung/.test(T.SCOPE_NOTE));
+  eq(s.notes, [T.SCOPE_NOTE, T.LIMIT_NOTE]);
+});
+
+test('Eingabe wird nicht verändert', function () {
+  var input = { context: context(), avalanche: READY_AV, weather: DONE_WX }, before = JSON.stringify(input);
+  T.buildSummary(input);
+  eq(JSON.stringify(input), before);
+});
+
+var passed = results.filter(function (r) { return r.ok; }).length;
+document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+</script>
