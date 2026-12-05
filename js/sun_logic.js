@@ -3,7 +3,7 @@
 // (mittlere Länge und Anomalie, Mittelpunktsgleichung, scheinbare Länge mit Aberration und Nutation, Zeitgleichung aus Länge minus Rektaszension).
 // Erwartete Abweichung: Richtung und Höhe unter 0,05 Grad, Auf- und Untergang etwa eine Minute in den mittleren Breiten.
 // Gilt für Jahre rund um 1900 bis 2100. Die Differenz zwischen Erdzeit und Weltzeit (etwa 70 Sekunden) wird vernachlässigt.
-// Grundlage für RI15g (Hangbesonnung) und RI15i (Sonne entlang der Route).
+// Grundlage für RI15g (Hangbesonnung, js/slope_sun_logic.js; hier der Einfallswinkel auf eine geneigte Fläche) und RI15i (Sonne entlang der Route).
 // Alle Winkel der Schnittstelle in Grad. Azimut: 0 = Nord, 90 = Ost, 180 = Süd, 270 = West. Zeit: JavaScript-Date oder Millisekunden (UTC).
 // Es wird nur die Geometrie gerechnet: ohne Gelände (Berge am Horizont) und ohne Wetter.
 
@@ -71,6 +71,19 @@ export function sunPosition(t, lat, lon) {
   az = ((az % 360) + 360) % 360;
   var altDeg = alt / RAD;
   return { azimuth: az, altitude: altDeg, apparentAltitude: altDeg + refraction(altDeg) };
+}
+
+// Einfallswinkel der Sonnenstrahlen auf eine geneigte Fläche (RI15g), in Grad: Winkel zwischen der Richtung zur Sonne und der Flächennormalen.
+// 0 = Sonne steht senkrecht über der Fläche, 90 = streifender Einfall, über 90 = die Sonne steht hinter der Fläche (Eigenschatten).
+// slopeDeg = Neigung der Fläche (0 = waagrecht, 90 = senkrechte Wand), aspectDeg = Azimut, in den die Fläche schaut (Hangrichtung, bergab gesehen;
+// 0 = Nord, 90 = Ost), sunAzimuthDeg und sunAltitudeDeg = Sonnenstand aus sunPosition. Gilt für jede Himmelsrichtung, auch auf der Südhalbkugel.
+// cos(Einfall) = sin(Höhe) cos(Neigung) + cos(Höhe) sin(Neigung) cos(Sonnenazimut - Hangrichtung). Null, wenn ein Wert keine Zahl ist.
+export function incidenceAngle(slopeDeg, aspectDeg, sunAzimuthDeg, sunAltitudeDeg) {
+  var v = [slopeDeg, aspectDeg, sunAzimuthDeg, sunAltitudeDeg];
+  for (var i = 0; i < 4; i++) if (typeof v[i] !== 'number' || !isFinite(v[i])) return null;
+  var s = RAD * slopeDeg, h = RAD * sunAltitudeDeg;
+  var c = Math.sin(h) * Math.cos(s) + Math.cos(h) * Math.sin(s) * Math.cos(RAD * (sunAzimuthDeg - aspectDeg));
+  return Math.acos(Math.max(-1, Math.min(1, c))) / RAD;
 }
 
 // Stundenwinkel (Tage, 1 = voller Umlauf) bei dem die Sonne mit Deklination dec die Höhe h0 (Grad) erreicht.

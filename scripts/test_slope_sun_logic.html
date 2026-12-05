@@ -1,0 +1,249 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests slope_sun_logic.js</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+// Referenzfälle sind "GERECHNET": Sie folgen aus der Geometrie von Hand, der Rechenweg steht im Test. Sie hängen nicht von den Annahmen der Umsetzung ab.
+// Grundformel: cos(Einfall) = sin(Höhe) cos(Neigung) + cos(Höhe) sin(Neigung) cos(Sonnenazimut - Hangrichtung); besonnt, wenn die Sonne über dem Horizont steht
+// und cos(Einfall) > 0. Ort: Innsbruck, 47,27 Nord, 11,39 Ost. Höchste Sonne: 90 - 47,27 + Deklination, also im Juni etwa 66,2 und im Dezember etwa 19,3 Grad.
+import * as S from '../js/sun_logic.js';
+import * as H from '../js/slope_sun_logic.js';
+
+var results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+function near(actual, expected, tol, what) { if (!(Math.abs(actual - expected) <= tol)) throw new Error((what || '') + ' erwartet ' + expected + ' ± ' + tol + ', erhalten ' + actual); }
+function minutes(a, b) { return (a.getTime() - b.getTime()) / 60000; }
+function utc(y, mo, d, h, mi) { return new Date(Date.UTC(y, mo - 1, d, h || 0, mi || 0)); }
+
+var LAT = 47.27, LON = 11.39;
+var SUMMER = utc(2026, 6, 21, 12), WINTER = utc(2026, 12, 21, 12);
+var SOUTH = { slope: 30, azimuthDeg: 180, flat: false }, NORTH = { slope: 30, azimuthDeg: 0, flat: false };
+var EAST_WALL = { slope: 90, azimuthDeg: 90, flat: false }, WEST_WALL = { slope: 90, azimuthDeg: 270, flat: false };
+var SOUTH_WALL = { slope: 90, azimuthDeg: 180, flat: false };
+var FLAT = { slope: 0, azimuthDeg: null, flat: true };
+function day(date, hang, opts) { return H.slopeSunDay(date, LAT, LON, hang, opts); }
+function sun(date) { return S.sunTimes(date, LAT, LON); }
+
+// ---- Einfallswinkel (sun_logic.js) ----
+test('Einfallswinkel: waagrechte Fläche, Sonne auf 30 Grad Höhe: 60 Grad zum Lot (90 - Höhe), unabhängig von der Richtung', function () {
+  near(S.incidenceAngle(0, 0, 100, 30), 60, 1e-9);
+  near(S.incidenceAngle(0, 250, 100, 30), 60, 1e-9);
+});
+
+test('Einfallswinkel: Sonne senkrecht auf die Fläche (Südhang 30 Grad, Sonne im Süden auf 60 Grad Höhe) ergibt 0', function () {
+  near(S.incidenceAngle(30, 180, 180, 60), 0, 1e-9);
+});
+
+test('Einfallswinkel: Nordhang 30 Grad, Sonne im Süden auf 60 Grad: 60 Grad (30 + 30 zum Lot), Sonne im Süden auf 30 Grad: 90 Grad (streifend)', function () {
+  near(S.incidenceAngle(30, 0, 180, 60), 60, 1e-9);
+  near(S.incidenceAngle(30, 0, 180, 30), 90, 1e-9);
+});
+
+test('Einfallswinkel: senkrechte Ostwand, Sonne im Osten am Horizont ergibt 0, im Westen 180, im Süden 90', function () {
+  near(S.incidenceAngle(90, 90, 90, 0), 0, 1e-9);
+  near(S.incidenceAngle(90, 90, 270, 0), 180, 1e-9);
+  near(S.incidenceAngle(90, 90, 180, 0), 90, 1e-9);
+});
+
+test('Einfallswinkel: Hangrichtung 360 und 0 sowie -90 und 270 sind gleich; ungültige Werte ergeben null', function () {
+  near(S.incidenceAngle(40, 360, 77, 25), S.incidenceAngle(40, 0, 77, 25), 1e-9);
+  near(S.incidenceAngle(40, -90, 77, 25), S.incidenceAngle(40, 270, 77, 25), 1e-9);
+  eq(S.incidenceAngle(NaN, 0, 0, 0), null); eq(S.incidenceAngle(30, null, 0, 0), null); eq(S.incidenceAngle('30', 0, 0, 0), null);
+});
+
+// ---- Referenzfälle über den Tag ----
+test('Südhang 30 Grad im Dezember: besonnt vom Aufgang bis zum Untergang. GERECHNET: am Aufgang (Azimut 126: cos A = sin(Dekl.) / cos(Breite) = -0,586, Höhe -0,83) ist cos(Einfall) = -0,012 + 0,5 * cos(54) = 0,28 > 0, die Höhe zählt', function () {
+  var d = day(WINTER, SOUTH), s = sun(WINTER);
+  eq(d.state, 'normal'); eq(d.intervals.length, 1);
+  near(minutes(d.firstLight, s.sunrise), 0, 1, 'erste Besonnung = Aufgang');
+  near(minutes(d.lastLight, s.sunset), 0, 1, 'letzte Besonnung = Untergang');
+  near(d.durationMinutes, s.dayLengthMinutes, 2);
+});
+
+test('Nordhang 30 Grad im Dezember: nie besonnt. GERECHNET: Nordhang ist im Eigenschatten, solange die Sonnenhöhe unter der Neigung liegt (am Mittag), und die höchste Sonne steht auf 19,3 Grad', function () {
+  var d = day(WINTER, NORTH), s = sun(WINTER);
+  eq(d.state, 'normal'); eq(d.intervals, []); eq(d.firstLight, null); eq(d.lastLight, null); eq(d.durationMinutes, 0);
+  if (!(d.dayLengthMinutes > 8 * 60)) throw new Error('Tag trotzdem 8 h und länger');
+  var noon = H.slopeSunAt(s.solarNoon, LAT, LON, NORTH);
+  eq(noon.lit, false); eq(noon.reason, 'selfShadow');
+  near(noon.altitude, 90 - LAT - 23.44, 0.15, 'höchste Sonne');
+});
+
+test('Nordhang 30 Grad im Juni: den ganzen Tag besonnt. GERECHNET: die Sonne steht am Aufgang (Azimut 54) vor dem Hang (cos(54) > 0) und mittags höher (66 Grad) als der Hang geneigt ist (30 Grad)', function () {
+  var d = day(SUMMER, NORTH), s = sun(SUMMER);
+  eq(d.intervals.length, 1);
+  near(minutes(d.firstLight, s.sunrise), 0, 1, 'erste Besonnung = Aufgang');
+  near(minutes(d.lastLight, s.sunset), 0, 1, 'letzte Besonnung = Untergang');
+  near(d.durationMinutes, s.dayLengthMinutes, 2);
+});
+
+test('Ostwand: besonnt vom Aufgang bis zum Sonnenmittag. GERECHNET: cos(Einfall) = cos(Höhe) cos(Azimut - 90) > 0 genau für Azimut von 0 bis 180, und die Sonne steht um den Mittag im Süden', function () {
+  [SUMMER, WINTER].forEach(function (date) {
+    var d = day(date, EAST_WALL), s = sun(date);
+    eq(d.intervals.length, 1);
+    near(minutes(d.firstLight, s.sunrise), 0, 1, 'Aufgang');
+    near(minutes(d.lastLight, s.solarNoon), 0, 1, 'Mittag');
+  });
+});
+
+test('Westwand: besonnt vom Sonnenmittag bis zum Untergang; Ost- und Westwand zusammen ergeben den Tag', function () {
+  [SUMMER, WINTER].forEach(function (date) {
+    var w = day(date, WEST_WALL), e = day(date, EAST_WALL), s = sun(date);
+    eq(w.intervals.length, 1);
+    near(minutes(w.firstLight, s.solarNoon), 0, 1, 'Mittag');
+    near(minutes(w.lastLight, s.sunset), 0, 1, 'Untergang');
+    near(w.durationMinutes + e.durationMinutes, s.dayLengthMinutes, 2, 'Summe');
+  });
+});
+
+test('Südwand im Juni: besonnt nur, solange die Sonne im Azimut zwischen 90 und 270 steht. GERECHNET: bei Azimut 90 gilt sin(Höhe) = sin(Dekl.) / sin(Breite) = 0,541, Höhe 32,8 Grad, sin(Stundenwinkel) = cos(Höhe) / cos(Dekl.), Stundenwinkel 66,4 Grad, also 4 h 25,6 min vor und nach dem Mittag. Toleranz 3 Minuten', function () {
+  var dec = 23.44 * Math.PI / 180, phi = LAT * Math.PI / 180;
+  var h = Math.asin(Math.sin(dec) / Math.sin(phi)), hourAngle = Math.asin(Math.cos(h) / Math.cos(dec)) * 180 / Math.PI;
+  var expected = hourAngle * 4;   // Minuten
+  near(expected, 4 * 60 + 25.6, 0.3, 'Handrechnung');
+  var d = day(SUMMER, SOUTH_WALL), s = sun(SUMMER);
+  eq(d.intervals.length, 1);
+  near(minutes(s.solarNoon, d.firstLight), expected, 3, 'Beginn vor dem Mittag');
+  near(minutes(d.lastLight, s.solarNoon), expected, 3, 'Ende nach dem Mittag');
+});
+
+test('Südwand im Dezember: vom Aufgang bis zum Untergang besonnt. GERECHNET: der Aufgang liegt bei Azimut 126, das ist zwischen 90 und 270', function () {
+  var d = day(WINTER, SOUTH_WALL), s = sun(WINTER);
+  eq(d.intervals.length, 1);
+  near(minutes(d.firstLight, s.sunrise), 0, 1, 'Aufgang');
+  near(minutes(d.lastLight, s.sunset), 0, 1, 'Untergang');
+});
+
+test('Nordwand im Dezember nie besonnt, im Juni nur morgens und abends in zwei Zeiträumen. GERECHNET: sie liegt im Licht, solange der Sonnenazimut unter 90 oder über 270 liegt; im Juni ist das vor 90 Grad Azimut (bis 4 h 25,6 min vor dem Mittag) und nach 270', function () {
+  eq(day(WINTER, { slope: 90, azimuthDeg: 0, flat: false }).intervals, []);
+  var d = day(SUMMER, { slope: 90, azimuthDeg: 0, flat: false }), s = sun(SUMMER);
+  eq(d.intervals.length, 2);
+  near(minutes(d.firstLight, s.sunrise), 0, 1, 'Aufgang');
+  near(minutes(s.solarNoon, d.intervals[0].end), 4 * 60 + 25.6, 3, 'Ende am Morgen');
+  near(minutes(d.intervals[1].start, s.solarNoon), 4 * 60 + 25.6, 3, 'Beginn am Abend');
+  near(minutes(d.lastLight, s.sunset), 0, 1, 'Untergang');
+});
+
+test('Flaches Gelände: besonnt, solange die Sonne über dem Horizont steht, ohne Richtung. Erste Besonnung = Aufgang, letzte = Untergang (Sommer und Winter)', function () {
+  [SUMMER, WINTER].forEach(function (date) {
+    var d = day(date, FLAT), s = sun(date);
+    eq(d.flat, true); eq(d.intervals.length, 1);
+    near(minutes(d.firstLight, s.sunrise), 0, 0.1, 'Aufgang');
+    near(minutes(d.lastLight, s.sunset), 0, 0.1, 'Untergang');
+    near(d.durationMinutes, s.dayLengthMinutes, 0.5, 'Dauer');
+    near(d.dayLengthMinutes, s.dayLengthMinutes, 1e-9);
+  });
+});
+
+test('Flach heißt flach, auch mit einer Hangrichtung: Kennzeichen flat = true und Neigung 12 Grad ergeben dasselbe wie ein waagrechter Punkt, Neigung 0 ebenfalls ohne Kennzeichen', function () {
+  var a = day(WINTER, FLAT), b = day(WINTER, { slope: 12, azimuthDeg: 0, flat: true }), c = day(WINTER, { slope: 0, azimuthDeg: 0 });
+  eq(b.firstLight.getTime(), a.firstLight.getTime()); eq(b.lastLight.getTime(), a.lastLight.getTime());
+  eq(c.firstLight.getTime(), a.firstLight.getTime()); eq(c.flat, true);
+});
+
+test('Schwach geneigter Nordhang (3 Grad, nicht als flat gekennzeichnet) wird im Dezember später besonnt als flaches Gelände. GERECHNET: besonnt erst, wenn tan(Höhe) > tan(3 Grad) * (-cos(Azimut)); am Morgen (Aufgangsazimut 126, cos = -0,59) ab Höhe etwa 1,8 Grad statt -0,83, also etwa 2,6 Grad später; die Sonne steigt dort mit 15 Grad/h * cos(Breite) * sin(54) = 0,137 Grad pro Minute, also etwa 19 Minuten', function () {
+  var flat = day(WINTER, FLAT), n = day(WINTER, { slope: 3, azimuthDeg: 0, flat: false });
+  var late = minutes(n.firstLight, flat.firstLight);
+  near(late, 19, 3, 'Verzögerung am Morgen');
+  near(minutes(flat.lastLight, n.lastLight), late, 3, 'am Abend gleich viel früher');
+});
+
+test('Polartag (Tromsø 21.6., flach): eine Besonnung über den ganzen Sonnentag, erste und letzte Besonnung sind die Tagesgrenzen; Polarnacht: keine', function () {
+  var d = H.slopeSunDay(utc(2026, 6, 21, 12), 69.65, 18.96, FLAT);
+  eq(d.state, 'polarDay'); eq(d.intervals.length, 1);
+  eq(d.firstLight.getTime(), d.dayStart.getTime()); eq(d.lastLight.getTime(), d.dayEnd.getTime());
+  near(d.durationMinutes, 1440, 1e-6); eq(d.dayLengthMinutes, 1440);
+  var n = H.slopeSunDay(utc(2026, 12, 21, 12), 69.65, 18.96, FLAT);
+  eq(n.state, 'polarNight'); eq(n.intervals, []); eq(n.firstLight, null); eq(n.durationMinutes, 0);
+});
+
+test('Südhalbkugel (Kapstadt, Januar): am Sonnenmittag steht die Sonne im Norden, eine Nordwand ist besonnt, eine Südwand im Eigenschatten', function () {
+  var lat = -33.92, lon = 18.42, noon = S.sunTimes(utc(2026, 1, 15, 12), lat, lon).solarNoon;
+  eq(H.slopeSunAt(noon, lat, lon, { slope: 90, azimuthDeg: 0, flat: false }).lit, true);
+  var south = H.slopeSunAt(noon, lat, lon, { slope: 90, azimuthDeg: 180, flat: false });
+  eq(south.lit, false); eq(south.reason, 'selfShadow');
+});
+
+// ---- Zeitpunkt ----
+test('slopeSunAt: Gründe lit, night und selfShadow, Pflichtfeld horizon', function () {
+  var s = sun(WINTER);
+  var lit = H.slopeSunAt(s.solarNoon, LAT, LON, SOUTH);
+  eq([lit.lit, lit.reason, lit.horizon], [true, 'lit', 'none']);
+  var night = H.slopeSunAt(new Date(s.solarNoon.getTime() + 12 * 3600000), LAT, LON, SOUTH);
+  eq([night.lit, night.reason], [false, 'night']);
+  var shade = H.slopeSunAt(s.solarNoon, LAT, LON, NORTH);
+  eq([shade.lit, shade.reason], [false, 'selfShadow']);
+  if (!(shade.incidenceDeg > 90 && lit.incidenceDeg < 90)) throw new Error('Einfallswinkel passt nicht zum Grund');
+});
+
+test('slopeSunAt und der Tagesverlauf sind miteinander stimmig: kurz nach der ersten und vor der letzten Besonnung besonnt, kurz davor und danach nicht', function () {
+  var d = day(SUMMER, EAST_WALL);
+  eq(H.slopeSunAt(d.firstLight.getTime() + 30000, LAT, LON, EAST_WALL).lit, true);
+  eq(H.slopeSunAt(d.firstLight.getTime() - 30000, LAT, LON, EAST_WALL).lit, false);
+  eq(H.slopeSunAt(d.lastLight.getTime() - 30000, LAT, LON, EAST_WALL).lit, true);
+  eq(H.slopeSunAt(d.lastLight.getTime() + 30000, LAT, LON, EAST_WALL).lit, false);
+});
+
+test('Zeit als Millisekunden und als Date gleichwertig', function () {
+  var t = utc(2026, 5, 5, 9, 30);
+  eq(H.slopeSunAt(t.getTime(), LAT, LON, SOUTH), H.slopeSunAt(t, LAT, LON, SOUTH));
+});
+
+// ---- Pflichtfeld, Optionen, Eingaben ----
+test('Pflichtfeld horizon: none und Methodentext mit dem Vorbehalt auf Fernschatten', function () {
+  var d = day(SUMMER, SOUTH);
+  eq(d.horizon, 'none');
+  if (d.method.indexOf('umliegende Berge') < 0) throw new Error('Vorbehalt fehlt im Methodentext');
+  eq(H.HORIZON, 'none');
+});
+
+test('Hangrichtung wird normalisiert: 540, -180 und 180 ergeben dasselbe', function () {
+  var a = day(SUMMER, { slope: 40, azimuthDeg: 180 }), b = day(SUMMER, { slope: 40, azimuthDeg: 540 }), c = day(SUMMER, { slope: 40, azimuthDeg: -180 });
+  eq(b.firstLight.getTime(), a.firstLight.getTime()); eq(c.lastLight.getTime(), a.lastLight.getTime());
+});
+
+test('Sonnentag: jede Uhrzeit desselben Sonnentags gibt dasselbe Ergebnis', function () {
+  var a = day(utc(2026, 10, 1, 3), SOUTH), b = day(utc(2026, 10, 1, 17), SOUTH);
+  eq(a.firstLight.getTime(), b.firstLight.getTime()); eq(a.lastLight.getTime(), b.lastLight.getTime());
+});
+
+test('Abtastabstand: 1 Minute und 5 Minuten geben dieselben Zeiten (Übergänge sind auf eine Sekunde genau), die Option stepMinutes steht im Ergebnis', function () {
+  var a = day(SUMMER, SOUTH_WALL, { stepMinutes: 1 }), b = day(SUMMER, SOUTH_WALL);
+  eq(a.stepMinutes, 1); eq(b.stepMinutes, H.STEP_MINUTES);
+  near(minutes(a.firstLight, b.firstLight), 0, 0.05); near(minutes(a.lastLight, b.lastLight), 0, 0.05);
+});
+
+test('Horizontwinkel wählbar: bei -6 Grad beginnt flache Besonnung 20 bis 40 Minuten vor dem Aufgang (wie sunTimes)', function () {
+  var a = day(utc(2026, 10, 1, 12), FLAT), c = day(utc(2026, 10, 1, 12), FLAT, { altitude: -6 });
+  var diff = minutes(a.firstLight, c.firstLight);
+  if (!(diff > 20 && diff < 40)) throw new Error('Unterschied ' + diff + ' Minuten');
+});
+
+test('Unbekannter oder ungültiger Hang ergibt null: keine Neigung, Neigung außerhalb 0 bis 90, geneigt ohne Hangrichtung (unbekannt, nicht flach)', function () {
+  [null, undefined, {}, { slope: null, azimuthDeg: 0, flat: false }, { slope: NaN, azimuthDeg: 0 }, { slope: '30', azimuthDeg: 0 }, { slope: -1, azimuthDeg: 0 },
+    { slope: 91, azimuthDeg: 0 }, { slope: 20, azimuthDeg: null, flat: false }, { slope: 20 }, { slope: 20, azimuthDeg: NaN }].forEach(function (h) {
+    eq(day(SUMMER, h), null); eq(H.slopeSunAt(SUMMER, LAT, LON, h), null);
+  });
+});
+
+test('Ungültiger Ort oder ungültige Zeit ergibt null', function () {
+  eq(H.slopeSunDay(SUMMER, 91, 11, SOUTH), null); eq(H.slopeSunDay(SUMMER, 47, 181, SOUTH), null); eq(H.slopeSunDay(new Date(NaN), 47, 11, SOUTH), null);
+  eq(H.slopeSunDay(undefined, 47, 11, SOUTH), null); eq(H.slopeSunDay(SUMMER, '47', 11, SOUTH), null);
+  eq(H.slopeSunAt(new Date(NaN), 47, 11, SOUTH), null); eq(H.slopeSunAt(SUMMER, NaN, 11, SOUTH), null);
+});
+
+test('Eine Probe aus terrainAspect/routeAspect passt direkt: Felder slope, azimuthDeg, flat', function () {
+  var probe = { km: 1.2, lat: 47, lon: 11, slope: 30, azimuthDeg: 180, sector: 'S', flat: false, ele: 2000, source: 'x', kind: 'y', error: null };
+  eq(day(WINTER, probe).intervals.length, 1);
+});
+
+var passed = results.filter(function (r) { return r.ok; }).length;
+document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+</script>
