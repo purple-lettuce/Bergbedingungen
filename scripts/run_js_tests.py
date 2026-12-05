@@ -2,7 +2,7 @@
 """Führt die JavaScript-Tests (scripts/test_*.html: Lawinenlage, Schutzgebiete, Datenstatus-Leiste, Layout, Bottom Sheet, globale Suche, Landing Page, GPX-Parser, Routenmodell, Route laden, Routenstatistik, Höhenprofil, Routenverwaltung, Routenschnitt, Route entlang, Lawinenlage entlang, Lawinentexte, Wetter entlang, Wettertexte) in einem Headless-Browser aus.
 
 Gebraucht wird Chrome, Chromium oder Edge. Ohne Browser endet das Skript mit Hinweis (Exit 0), mit
---require-browser mit Fehler. Aufruf: python3 scripts/run_js_tests.py [--require-browser]
+--require-browser mit Fehler. Aufruf: python3 scripts/run_js_tests.py [--require-browser] [test_seite.html ...] (ohne Seiten: alle aus PAGES)
 """
 import functools
 import http.server
@@ -17,7 +17,39 @@ import threading
 import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-PAGES = ["test_avalanche_logic.html", "test_avalanche_frontend.html", "test_protected_areas.html", "test_status_bar_logic.html", "test_layout.html", "test_sidebar.html", "test_layer_names.html", "test_scale.html", "test_nowcast.html", "test_slope_logic.html", "test_routebar.html", "test_sheet_logic.html", "test_search_logic.html", "test_landing.html", "test_gpx.html", "test_route_model.html", "test_route_load.html", "test_route_stats.html", "test_profile.html", "test_route_store.html", "test_route_overlay.html", "test_route_context.html", "test_route_avalanche.html", "test_route_avalanche_logic.html", "test_route_weather.html", "test_route_weather_logic.html", "test_dem_logic.html", "test_point_info_logic.html", "test_point_info.html", "test_dem_tiff.html", "test_dem.html"]
+PAGES = [
+    "test_avalanche_logic.html",
+    "test_avalanche_frontend.html",
+    "test_protected_areas.html",
+    "test_status_bar_logic.html",
+    "test_layout.html",
+    "test_sidebar.html",
+    "test_layer_names.html",
+    "test_scale.html",
+    "test_nowcast.html",
+    "test_slope_logic.html",
+    "test_routebar.html",
+    "test_sheet_logic.html",
+    "test_search_logic.html",
+    "test_landing.html",
+    "test_gpx.html",
+    "test_route_model.html",
+    "test_route_load.html",
+    "test_route_stats.html",
+    "test_profile.html",
+    "test_route_store.html",
+    "test_route_overlay.html",
+    "test_route_context.html",
+    "test_route_avalanche.html",
+    "test_route_avalanche_logic.html",
+    "test_route_weather.html",
+    "test_route_weather_logic.html",
+    "test_dem_logic.html",
+    "test_point_info_logic.html",
+    "test_point_info.html",
+    "test_dem_tiff.html",
+    "test_dem.html",
+]
 REALTIME_PAGES = {"test_routebar.html", "test_route_store.html", "test_route_overlay.html", "test_route_avalanche.html", "test_route_weather.html", "test_dem_tiff.html", "test_dem.html"}   # brauchen echte Zeit (IndexedDB läuft in einem eigenen Thread); laufen über scripts/cdp_client.py
 CANDIDATES = [
     os.environ.get("BROWSER", ""),
@@ -55,7 +87,7 @@ def main(argv):
     base = "http://127.0.0.1:%d/scripts/" % server.server_address[1]
     exit_code = 0
     try:
-        for page in PAGES:
+        for page in [a for a in argv if not a.startswith("--")] or PAGES:
             print("== " + page)
             exit_code |= run_page(browser, base + page)
     finally:
