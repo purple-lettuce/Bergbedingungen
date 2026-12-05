@@ -1,6 +1,6 @@
 # Mountain Radar – Route Intelligence Plan
 
-> Status: Arbeitsplan. RI0 bis RI12 sind umgesetzt (Stand 27.11.2026), alles ab RI13 ist Plan. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP. Nach vollständiger Umsetzung wird dieser Plan gelöscht und Dauerhaftes (Entscheidungen E1 bis E18, Regeln) in ROADMAP und DATENQUELLEN übernommen.
+> Status: Arbeitsplan. RI0 bis RI13a sind umgesetzt (Stand 05.12.2026), alles ab RI13b ist Plan. Der Gesamtstand steht in der Plattform-Landkarte der ROADMAP. Nach vollständiger Umsetzung wird dieser Plan gelöscht und Dauerhaftes (Entscheidungen E1 bis E18, Regeln) in ROADMAP und DATENQUELLEN übernommen.
 >
 > Ziel: Mountain Radar entwickelt sich in kleinen, einzeln mergebaren Schritten von der Kartenplattform zur Verarbeitung eigener Touren (Route Intelligence) und darauf aufbauend zur Alpine Risk Intelligence.
 >
@@ -613,7 +613,7 @@ Ebene 3 · Stufe 3.1. Status: Erledigt (Ende November 2026). Schicht: Datenzugri
 
 ### RI13 – Steigung entlang der Route
 
-Ebene 3 · Stufe 3.2. Status: Geplant. Zwei PRs: RI13a Logik, RI13b Anzeige.
+Ebene 3 · Stufe 3.2. Status: RI13a umgesetzt, RI13b geplant. Zwei PRs: RI13a Logik, RI13b Anzeige.
 
 **Ziel:** Hangneigung des Geländes je Routenabschnitt.
 
@@ -621,6 +621,17 @@ Ebene 3 · Stufe 3.2. Status: Geplant. Zwei PRs: RI13a Logik, RI13b Anzeige.
 - RI13a: Neigung aus dem DEM (Umfeld des Punktes, nicht aus der verrauschten GPX-Linie); Methode dokumentiert (Fenstergröße, Unterschied Wegneigung/Hangneigung); je Abschnitt Mittel und Maximum.
 - RI13b: Anzeige in Klassen (z. B. unter 30°, 30° bis 35°, 35° bis 40°, über 40°; Klassengrenzen mit Quelle) in Liste und Profil.
 - Hinweis: Neigung aus einem Modell begrenzter Auflösung; keine Aussage über Lawinengefahr.
+
+**Umsetzung (RI13a):** Modul `js/route_slope_logic.js` (reine Logik, kein DOM, kein eigenes Netz), Tests `scripts/test_route_slope_logic.html`. Der Höhenabruf kommt über `opts.elevationsAlong` herein (im Betrieb `elevationsAlong` aus `js/dem.js`). Der Rechenkern `hornSlope` aus `js/slope_logic.js` (UX7d) wird unverändert wiederverwendet.
+
+**Methode:**
+- **Hangneigung, nicht Wegneigung.** Die Neigung kommt aus dem Höhenmodell im Umfeld des Punktes, nicht aus der GPX-Linie. Die Wegneigung (Höhenunterschied der Linie durch ihre Länge) ist null, wenn der Weg quer am Hang entlangführt, und von den GPX-Höhen verrauscht. Die Hangneigung ist der steilste Gradient des Geländes an dieser Stelle, unabhängig von der Wegrichtung und ohne die GPX-Höhen. Die Werte gelten für das Gelände, nicht für den Weg (Test: Weg quer zum 35°-Hang hat Wegneigung 0°, Hangneigung 35°).
+- **Fenster:** 3x3 Stützstellen im Abstand `STEP_M` = 30 m (etwa die Zellgröße von Copernicus GLO-30), also 60 m x 60 m um den Punkt, Nord oben. Jede Stützstelle fragt die Höhe bilinear interpoliert über das DEM ab; das Horn-Verfahren (wie GDAL und ArcGIS) rechnet daraus die Neigung in Grad. Das Fenster glättet: Rinnen, Steilstufen und Grate unter etwa 60 m Breite fallen heraus, steile Hänge werden eher unterschätzt (Test: 20 m breite 45°-Stufe wird bei 30 m Schritt zu unter 30° geglättet, bei 5 m Schritt erkannt). Für feinere Quellen (BEV, swissALTI3D) wird `stepM` kleiner gewählt (5 bis 10 m). Das Modell ist ein Oberflächenmodell: Wald und Gebäude erscheinen steiler.
+- **Proben:** Die Route wird alle `SAMPLE_M` = 50 m abgetastet (Start und Ziel eingeschlossen, `sampleAlong`), bei langen Routen gröber (Richtwert `MAX_SAMPLES` = 2000, plus Ziel, also höchstens 2001 x 9 = 18 009 Höhenabrufe). Je Probe 9 Höhenabrufe.
+- **Abschnitt:** Mittel (Mittelwert der Probenwerte in Grad, bei nahezu gleichen Abständen näherungsweise streckengewichtet) und Maximum (größte Probe, mit Ort `maxKm`). Das Maximum ist der empfindlichste Wert (eine Probe, Modellrauschen) und keine Aussage über den steilsten Meter. Abschnitte sind entweder gleich lange (`sectionM`, Standard 500 m, ganze Zahl von Abschnitten, mindestens einer) oder eigene (`sections`, z. B. aus der Lawinenlage). Eine Probe gehört zum Abschnitt mit `fromKm <= km < toKm`, das Ziel zum letzten.
+- **Fehlende Höhe:** NoData oder nicht verfügbare Kachel macht die Probe unbekannt (`slope: null`, `error` nennt den Grund), nie 0 und nie eine Schätzung aus den übrigen Stützstellen. Ein Abschnitt zählt `n` (bekannte) und `total` (alle) Proben; ohne bekannte Probe sind Mittel und Maximum `null`.
+- **Ergebnis von `routeSlope(route, opts)`:** `{ samples: [{ km, lat, lon, slope, ele, source, kind, error }], sections: [{ fromKm, toKm, n, total, meanDeg, maxDeg, maxKm }], summary, stepM, sampleM, windowM, source, kind, unknown, method }`; `source` und `kind` sind einheitlich oder `'mixed'`. `method` ist der Anzeigetext (`METHOD_TEXT`) für RI13b. Keine Aussage über Lawinengefahr. Lücken der Route (`route.gaps`) werden nicht gesondert behandelt.
+- **Übergabe an RI13b:** Klassen (Grenzen 30, 35, 40, 45 Grad) bleiben Sache der Anzeige; `SLOPE_CLASSES` in `js/slope_logic.js` liegt bereit.
 
 **Nicht im Umfang:** Exposition, Lawinengelände-Klassifikation, Bewertung.
 
