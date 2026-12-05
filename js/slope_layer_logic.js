@@ -154,6 +154,7 @@ export function assembleRegion(grids, box, marginM) {
   var data = new Float32Array(width * height).fill(NaN);
   grids.forEach(function (g) {
     if (!g || g.cell !== cell) return;
+    if (g.ensure) g.ensure(e0, e0 + width * cell, n0 - height * cell, n0);   // Raster mit Entpacken bei Bedarf (CT-3b): nur die Blöcke dieses Ausschnitts entpacken
     var cs = Math.round((g.e0 - e0) / cell), rs = Math.round((n0 - g.n0) / cell);
     var c0 = Math.max(0, -cs), c1 = Math.min(g.width, width - cs);
     if (c1 <= c0) return;

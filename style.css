@@ -765,6 +765,12 @@ span.mr-slope-sw.mr-slope-sw--clear { background: none; border: 1px dashed var(-
 .mr-slope-legend .pa-list li { padding: var(--mr-space-xs) 0; }
 .mr-slope-note { display: flex; flex-direction: column; gap: var(--mr-space-xs); width: min(260px, calc(100vw - 32px)); box-shadow: var(--mr-shadow-sm); line-height: 1.35; }
 .mr-slope-note__status { color: var(--mr-text); font-weight: 600; }
+/* Kartenlayer Sonne und Schatten (CT-3b): Zellen von 20 m bleiben als Raster sichtbar (keine Glättung); Karte mit Zeitwahl links oben unter dem Maßstab, Eingabefelder mindestens 44 px hoch */
+.mr-sunshade-layer .leaflet-tile { image-rendering: pixelated; }
+.mr-sunmap-note { display: flex; flex-direction: column; gap: var(--mr-space-xs); width: min(300px, calc(100vw - 32px)); box-shadow: var(--mr-shadow-sm); line-height: 1.35; }
+.mr-sunmap-note__status { color: var(--mr-text); font-weight: 600; }
+.mr-sunmap-note .mr-sun__field { flex: 1 1 7rem; min-width: 0; }
+.mr-sunmap-note .mr-sun__field input { min-height: 44px; width: 100%; box-sizing: border-box; }
 .mr-slope__shares { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--mr-space-xs) var(--mr-space-md); }
 .mr-slope__share { display: flex; align-items: center; gap: var(--mr-space-xs); }
 /* Sonne und Schatten (RI15j): Band im Höhenprofil, Farbfelder in Legende und Liste, Zeitwahl. Eigene Palette in Blautönen von hell (Sonne) nach dunkel (Schatten, Nacht),

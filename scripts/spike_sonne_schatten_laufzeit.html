@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Messung Rechenzeit Kartenlayer Sonne und Schatten (CT-3b)</title>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../style.css">
+<pre id="result">läuft …</pre>
+<div id="map"></div>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script type="module">
+// Messung der Rechenzeit des Layers Sonne und Schatten für einen typischen Kartenausschnitt (Budget 2 s, CT-3b). Nicht Teil der Anwendung. Lädt echte Höhenkacheln von swisstopo
+// (Netz nötig) und misst im Browser. Aufruf mit Adressparametern: ?w=1440&h=900&lat=46.80&lon=9.84&z=15 (Größe des Kartenausschnitts in CSS-Pixeln, Mitte, Zoomstufe).
+// Die Drosselung der CPU setzt scripts/messung_sonne_schatten.py über das DevTools-Protokoll (Emulation.setCPUThrottlingRate); das Ergebnis steht in window.__result und im Element #result.
+//
+// Gemessen werden getrennt:
+//   Entpacken (LZW) der Höhenkacheln (loader.stats.decodeMs), Gelände je Zelle (Neigung und Hangrichtung, terrainMs), Zeichnen mit Sonnenstand (paintMs) – das ist die Rechenzeit auf dem Hauptthread –,
+//   dazu die Gesamtzeit mit Netz (Wanduhr, nur zur Einordnung: sie hängt vom Netz ab) und die Zeit bei geändertem Datum oder geänderter Uhrzeit (ohne Abruf), sowie ein zweiter Durchlauf mit
+//   gemerkten Kacheln (kein Netz, kein Entpacken).
+import { createSunLayer } from '../js/sun_layer.js';
+import { createLoader } from '../js/slope_layer_data.js';
+
+var q = new URLSearchParams(location.search);
+var W = +q.get('w') || 1440, H = +q.get('h') || 900, LAT = +q.get('lat') || 46.80, LON = +q.get('lon') || 9.84, Z = +q.get('z') || 15, REP = +q.get('rep') || 5, LAZY = q.get('lazy') !== '0';
+var box = document.getElementById('map');
+box.style.cssText = 'width:' + W + 'px;height:' + H + 'px';
+if (q.get('keep')) document.getElementById('result').style.cssText = 'position:absolute;left:-9999px';   // Bild zur Ansicht: nur die Karte
+
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function r1(x) { return Math.round(x * 10) / 10; }
+function med(a) { var s = a.slice().sort(function (x, y) { return x - y; }); return s[Math.floor(s.length / 2)]; }
+async function settle(layer, timeoutMs) {
+  var t0 = performance.now();
+  while (performance.now() - t0 < timeoutMs) {
+    if (layer.getCounts().pending === 0 && layer._noTilesToLoad()) { await wait(50); if (layer.getCounts().pending === 0) return true; }
+    await wait(25);
+  }
+  return false;
+}
+
+async function run() {
+  var map = L.map(box, { zoomControl: false, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
+  map.setView([LAT, LON], Z, { animate: false });
+  L.gridLayer({ maxZoom: 18 }).addTo(map);
+  var loader = createLoader({ lazy: LAZY }), layer = createSunLayer({ loader: loader, now: function () { return Date.UTC(2026, 11, 21, 8, 0); } });   // 21.12.2026, 09:00 UTC+1; die Uhrzeit bestimmt die Rechenzeit nicht
+  var out = { w: W, h: H, lat: LAT, lon: LON, z: Z, lazy: LAZY, ua: navigator.userAgent, cores: navigator.hardwareConcurrency };
+  if (q.get('base')) L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.pixelkarte-farbe/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 18 }).addTo(map);   // nur für Bilder zur Ansicht
+
+  // Durchlauf 1: kalt, mit Netz
+  var t0 = performance.now();
+  layer.addTo(map);
+  var ready = await settle(layer, 150000);
+  var wall = performance.now() - t0, tm = layer.getTiming(), st = loader.stats, c = layer.getCounts();
+  out.ready = ready; out.status = layer.getStatus().id;
+  // computeMs = Rechenzeit auf dem Hauptthread ohne Netz: Raster zusammensetzen (bei lazy samt Entpacken der gebrauchten Blöcke), Gelände, Zeichnen; ohne lazy kommt das Entpacken der ganzen Kacheln hinzu
+  out.cold = {
+    wallMs: r1(wall), tiles: tm.tiles, cells: tm.cells, cellsPerTile: tm.tiles ? Math.round(tm.cells / tm.tiles) : 0, counts: c,
+    elevationTiles: st.tileRequests, stacRequests: st.stacRequests, megabytes: r1(st.tileBytes / 1048576), blocksDecoded: st.blocks,
+    decodeMs: r1(st.decodeMs), regionMs: r1(tm.regionMs), terrainMs: r1(tm.terrainMs), paintMs: r1(tm.paintMs),
+    computeMs: r1(tm.regionMs + tm.terrainMs + tm.paintMs + (LAZY ? 0 : st.decodeMs))
+  };
+  var km2 = (W * H) * Math.pow(156543.03392804097 * Math.cos(LAT * Math.PI / 180) / Math.pow(2, Z), 2) / 1e6;
+  out.viewKm2 = r1(km2);
+  if (q.get('keep')) {   // nur für Bilder zur Ansicht: Layer bleibt an, Datum und Uhrzeit aus der Adresse
+    if (q.get('date')) layer.setTime(q.get('date'), q.get('time') || '12:00');
+    await wait(1500);
+    return out;
+  }
+
+  // Durchlauf 2: Datum oder Uhrzeit ändern (ohne Abruf): nur Sonnenstand und Zeichnen
+  var times = [['2026-06-21', '12:00'], ['2026-12-21', '09:00'], ['2026-03-20', '15:30'], ['2026-12-21', '12:00'], ['2026-09-23', '07:45']], reps = [];
+  for (var i = 0; i < REP; i++) { var a = performance.now(); layer.setTime(times[i % times.length][0], times[i % times.length][1]); reps.push(performance.now() - a); }
+  out.timeChange = { runsMs: reps.map(r1), medianMs: r1(med(reps)), maxMs: r1(Math.max.apply(null, reps)) };
+
+  // Durchlauf 3: Layer aus und wieder an, Kacheln im Speicher: Gelände und Zeichnen ohne Netz (und ohne Entpacken, soweit die Blöcke schon da sind)
+  layer.remove(); layer.resetTiming();
+  var d0 = st.decodeMs, b0 = st.blocks, t1 = performance.now();
+  layer.addTo(map);
+  var ready2 = await settle(layer, 60000), wall2 = performance.now() - t1, tm2 = layer.getTiming();
+  out.warm = {
+    ready: ready2, wallMs: r1(wall2), tiles: tm2.tiles, regionMs: r1(tm2.regionMs), terrainMs: r1(tm2.terrainMs), paintMs: r1(tm2.paintMs), computeMs: r1(tm2.regionMs + tm2.terrainMs + tm2.paintMs),
+    decodeMsAdded: r1(loader.stats.decodeMs - d0), blocksAdded: loader.stats.blocks - b0, tileRequestsAdded: loader.stats.tileRequests - st.tileRequests
+  };
+  layer.remove();
+  return out;
+}
+
+run().then(function (o) { window.__result = o; document.getElementById('result').textContent = JSON.stringify(o, null, 1); },
+  function (e) { window.__result = { error: String(e && e.stack || e) }; document.getElementById('result').textContent = String(e && e.stack || e); });
+</script>

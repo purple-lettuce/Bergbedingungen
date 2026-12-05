@@ -1,0 +1,554 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Kartenlayer Sonne und Schatten (CT-3b)</title>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../style.css">
+<pre id="result">läuft …</pre>
+<div id="map" style="width:900px;height:600px"></div>
+<div id="frames"></div>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py --require-browser test_sun_layer.html. Kein Netz: Höhenquelle und Kachelliste sind durch künstliche Raster ersetzt
+// (Raster 20 m, Gelände je Zelle, Sonnenstand und Schatten gegen die Hangbesonnung aus RI15g, Zeit und Zeitzone, Leaflet-Layer, Bedienfeld, Legende und Hinweistext in der
+// echten Anwendung app.html). Die Rechenzeit für einen echten Kartenausschnitt misst scripts/spike_sonne_schatten_laufzeit.html.
+import * as S from '../js/sun_layer_logic.js';
+import * as P from '../js/slope_layer_logic.js';
+import { createSunLayer } from '../js/sun_layer.js';
+import { createSlopeLayer } from '../js/slope_layer.js';
+import { createLoader } from '../js/slope_layer_data.js';
+import { buildSunLegend } from '../js/sun_legend.js';
+import { HINT } from '../js/route_sun_view_logic.js';
+import { slopeSunAt, slopeSunFor } from '../js/slope_sun_logic.js';
+import { sunPosition } from '../js/sun_logic.js';
+import { lv95ToWgs84, wgs84ToLv95 } from '../js/slope_reference_logic.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function near(a, b, tol) { if (a == null || !(Math.abs(a - b) <= tol)) throw new Error('erwartet ' + b + ' ± ' + tol + ', erhalten ' + a); }
+function ok(c, msg) { if (!c) throw new Error(msg || 'Bedingung verletzt'); }
+function has(text, part) { if (String(text).indexOf(part) < 0) throw new Error('"' + part + '" fehlt in: ' + text); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function txt(e) { return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+
+var E0 = 2780000, N0 = 1186000;   // Ecke von vier Kacheln (Davos)
+
+// ---- künstliche Raster: 500 × 500 Zellen zu 2 m, Höhe als Funktion von (E, N) in LV95 ----
+function makeGrid(key, height) {
+  var p = key.split('-').map(Number), e0 = p[0] * 1000, n0 = (p[1] + 1) * 1000, data = new Float32Array(500 * 500);
+  for (var r = 0; r < 500; r++) for (var c = 0; c < 500; c++) data[r * 500 + c] = height(e0 + (c + 0.5) * 2, n0 - (r + 0.5) * 2);
+  return { width: 500, height: 500, data: data, e0: e0, n0: n0, cell: 2 };
+}
+// Ebene mit Neigung deg; axis 'n': steigt nach Norden (schaut nach Süden), sign -1: fällt nach Norden (schaut nach Norden); axis 'e': steigt nach Osten (schaut nach Westen).
+function plane(deg, axis, sign) { var t = (sign || 1) * Math.tan(deg * Math.PI / 180); return function (e, n) { return 1500 + t * (axis === 'n' ? n - N0 : e - E0); }; }
+var SOUTH = plane(37, 'n', 1), NORTH = plane(37, 'n', -1), WEST = plane(37, 'e', 1);
+function bowl(e, n) { return 1800 + 0.003 * ((e - E0) * (e - E0) + (n - N0) * (n - N0)); }
+function gridsFor(keys, height, skip) { return keys.filter(function (k) { return k !== skip; }).map(function (k) { return makeGrid(k, height); }); }
+function tileAt(lat, lon, z) { var t = P.tileXY(lat, lon, z); return { z: z, x: t.x, y: t.y }; }
+var corner = lv95ToWgs84(E0, N0), CT = tileAt(corner.lat, corner.lon, 16);   // Kachel Zoom 16 an der Ecke E0/N0: berührt vier 1-km-Kacheln
+function terrainFor(height, z, x, y, n) {
+  var plan = P.planTile(z, x, y);
+  return S.terrainTile(P.assembleRegion(gridsFor(plan.keys, height), plan.box, P.REGION_MARGIN_M), z, x, y, n, S.STEP_M);
+}
+function sunDec(time, date) { return sunPosition(S.resolveTime({ date: date || '2026-12-21', time: time }).instantMs, CT_LAT, CT_LON); }
+var cb = P.tileBounds(CT.z, CT.x, CT.y), CT_LAT = (cb.north + cb.south) / 2, CT_LON = (cb.east + cb.west) / 2;
+function shares(states) { var c = S.countStates(states); return c; }
+function frac(c, key) { return c[key] / (c.sun + c.shade + c.night + c.noData); }
+
+// ---------------------------------------------------------------- Gitterweite 20 m
+test('Gitter: je Kachel so viele Zellen, dass die Zelle höchstens 20 m breit ist (Entscheidung 05.12.2026): Zoomstufe 15 bis 18 in Süd, Mitte und Nord der Schweiz', function () {
+  eq(S.GRID_M, 20);
+  [45.9, 46.8, 47.7].forEach(function (lat) {
+    [15, 16, 17, 18].forEach(function (z) {
+      var n = S.cellsPerTile(z, lat), tileM = 40075016.686 * Math.cos(lat * Math.PI / 180) / Math.pow(2, z), cell = tileM / n;
+      ok(cell <= 20 + 1e-6, 'z' + z + ' ' + lat + ': Zelle ' + cell.toFixed(2) + ' m');
+      ok(cell >= 20 * (n - 1) / n - 1e-6 && n >= S.MIN_CELLS && n <= S.MAX_CELLS, 'z' + z + ' ' + lat + ': ' + n + ' Zellen, ' + cell.toFixed(2) + ' m');
+    });
+  });
+  eq(S.cellsPerTile(15, 46.8), 42);                                       // 837 m / 20 m
+  ok(S.cellsPerTile(2, 46.8) === S.MAX_CELLS && S.cellsPerTile(22, 46.8) === S.MIN_CELLS, 'Grenzen');
+  var info = S.tileInfo(CT.z, CT.x, CT.y, S.cellsPerTile(CT.z, CT_LAT));
+  near(info.cellM, 19, 1.0); ok(info.cellM <= 20 + 1e-6);
+  near(info.lat, CT_LAT, 1e-9);
+});
+
+// ---------------------------------------------------------------- Gelände je Zelle
+test('Meridiankonvergenz: Nord der Karte weicht von Nord des Netzes LV95 um höchstens etwa 2,5° ab, bei Bern (7,44° Ost) kaum, im Osten negativ, im Westen positiv', function () {
+  near(S.gridNorthDeg(46.95, 7.4386), 0, 0.2);
+  var east = S.gridNorthDeg(46.80, 9.83), west = S.gridNorthDeg(46.2, 6.1), far = S.gridNorthDeg(46.6, 10.4);
+  ok(east < -1.2 && east > -2.4, 'Davos ' + east); ok(west > 0.5 && west < 2.5, 'Genf ' + west); ok(far > -2.7 && far < east, 'Ostgrenze ' + far);
+});
+test('Gelände: Ebenen mit 37° geben Neigung 37° und die Richtung nach Karte (Süd, Nord, West; das Netz LV95 ist um die Meridiankonvergenz gedreht), flache Ebene hat keine Richtung', function () {
+  var n = 21, conv = S.gridNorthDeg(CT_LAT, CT_LON), tS = terrainFor(SOUTH, CT.z, CT.x, CT.y, n), tN = terrainFor(NORTH, CT.z, CT.x, CT.y, n), tW = terrainFor(WEST, CT.z, CT.x, CT.y, n);
+  [[tS, 180], [tN, 0], [tW, 270]].forEach(function (x) {
+    var t = x[0], expect = ((x[1] - conv) % 360 + 360) % 360;
+    ok(t.any && t.slope.length === n * n);
+    for (var i = 0; i < n * n; i += 7) { near(t.slope[i], 37, 0.05); near(((t.az[i] - expect + 540) % 360) - 180, 0, 0.05); }
+  });
+  ok(Math.abs(conv) > 1 && Math.abs(conv) < 2.5, 'Konvergenz ' + conv);
+  var flat = terrainFor(plane(3, 'n', 1), CT.z, CT.x, CT.y, n);
+  ok(flat.slope.every(function (s) { return Math.abs(s - 3) < 0.05; }) && flat.az.every(function (a) { return a !== a; }), 'flach: Neigung ohne Richtung');
+});
+test('Gelände: fehlende Höhen ergeben NaN (nie flach), ganz ohne Kacheln ist nichts da, Zellen an einer fehlenden Kachel bleiben leer, der Rest ist unverändert', function () {
+  var plan = P.planTile(CT.z, CT.x, CT.y), n = 21;
+  var part = S.terrainTile(P.assembleRegion(gridsFor(plan.keys, SOUTH, '2780-1186'), plan.box, P.REGION_MARGIN_M), CT.z, CT.x, CT.y, n, S.STEP_M);
+  var known = 0, empty = 0, other = 0;
+  part.slope.forEach(function (s) { if (s !== s) empty++; else if (Math.abs(s - 37) < 0.05) known++; else other++; });
+  ok(known > 0 && empty > 0 && other === 0, 'bekannt ' + known + ', leer ' + empty + ', sonst ' + other);
+  var none = S.terrainTile(P.assembleRegion([], plan.box, P.REGION_MARGIN_M), CT.z, CT.x, CT.y, n, S.STEP_M);
+  ok(!none.any && none.slope.every(function (s) { return s !== s; }));
+  var st = S.shadeStates(none, sunDec('12:00'));
+  ok(Array.from(st).every(function (v) { return v === S.NO_DATA; }), 'ohne Höhe nie sonnig');
+  eq(Array.from(S.shadeStates(part, null)).filter(function (v) { return v !== S.NO_DATA; }).length, 0);
+});
+
+// ---------------------------------------------------------------- Sonne und Schatten je Zelle
+test('Schatten: Südhang 37° ist im Dezember mittags sonnig, Nordhang 37° liegt im Eigenschatten (Sonne 20° hoch), im Juni sind beide sonnig (Sonne 66° hoch); Westhang morgens Schatten, nachmittags Sonne', function () {
+  var n = 21, tS = terrainFor(SOUTH, CT.z, CT.x, CT.y, n), tN = terrainFor(NORTH, CT.z, CT.x, CT.y, n), tW = terrainFor(WEST, CT.z, CT.x, CT.y, n);
+  function all(t, time, date, state) { var st = S.shadeStates(t, sunDec(time, date)); return Array.from(st).every(function (v) { return v === state; }); }
+  ok(all(tS, '12:00', '2026-12-21', S.STATE_SUN), 'Südhang Dezember');
+  ok(all(tN, '12:00', '2026-12-21', S.STATE_SHADE), 'Nordhang Dezember');
+  ok(all(tN, '12:00', '2026-06-21', S.STATE_SUN), 'Nordhang Juni');
+  ok(all(tS, '12:00', '2026-06-21', S.STATE_SUN), 'Südhang Juni');
+  ok(all(tW, '09:00', '2026-12-21', S.STATE_SHADE), 'Westhang Dezember morgens');
+  ok(all(tW, '15:00', '2026-12-21', S.STATE_SUN), 'Westhang Dezember nachmittags');
+  ok(all(tS, '02:00', '2026-12-21', S.STATE_NIGHT) && all(tN, '23:30', '2026-06-21', S.STATE_NIGHT), 'Nacht');
+  var flat = terrainFor(plane(3, 'n', 1), CT.z, CT.x, CT.y, n);
+  ok(all(flat, '12:00', '2026-12-21', S.STATE_SUN) && all(flat, '03:00', '2026-12-21', S.STATE_NIGHT), 'flach: sonnig, sobald die Sonne über dem Horizont steht');
+});
+test('Schatten: gleiche Regel wie die Hangbesonnung (RI15g): Sonnenstand einmal je Kachel gibt auf einer Schüssel mit allen Hangrichtungen höchstens 1 % Abweichung gegen slopeSunAt je Zelle', function () {
+  var n = 21, t = terrainFor(bowl, CT.z, CT.x, CT.y, n), ax = P.tileAxes(CT.z, CT.x, CT.y, n), tq = S.resolveTime({ date: '2026-12-21', time: '10:30' }), bad = 0, count = 0, seen = {};
+  var st = S.shadeStates(t, sunPosition(tq.instantMs, t.lat, t.lon));
+  for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
+    var k = j * n + i, flat = t.az[k] !== t.az[k], r = slopeSunAt(tq.instantMs, ax.lats[j], ax.lons[i], { slope: t.slope[k], azimuthDeg: flat ? null : t.az[k], flat: flat });
+    var want = r.lit ? S.STATE_SUN : r.reason === 'night' ? S.STATE_NIGHT : S.STATE_SHADE;
+    seen[st[k]] = true; count++; if (st[k] !== want) bad++;
+  }
+  ok(bad / count <= 0.01, bad + ' von ' + count + ' Zellen weichen ab');
+  ok(seen[S.STATE_SUN] && seen[S.STATE_SHADE], 'Schüssel zeigt Sonne und Schatten');
+  var c = S.countStates(st); eq(c.sun + c.shade + c.night + c.noData, n * n);
+  var s2 = sunPosition(tq.instantMs, 46.8, 9.8), h = { slope: 33, azimuthDeg: 200, flat: false };   // slopeSunFor ist slopeSunAt mit fertigem Sonnenstand
+  eq(slopeSunFor(s2, h), slopeSunAt(tq.instantMs, 46.8, 9.8, h)); eq(slopeSunFor(null, h), null); eq(slopeSunFor(s2, { slope: 20 }), null);
+});
+test('Schatten: ohne Fernschatten und ohne Bewölkung – die Zellen kennen nur Sonne, Schatten, Nacht und keine Daten, Zählung stimmt mit der Fläche', function () {
+  var t = terrainFor(bowl, CT.z, CT.x, CT.y, 21), c = S.countStates(S.shadeStates(t, sunDec('12:00')));
+  eq(Object.keys(c).sort(), ['night', 'noData', 'shade', 'sun']); eq(c.noData, 0); ok(c.sun > 0 && c.shade > 0 && c.night === 0);
+  eq(S.countStates(S.shadeStates(t, sunDec('01:00'))).night, 21 * 21);
+});
+
+// ---------------------------------------------------------------- Farben und Legende
+test('Farben: Werte aus den Designwerten --mr-sunshade-* (Hell und Dunkel), ungültige Werte fallen auf die hellen zurück, Sonne leicht getönt, Schatten und Nacht deckend, ohne Daten durchsichtig', function () {
+  var light = S.stateColors(function (n) { return { '--mr-sunshade-sun': '#9BEBFF', '--mr-sunshade-shade': '#1F5C93', '--mr-sunshade-night': '#161E2B' }[n]; });
+  eq(light, [[155, 235, 255, S.SUN_ALPHA], [31, 92, 147, 255], [22, 30, 43, 255]]);
+  var dark = S.stateColors(function (n) { return { '--mr-sunshade-sun': '#B4F0FF', '--mr-sunshade-shade': '#2A6CAA', '--mr-sunshade-night': '#05080C' }[n]; });
+  eq(dark, [[180, 240, 255, S.SUN_ALPHA], [42, 108, 170, 255], [5, 8, 12, 255]]);
+  eq(S.stateColors(function () { return 'kaputt'; }), light); eq(S.stateColors(null).length, 3);
+  ok(S.SUN_ALPHA > 0 && S.SUN_ALPHA < 255, 'Sonne nur getönt');
+  eq(Array.from(S.colorize(new Uint8Array([0, 1, 2, S.NO_DATA]), dark)), [180, 240, 255, S.SUN_ALPHA, 42, 108, 170, 255, 5, 8, 12, 255, 0, 0, 0, 0]);
+});
+test('Farben: die Tokens der Anwendung sind die der Routenansicht (RI15j) und nicht die der Neigung (Hell und Dunkel)', async function () {
+  var css = await (await fetch('../style.css')).text(), cut = css.indexOf('@media (prefers-color-scheme: dark)');
+  function tokens(block) { var out = {}; block.replace(/--mr-([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})/g, function (m, k, v) { out[k] = v.toUpperCase(); }); return out; }
+  var light = tokens(css.slice(0, cut)), dark = Object.assign({}, light, tokens(css.slice(cut, css.indexOf('* { box-sizing', cut))));
+  [light, dark].forEach(function (t) {
+    ['sun', 'shade', 'night'].forEach(function (k) {
+      ok(t['sunshade-' + k], 'Token ' + k);
+      ['s30', 's35', 's40'].forEach(function (s) { ok(t['sunshade-' + k] !== t['slope-' + s], k + ' gleich ' + s); });
+    });
+  });
+  eq(S.DEFAULT_COLORS, { sun: P.parseHex(light['sunshade-sun']), shade: P.parseHex(light['sunshade-shade']), night: P.parseHex(light['sunshade-night']) });
+});
+test('Legende: sonnig, Schatten, Nacht und ohne Höhenwert; Hinweistext wörtlich wie im Plan (RI15j), Modell, Geltungsbereich, Abruf; Quelle verlinkt', async function () {
+  var plan = await (await fetch('../docs/ROUTE_INTELLIGENCE_PLAN.md')).text();
+  var literal = 'Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
+  ok(plan.indexOf('„' + literal + '“') > 0, 'Text im Plan'); eq(S.HINT_TEXT, literal); eq(HINT, literal);
+  eq(S.legendItems().map(function (i) { return i.id; }), ['sun', 'shade', 'night', 'nodata']);
+  var legend = buildSunLegend(false), compact = buildSunLegend(true);
+  eq(Array.from(legend.querySelectorAll('li')).map(function (li) { return li.dataset.sunClass; }), ['sun', 'shade', 'night', 'nodata']);
+  eq(Array.from(compact.querySelectorAll('li')).length, 4);
+  var t = txt(legend); has(t, literal); has(t, 'swisstopo swissALTI3D'); has(t, 'Fenster 20 m'); has(t, '20 m'); has(t, 'Gilt nur in der Schweiz'); has(t, 'Ohne Fernschatten'); has(t, 'ohne Höhenwert'); has(t, 'übermittelt');
+  has(txt(compact), 'nur Schweiz'); has(txt(compact), 'Raster 20 m'); has(txt(compact), literal);
+  var a = legend.querySelector('a'); ok(a && a.href === P.SOURCE_URL && a.rel === 'noopener' && a.target === '_blank');
+  has(S.MODEL_SHORT, 'swisstopo swissALTI3D'); has(S.MODEL_SHORT, 'Raster 20 m'); has(S.MODEL_SHORT, 'ohne Fernschatten');
+  eq(S.LAYER_NAME, 'Sonne und Schatten Schweiz'); has(S.LAYER_DETAIL, '·'); has(S.LAYER_DETAIL, 'swisstopo'); has(S.LAYER_DETAIL, 'Schweiz'); has(S.LAYER_DETAIL, '20 m');
+  ok(/swisstopo swissALTI3D/.test(S.ATTRIBUTION) && /Open Government Data/.test(S.ATTRIBUTION) && /rel="noopener"/.test(S.ATTRIBUTION));
+});
+
+// ---------------------------------------------------------------- Datum, Uhrzeit, Zeitzone
+test('Zeit: Datum und Uhrzeit in Ortszeit Europe/Vienna, Zeitzone mit Abstand zu UTC und Sommerzeit im Text, gleiche Umrechnung wie die Routenansicht', function () {
+  var w = S.resolveTime({ date: '2026-12-21', time: '12:00' });
+  ok(w.ok); eq(w.when, 'am 21.12.2026 um 12:00'); eq(w.instantMs, Date.UTC(2026, 11, 21, 11, 0)); eq(w.timeZone.offsetText, 'UTC+01:00');
+  has(w.zoneText, 'Europe/Vienna'); has(w.zoneText, 'UTC+01:00'); has(w.zoneText, 'Standardzeit'); has(w.zoneText, 'Voreinstellung'); has(w.zoneText, 'für die ganze Karte');
+  var s = S.resolveTime({ date: '2026-06-21', time: '12:00' });
+  eq(s.instantMs, Date.UTC(2026, 5, 21, 10, 0)); has(s.zoneText, 'UTC+02:00'); has(s.zoneText, 'Sommerzeit');
+  has(S.resolveTime({ date: '2026-03-29', time: '02:30' }).note, 'nicht');         // Lücke bei der Umstellung
+  has(S.resolveTime({ date: '2026-10-25', time: '02:30' }).note, 'zweimal');        // doppelte Uhrzeit
+  eq(S.resolveTime({ date: '2026-06-21', time: '12:00' }).note, '');
+});
+test('Zeit: ungültige Eingabe wird abgelehnt (leeres Datum, 30. Februar, Uhrzeit 25:00, nichts), mit Text; Voreinstellung ist ein Datum in Ortszeit mit 12:00', function () {
+  [{ date: '', time: '12:00' }, { date: '2026-02-30', time: '12:00' }, { date: '2026-12-21', time: '25:00' }, { date: '2026-12-21', time: '' }, null, {}].forEach(function (x) {
+    var r = S.resolveTime(x); ok(!r.ok && r.error && r.instantMs === null, JSON.stringify(x)); has(r.zoneText, 'Europe/Vienna');
+  });
+  var d = S.defaultTime(Date.UTC(2026, 11, 5, 23, 30));   // 05.12. 23:30 UTC ist in Wien schon der 06.12.
+  eq(d, { date: '2026-12-06', time: '12:00' });
+  ok(S.resolveTime(S.defaultTime(Date.now())).ok);
+});
+test('Sonnenstand: Zeile zur Kartenmitte nennt Azimut und Höhe, nachts „unter dem Horizont“', function () {
+  var noon = S.sunLine(sunDec('12:00')), night = S.sunLine(sunDec('01:00'));
+  has(noon, 'Azimut 1'); has(noon, 'Höhe 20°'); has(noon, '0° = Nord'); has(night, 'unter dem Horizont');
+  eq(S.sunLine(null), ''); ok(S.isNight(sunDec('01:00')) && !S.isNight(sunDec('12:00')) && !S.isNight(null));
+});
+
+// ---------------------------------------------------------------- Zustände
+test('Zustände: außerhalb der Schweiz, Zoomstufe, ungültige Zeit, Laden, Fehler, teilweise außerhalb, Nacht, in Ordnung; jede Meldung nennt, was zu tun ist oder warum nichts erscheint', function () {
+  var base = { zoom: 15, inBounds: true, timeOk: true, timeError: null, night: false, pending: 0, errors: 0, withData: 3, noData: 0 };
+  function st(o) { return S.viewStatus(Object.assign({}, base, o)); }
+  eq(st({}), { id: 'ok', text: '' });
+  var out = st({ inBounds: false }); eq(out.id, 'outside'); has(out.text, 'Außerhalb der Schweiz'); has(out.text, 'nur die Schweiz');
+  eq(st({ inBounds: false, zoom: 8 }).id, 'outside');
+  var z = st({ zoom: 12 }); eq(z.id, 'zoom'); has(z.text, 'Zoomstufe 15');
+  var tm = st({ timeOk: false, timeError: 'Datum fehlt oder ist ungültig (Form JJJJ-MM-TT).' }); eq(tm.id, 'time'); has(tm.text, 'Datum fehlt'); has(tm.text, 'zeigt der Layer nichts');
+  eq(st({ pending: 2 }).id, 'loading'); has(st({ pending: 2 }).text, 'geladen');
+  eq(st({ errors: 1 }).id, 'error'); has(st({ errors: 1 }).text, 'nicht abrufbar');
+  eq(st({ withData: 0, noData: 4 }).id, 'outside');
+  var part = st({ noData: 1 }); eq(part.id, 'partial'); has(part.text, 'nur die Schweiz');
+  var ng = st({ night: true }); eq(ng.id, 'night'); has(ng.text, 'unter dem Horizont');
+  var ok1 = S.statusEntry('ok', 'am 21.12.2026 um 12:00'); eq(ok1.state, 'ok'); has(ok1.text, 'am 21.12.2026 um 12:00'); has(ok1.text, 'Raster 20 m'); has(ok1.text, 'ohne Bewölkung und Fernschatten');
+  eq(S.statusEntry('error').state, 'error'); eq(S.statusEntry('loading').state, 'loading'); eq(S.statusEntry('outside').state, 'limited'); eq(S.statusEntry('zoom').state, 'limited'); eq(S.statusEntry('time').state, 'limited');
+  has(S.statusEntry('night', 'am 21.12.2026 um 02:00').text, 'Nacht');
+});
+
+// ---------------------------------------------------------------- Leaflet-Layer
+var map = L.map('map', { zoomControl: false, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
+map.setView([46.80, 9.83], 15, { animate: false });
+L.gridLayer({ maxZoom: 18 }).addTo(map);   // wie die Basiskarte der Anwendung: sonst bestimmt allein der Layer die Zoomgrenzen der Karte
+function planeLoader(height, covered) {
+  var cache = {}, loader = { calls: 0, getGrids: async function (keys) {
+    loader.calls++;
+    var out = { grids: [], missing: 0, errors: 0 };
+    keys.forEach(function (k) { if (covered && !covered(k)) { out.missing++; return; } out.grids.push(cache[k] || (cache[k] = makeGrid(k, height))); });
+    return out;
+  } };
+  return loader;
+}
+function pixel(canvas, x, y) { var d = canvas.getContext('2d').getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2], d[3]]; }
+function tileCanvases(layer) { return Object.keys(layer._tiles).map(function (k) { return layer._tiles[k].el; }); }
+function opaque(canvas) { var d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }
+async function settle(layer) { for (var i = 0; i < 100 && (layer.getCounts().pending > 0 || !layer._noTilesToLoad()); i++) await wait(50); await wait(50); }
+function token(name) { return P.parseHex(getComputedStyle(document.documentElement).getPropertyValue(name)); }
+function sameColor(p, c, tol) { return Math.abs(p[0] - c[0]) <= tol && Math.abs(p[1] - c[1]) <= tol && Math.abs(p[2] - c[2]) <= tol; }
+function allTiles(layer, pred) { var tiles = tileCanvases(layer); ok(tiles.length >= 4, 'Kacheln: ' + tiles.length); return tiles.every(function (c) { return pred(pixel(c, 10, 10)) && pred(pixel(c, c.width - 5, c.height - 5)); }); }
+
+test('Layer: Nordhang im Dezember mittags in der Farbe des Designwerts für Schatten, Zellen von höchstens 20 m, Hinweis auf der Karte mit Zeitwahl, Zeitzone, Hinweistext, Modellhinweis, Quellenangabe', async function () {
+  var loader = planeLoader(NORTH), layer = createSunLayer({ loader: loader, now: function () { return Date.UTC(2026, 11, 21, 8, 0); } });
+  eq(layer.options.minZoom, 15); eq(layer.options.maxZoom, undefined); eq(layer.options.opacity, 0.7);
+  eq(layer.getTime().date, '2026-12-21');
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  var shade = token('--mr-sunshade-shade');
+  ok(allTiles(layer, function (p) { return sameColor(p, shade, 2) && p[3] === 255; }), 'Schatten in Farbe ' + shade);
+  tileCanvases(layer).forEach(function (c) {
+    var key = Object.keys(layer._tiles).filter(function (k) { return layer._tiles[k].el === c; })[0].split(':'), z = +key[2], x = +key[0], y = +key[1];
+    eq(c.width, S.cellsPerTile(z, S.tileInfo(z, x, y, 1).lat)); eq(c.width, c.height);
+    ok(S.tileInfo(z, x, y, c.width).cellM <= 20 + 1e-6, 'Zellweite ' + S.tileInfo(z, x, y, c.width).cellM);
+  });
+  eq(layer.getStatus().id, 'ok');
+  var note = document.querySelector('.mr-sunmap-note');
+  ok(note && map.getContainer().contains(note), 'Karte fehlt');
+  var date = note.querySelector('input[type=date]'), time = note.querySelector('input[type=time]');
+  ok(date && time && date.value === '2026-12-21' && time.value === '12:00', 'Zeitwahl');
+  has(txt(note.querySelector('[data-role=timezone]')), 'Europe/Vienna'); has(txt(note.querySelector('[data-role=timezone]')), 'UTC+01:00');
+  eq(txt(note.querySelector('[data-role=hint]')), HINT); has(txt(note), 'swisstopo swissALTI3D'); has(txt(note), 'Raster 20 m'); has(txt(note), 'ohne Fernschatten');
+  has(txt(note), 'Sonnenstand in der Kartenmitte'); ok(note.querySelector('.mr-sunmap-note__status').hidden, 'in Ordnung: keine Statuszeile');
+  has(txt(document.querySelector('.leaflet-control-attribution')), 'swissALTI3D');
+  var t = layer.getTiming(); ok(t.tiles >= 4 && t.cells > 0 && t.terrainMs >= 0 && t.paintMs >= 0, JSON.stringify(t));
+  layer.remove();
+  ok(!document.querySelector('.mr-sunmap-note'), 'Karte bleibt nach dem Ausschalten stehen'); eq(layer.getCounts().pending + layer.getCounts().withData, 0);
+});
+test('Layer: Datum und Uhrzeit ändern nur die Beurteilung (Juni: Nordhang sonnig, 02:00: Nacht), ohne neuen Abruf; ungültige Eingabe zeigt nichts und nennt den Grund; Zeitzone folgt dem Datum (Sommerzeit)', async function () {
+  var loader = planeLoader(NORTH), layer = createSunLayer({ loader: loader, now: function () { return Date.UTC(2026, 11, 21, 8, 0); } });
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  var calls = loader.calls, sun = token('--mr-sunshade-sun'), night = token('--mr-sunshade-night'), note = document.querySelector('.mr-sunmap-note');
+  var date = note.querySelector('input[type=date]'), time = note.querySelector('input[type=time]');
+  date.value = '2026-06-21'; date.dispatchEvent(new Event('input', { bubbles: true }));       // wie eine Eingabe im Feld
+  eq(layer.getTime().date, '2026-06-21');
+  ok(allTiles(layer, function (p) { return sameColor(p, sun, 2) && p[3] === S.SUN_ALPHA; }), 'Juni: sonnig, nur getönt');
+  has(txt(note.querySelector('[data-role=timezone]')), 'UTC+02:00'); has(txt(note.querySelector('[data-role=timezone]')), 'Sommerzeit');
+  time.value = '02:00'; time.dispatchEvent(new Event('input', { bubbles: true }));
+  ok(allTiles(layer, function (p) { return sameColor(p, night, 2) && p[3] === 255; }), 'Nacht');
+  eq(layer.getStatus().id, 'night'); has(txt(note.querySelector('.mr-sunmap-note__status')), 'unter dem Horizont');
+  time.value = ''; time.dispatchEvent(new Event('input', { bubbles: true }));
+  ok(tileCanvases(layer).every(function (c) { return opaque(c) === 0; }), 'ungültig: kein Bild');
+  eq(layer.getStatus().id, 'time'); has(txt(note.querySelector('.mr-sunmap-note__status')), 'Uhrzeit');
+  layer.setTime('2026-12-21', '12:00');
+  ok(allTiles(layer, function (p) { return sameColor(p, token('--mr-sunshade-shade'), 2); }), 'Dezember 12:00 wieder Schatten');
+  eq(date.value, '2026-12-21'); eq(time.value, '12:00'); eq(layer.getStatus().id, 'ok');
+  eq(loader.calls, calls);                         // keine neue Anfrage und kein neues Raster
+  layer.remove();
+});
+test('Layer: Südhang im Dezember sonnig; Farben folgen den Designwerten (Dunkel simuliert über --mr-sunshade-sun) und wechseln ohne neuen Abruf', async function () {
+  var loader = planeLoader(SOUTH), layer = createSunLayer({ loader: loader, now: function () { return Date.UTC(2026, 11, 21, 8, 0); } });
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  ok(allTiles(layer, function (p) { return sameColor(p, token('--mr-sunshade-sun'), 2) && p[3] === S.SUN_ALPHA; }), 'Südhang sonnig');
+  var calls = loader.calls;
+  document.documentElement.style.setProperty('--mr-sunshade-sun', '#123456');
+  layer.setTime('2026-12-21', '12:00');
+  ok(allTiles(layer, function (p) { return sameColor(p, [18, 52, 86], 2) && p[3] === S.SUN_ALPHA; }), 'Farbe aus dem Designwert');
+  document.documentElement.style.removeProperty('--mr-sunshade-sun');
+  eq(loader.calls, calls); layer.remove();
+});
+test('Layer: außerhalb der Schweiz kein Inhalt, keine Anfrage, Hinweis nennt, dass die Quelle nur die Schweiz abdeckt; zurück in die Schweiz verschwindet er', async function () {
+  var loader = planeLoader(SOUTH), layer = createSunLayer({ loader: loader, now: function () { return Date.UTC(2026, 11, 21, 8, 0); } });
+  map.setView([47.27, 11.40], 15, { animate: false });      // Innsbruck
+  layer.addTo(map); await settle(layer);
+  eq(layer.getStatus().id, 'outside'); eq(loader.calls, 0);
+  ok(tileCanvases(layer).every(function (c) { return opaque(c) === 0; }), 'Inhalt außerhalb');
+  var line = document.querySelector('.mr-sunmap-note__status');
+  ok(line && !line.hidden, 'Statuszeile sichtbar'); has(txt(line), 'Außerhalb der Schweiz'); has(txt(line), 'nur die Schweiz'); has(txt(document.querySelector('.mr-sunmap-note')), 'Raster 20 m');
+  has(txt(document.querySelector('.mr-sunmap-note')), HINT);   // Hinweistext steht auch dann da
+  map.setView([46.80, 9.83], 15, { animate: false }); await settle(layer);
+  eq(layer.getStatus().id, 'ok'); ok(document.querySelector('.mr-sunmap-note__status').hidden);
+  layer.remove();
+});
+test('Layer: unter Zoomstufe 15 keine Kacheln und kein Abruf, Hinweis nennt die Zoomstufe', async function () {
+  var loader = planeLoader(SOUTH), layer = createSunLayer({ loader: loader });
+  map.setView([46.80, 9.83], 12, { animate: false });
+  layer.addTo(map); await wait(200);
+  eq(Object.keys(layer._tiles).length, 0); eq(loader.calls, 0); eq(layer.getStatus().id, 'zoom');
+  has(txt(document.querySelector('.mr-sunmap-note__status')), 'Zoomstufe 15');
+  map.setZoom(15, { animate: false }); await settle(layer);
+  ok(Object.keys(layer._tiles).length > 0 && layer.getStatus().id !== 'zoom');
+  layer.remove();
+});
+test('Layer: Ausschnitt teils außerhalb ergibt den Hinweis „teilweise außerhalb“; Zellen ohne Höhe bleiben durchsichtig (nie sonnig)', async function () {
+  var layer = createSunLayer({ loader: planeLoader(NORTH, function (k) { return Number(k.split('-')[0]) <= 2779; }) });   // Daten nur westlich von E 2 780 000
+  map.setView([corner.lat, corner.lon], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  var c = layer.getCounts();
+  ok(c.withData > 0 && c.noData > 0, JSON.stringify(c)); eq(layer.getStatus().id, 'partial');
+  has(txt(document.querySelector('.mr-sunmap-note__status')), 'nur die Schweiz');
+  var empty = 0, shade = 0, other = 0, want = token('--mr-sunshade-shade');
+  tileCanvases(layer).forEach(function (cv) { var d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; for (var i = 0; i < d.length; i += 4) { if (!d[i + 3]) empty++; else if (sameColor([d[i], d[i + 1], d[i + 2]], want, 2)) shade++; else other++; } });
+  ok(empty > 0 && shade > 0 && other === 0, 'leer ' + empty + ', Schatten ' + shade + ', sonst ' + other);
+  layer.remove();
+});
+test('Layer: Abruffehler zeigt „Höhendaten nicht abrufbar“ statt eines leeren oder flachen Layers', async function () {
+  var layer = createSunLayer({ loader: { getGrids: async function (keys) { return { grids: [], missing: 0, errors: keys.length }; } } });
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  eq(layer.getStatus().id, 'error'); has(txt(document.querySelector('.mr-sunmap-note__status')), 'nicht abrufbar');
+  ok(tileCanvases(layer).every(function (c) { return opaque(c) === 0; }));
+  layer.remove();
+});
+test('Layer: während des Ladens meldet der Hinweis „werden geladen“, danach verschwindet die Zeile', async function () {
+  var release, gate = new Promise(function (r) { release = r; }), inner = planeLoader(SOUTH);
+  var layer = createSunLayer({ loader: { getGrids: async function (k) { await gate; return inner.getGrids(k); } }, now: function () { return Date.UTC(2026, 11, 21, 8, 0); } });
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await wait(100);
+  eq(layer.getStatus().id, 'loading'); has(txt(document.querySelector('.mr-sunmap-note__status')), 'geladen');
+  release(); await settle(layer);
+  eq(layer.getStatus().id, 'ok'); ok(document.querySelector('.mr-sunmap-note__status').hidden);
+  layer.remove();
+});
+test('Abruf: Hangneigung und Sonne und Schatten teilen einen Abruf (layers.js reicht denselben Abruf an beide Layer), der Abruf misst Entpackzeit und Datenmenge', async function () {
+  var src = (await (await fetch('../js/layers.js')).text()).replace(/^\s*\/\/.*$/gm, '');
+  ok(/var elevationLoader = createLoader\(\{ lazy: true \}\)/.test(src) && /createSlopeLayer\(\{ loader: elevationLoader \}\)/.test(src) && /createSunLayer\(\{ loader: elevationLoader \}\)/.test(src), 'ein gemeinsamer Abruf');
+  var loader = createLoader({ fetch: async function () { return { ok: true, json: async function () { return { features: [], links: [] }; } }; } });
+  var r = await loader.getGrids(['2780-1186']);
+  eq([r.grids.length, r.missing, r.errors], [0, 1, 0]);
+  ok(typeof loader.stats.decodeMs === 'number' && typeof loader.stats.tileBytes === 'number', 'Messwerte im Abruf');
+});
+
+// ---------------------------------------------------------------- Entpacken bei Bedarf im Abruf
+// GeoTIFF wie die Originale (500 × 500 Zellen zu 2 m, Blöcke zu 256 × 256, 2 × 2 Blöcke, unkomprimiert), Höhe als Funktion von (E, N)
+function buildTiff(e0, n0, height) {
+  var W = 500, H = 500, TW = 256, TH = 256, across = 2, down = 2, tiles = [];
+  for (var t = 0; t < across * down; t++) {
+    var vals = new Float32Array(TW * TH), tx = (t % across) * TW, ty = Math.floor(t / across) * TH;
+    for (var r = 0; r < TH; r++) for (var c = 0; c < TW; c++) vals[r * TW + c] = tx + c < W && ty + r < H ? height(e0 + (tx + c + 0.5) * 2, n0 - (ty + r + 0.5) * 2) : -9999;
+    tiles.push(new Uint8Array(vals.buffer));
+  }
+  var entries = [], extraBase = 8 + 2 + 16 * 12 + 4, ext = [];
+  function extPos(bytes) { var at = extraBase + ext.reduce(function (a, b) { return a + b.length; }, 0); ext.push(bytes); return at; }
+  function e(tag, type, count, v) { entries.push({ tag: tag, type: type, count: count, v: v }); }
+  function f64(a) { var b = new Uint8Array(8 * a.length), dv = new DataView(b.buffer); a.forEach(function (x, i) { dv.setFloat64(8 * i, x, true); }); return b; }
+  function u32(a) { var b = new Uint8Array(4 * a.length), dv = new DataView(b.buffer); a.forEach(function (x, i) { dv.setUint32(4 * i, x, true); }); return b; }
+  var scale = extPos(f64([2, 2, 0])), tie = extPos(f64([0, 0, 0, e0, n0, 0])), nd = extPos(new Uint8Array([45, 57, 57, 57, 57, 0]));
+  var offsAt = extPos(new Uint8Array(16)), countsAt = extPos(new Uint8Array(16));
+  var total = extraBase + ext.reduce(function (a, b) { return a + b.length; }, 0), offs = [], counts = [], at = total;
+  tiles.forEach(function (tb) { offs.push(at); counts.push(tb.length); at += tb.length; });
+  ext[3] = u32(offs); ext[4] = u32(counts);
+  e(256, 3, 1, W); e(257, 3, 1, H); e(258, 3, 1, 32); e(259, 3, 1, 1); e(262, 3, 1, 1); e(277, 3, 1, 1); e(284, 3, 1, 1); e(317, 3, 1, 1);
+  e(322, 3, 1, TW); e(323, 3, 1, TH); e(324, 4, 4, offsAt); e(325, 4, 4, countsAt); e(339, 3, 1, 3); e(33550, 12, 3, scale); e(33922, 12, 6, tie); e(42113, 2, 6, nd);
+  var size = total + tiles.reduce(function (a, b) { return a + b.length; }, 0), buf = new ArrayBuffer(size), dv = new DataView(buf), u8 = new Uint8Array(buf);
+  dv.setUint16(0, 0x4949, true); dv.setUint16(2, 42, true); dv.setUint32(4, 8, true); dv.setUint16(8, entries.length, true);
+  entries.forEach(function (en, i) {
+    var p = 10 + i * 12; dv.setUint16(p, en.tag, true); dv.setUint16(p + 2, en.type, true); dv.setUint32(p + 4, en.count, true);
+    if (en.type === 3 && en.count === 1) dv.setUint16(p + 8, en.v, true); else dv.setUint32(p + 8, en.v, true);
+  });
+  var pos = extraBase; ext.forEach(function (b) { u8.set(b, pos); pos += b.length; });
+  at = total; tiles.forEach(function (tb) { u8.set(tb, at); at += tb.length; });
+  return buf;
+}
+function tiffServer() {
+  var href = 'https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2019_2780-1186/swissalti3d_2019_2780-1186_2_2056_5728.tif';
+  var feat = { id: 'swissalti3d_2019_2780-1186', assets: { 'swissalti3d_2019_2780-1186_2_2056_5728.tif': { href: href } } };
+  return async function (url) {
+    if (url.indexOf('/api/stac/') > 0) return { ok: true, status: 200, json: async function () { return { features: [feat], links: [] }; } };
+    return { ok: true, status: 200, arrayBuffer: async function () { return buildTiff(2780000, 1187000, SOUTH); } };
+  };
+}
+test('Abruf mit Entpacken bei Bedarf: das Raster ist zunächst leer (NaN), assembleRegion entpackt nur die Blöcke des Ausschnitts, die Höhen sind dieselben wie beim vollständigen Entpacken, die Messwerte zählen die Blöcke', async function () {
+  var eager = createLoader({ fetch: tiffServer() }), lazy = createLoader({ fetch: tiffServer(), lazy: true });
+  var ge = (await eager.getGrids(['2780-1186'])).grids[0], gl = (await lazy.getGrids(['2780-1186'])).grids[0];
+  ok(!ge.lazy && gl.lazy && P.isValidGrid(gl), 'Raster'); ok(gl.data.every(function (v) { return v !== v; }) && !isNaN(ge.data[0]), 'vor dem Zusammensetzen leer');
+  eq(lazy.stats.blocks, 0); eq(eager.stats.blocks, 0);
+  var box = { minE: 2780010, maxE: 2780050, minN: 1186950, maxN: 1186990 };                // oben links im Raster: nur Block 0
+  var rl = P.assembleRegion([gl], box, 16), re = P.assembleRegion([ge], box, 16);
+  eq(lazy.stats.blocks, 1); eq(gl.decoded(), 1);
+  ok(rl.data.length === re.data.length && rl.data.every(function (v, i) { return v === re.data[i] || (v !== v && re.data[i] !== re.data[i]); }), 'Region wie beim vollständigen Entpacken');
+  ok(rl.data.some(function (v) { return v === v; }), 'Region hat Werte');
+  P.assembleRegion([gl], { minE: 2780000, maxE: 2781000, minN: 1186000, maxN: 1187000 }, 0);   // ganze Kachel
+  eq(lazy.stats.blocks, 4); ok(gl.data.every(function (v, i) { return v === ge.data[i]; }), 'alles entpackt, gleiche Höhen');
+  ok(lazy.stats.decodeMs >= 0 && lazy.stats.tileBytes > 0);
+});
+test('Zusammensetzen: ein Raster mit ensure wird vor dem Kopieren aufgefordert, das Rechteck des Ausschnitts zu entpacken', function () {
+  var calls = [], src = makeGrid('2780-1186', SOUTH), g = { width: src.width, height: src.height, e0: src.e0, n0: src.n0, cell: 2, data: new Float32Array(src.data.length).fill(NaN), ensure: function (a, b, c, d) { calls.push([a, b, c, d]); g.data.set(src.data); } };
+  var box = { minE: 2780100, maxE: 2780200, minN: 1186100, maxN: 1186200 }, r = P.assembleRegion([g], box, 16);
+  eq(calls.length, 1);
+  ok(calls[0][0] <= 2780100 - 16 && calls[0][1] >= 2780200 + 16 && calls[0][2] <= 1186100 - 16 && calls[0][3] >= 1186200 + 16, 'Rechteck deckt den Rand ab: ' + calls[0].join(','));
+  ok(r.data.some(function (v) { return v === v; }));
+});
+
+test('Entpacken bei Bedarf im Layer: Hangneigung und Sonne und Schatten zeichnen mit dem Abruf der Anwendung (lazy) dieselben Bilder wie mit vollständigem Entpacken', async function () {
+  var c = lv95ToWgs84(2780500, 1186500), clock = function () { return Date.UTC(2026, 12 - 1, 21, 8, 0); };
+  async function images(make, lazy) {
+    var loader = createLoader({ fetch: tiffServer(), lazy: lazy }), layer = make(loader);
+    map.setView([c.lat, c.lon], 15, { animate: false });
+    layer.addTo(map); await settle(layer);
+    var imgs = tileCanvases(layer).map(function (cv) { return Array.from(cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data); });
+    var st = layer.getCounts(); layer.remove();
+    return { imgs: imgs, withData: st.withData, blocks: loader.stats.blocks };
+  }
+  var pairs = [[function (l) { return createSlopeLayer({ loader: l }); }, 'Hangneigung'], [function (l) { return createSunLayer({ loader: l, now: clock }); }, 'Sonne und Schatten']];
+  for (var p of pairs) {
+    var eager = await images(p[0], false), lazy = await images(p[0], true);
+    ok(eager.withData > 0 && lazy.withData === eager.withData, p[1] + ': Kacheln mit Daten ' + eager.withData + ' / ' + lazy.withData);
+    eq(lazy.imgs.length, eager.imgs.length);
+    ok(lazy.imgs.every(function (a, i) { return a.length === eager.imgs[i].length && a.every(function (v, k) { return v === eager.imgs[i][k]; }); }), p[1] + ': Bilder unterscheiden sich');
+    ok(eager.imgs.some(function (a) { return a.some(function (v, k) { return k % 4 === 3 && v > 0; }); }), p[1] + ': Bilder haben Inhalt');
+    ok(lazy.blocks > 0 && lazy.blocks <= 4, p[1] + ': Blöcke ' + lazy.blocks); eq(eager.blocks, 0);
+  }
+});
+
+// ---------------------------------------------------------------- Texte aus Daten und Quellcode
+test('Sicherheit: kein innerHTML im Layer, in der Logik und in der Legende; Hinweise und Legende nur mit festen Texten (keine fremden Elemente)', async function () {
+  for (var f of ['sun_layer.js', 'sun_layer_logic.js', 'sun_legend.js']) {
+    var src = await (await fetch('../js/' + f)).text();
+    ok(!/innerHTML|insertAdjacentHTML|document\.write|outerHTML/.test(src.replace(/^\s*\/\/.*$/gm, '')), f + ' nutzt HTML-Einfügen');
+  }
+  [buildSunLegend(false), buildSunLegend(true)].forEach(function (root) { ok(!root.querySelector('script, img, iframe, style'), 'fremdes Element'); });
+});
+
+// ---------------------------------------------------------------- Bedienfeld "Karten & Layer" in der echten Anwendung
+function openFrame(w, h) {
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
+    f.src = '../app.html';
+    f.addEventListener('load', function () { wait(2000).then(function () { resolve(f); }); });
+    document.getElementById('frames').appendChild(f);
+  });
+}
+async function appCheck(w, h, mobile) {
+  var f = await openFrame(w, h), win = f.contentWindow, d = f.contentDocument, tag = (mobile ? 'Mobil ' : 'Desktop ') + w + ': ';
+  function t(name, fn) { return (async function () { try { await fn(); results.push({ name: tag + name, ok: true }); } catch (e) { results.push({ name: tag + name, ok: false, error: String(e && e.message || e) }); } })(); }
+  var Ly = await win.eval("import(" + JSON.stringify(new URL('../js/layers.js', location.href).href) + ")");
+  var Mp = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")");
+  var amap = Mp.map, layer = Ly.sunLayer;
+  if (mobile) d.querySelector('.kl-head').click();   // Bedienfeld öffnen (mobil ein Sheet)
+  var row = Array.from(d.querySelectorAll('.kl-layer')).filter(function (c) { return txt(c.querySelector('.kl-name')) === 'Sonne und Schatten Schweiz'; })[0];
+
+  await t('Layer „Sonne und Schatten Schweiz“ steht im Bedienfeld, zweite Zeile nennt Inhalt, Schweiz und Quelle, zunächst aus', async function () {
+    ok(row, 'Layerzeile fehlt'); has(txt(row.querySelector('.kl-detail')), 'nur Schweiz'); has(txt(row.querySelector('.kl-detail')), 'swisstopo'); has(txt(row.querySelector('.kl-detail')), '20 m');
+    ok(row.querySelector('input[role=switch]') && !row.querySelector('input').checked && !amap.hasLayer(layer), 'standardmäßig aus');
+    has(txt(d.querySelector('.kl-summary')), 'von 7');
+  });
+  await t('Hangneigung und Sonne und Schatten sind getrennte Layer mit eigenem Eintrag im Bedienfeld', async function () {
+    ok(Ly.slopeLayer && Ly.sunLayer && Ly.slopeLayer !== Ly.sunLayer);
+    ok(Array.from(d.querySelectorAll('.kl-layer .kl-name')).map(txt).join('|').indexOf('Hangneigung Schweiz|Sonne und Schatten Schweiz') >= 0, 'Reihenfolge der Layer');
+  });
+  await t('Legende „Legende Sonne und Schatten Schweiz“: vier Einträge, Hinweistext wörtlich, Modell, Geltungsbereich, Quelle verlinkt, Farbfelder aus den Designwerten', async function () {
+    var sec = Array.from(d.querySelectorAll('.kl-sec')).filter(function (s) { return txt(s.querySelector('.kl-h')) === 'Legende Sonne und Schatten Schweiz'; })[0];
+    ok(sec, 'Abschnitt fehlt');
+    var items = Array.from(sec.querySelectorAll('li[data-sun-class]'));
+    eq(items.map(function (li) { return txt(li); }), ['sonnig (leicht getönt)', 'Schatten (Eigenschatten)', 'Nacht (Sonne unter dem Horizont)', 'ohne Höhenwert (nicht eingefärbt)']);
+    var text = txt(sec); has(text, HINT); has(text, 'swisstopo swissALTI3D'); has(text, 'Fenster 20 m'); has(text, 'Gilt nur in der Schweiz'); has(text, 'Ohne Fernschatten');
+    ok(sec.querySelector('a[href="' + P.SOURCE_URL + '"]'), 'Quellenlink');
+    var sw = items[1].querySelector('.mr-sunshade-sw');
+    d.documentElement.style.setProperty('--mr-sunshade-shade', '#2A6CAA');   // Dunkelwert, hier simuliert
+    eq(win.getComputedStyle(sw).backgroundColor, 'rgb(42, 108, 170)');
+    d.documentElement.style.removeProperty('--mr-sunshade-shade');
+    eq(win.getComputedStyle(items[3].querySelector('.mr-slope-sw')).borderStyle, 'dashed');
+  });
+  await t('Einschalten: Layer auf der Karte, Karte mit Datum, Uhrzeit, Zeitzone und Hinweistext, außerhalb der Schweiz der Geltungsbereich, Statusleiste, Legendenkarte, Quellenangabe', async function () {
+    amap.setView([47.7, 12.5], 10, { animate: false });                  // Chiemgau: außerhalb
+    var input = row.querySelector('input'); input.click(); await wait(400);
+    ok(amap.hasLayer(layer) && input.checked, 'Layer nicht eingeschaltet');
+    var note = d.querySelector('.mr-sunmap-note'); ok(note, 'Karte fehlt');
+    ok(note.querySelector('input[type=date]') && note.querySelector('input[type=time]'), 'Datum und Uhrzeit');
+    has(txt(note.querySelector('[data-role=timezone]')), 'Europe/Vienna'); has(txt(note.querySelector('[data-role=timezone]')), 'UTC+');
+    eq(txt(note.querySelector('[data-role=hint]')), HINT);
+    has(txt(note.querySelector('.mr-sunmap-note__status')), 'Außerhalb der Schweiz'); has(txt(note.querySelector('.mr-sunmap-note__status')), 'nur die Schweiz');
+    var item = Array.from(d.querySelectorAll('.mr-statusbar__item')).filter(function (li) { return /Sonne und Schatten \(Karte\)/.test(li.textContent); })[0];
+    ok(item && !item.hidden && /nur Schweiz/.test(item.textContent), 'Statusleiste');
+    var card = Array.from(d.querySelectorAll('.kl-card-sec:not([hidden]) .kl-card-title')).map(txt);
+    ok(card.indexOf('Sonne und Schatten Schweiz') >= 0, 'Legendenkarte: ' + card.join('|'));
+    has(txt(d.querySelector('.leaflet-control-attribution')), 'swissALTI3D');
+  });
+  await t('Zeit ändern in der Anwendung: Sommerzeit im Text der Zeitzone, Zeit im Layer gesetzt, unter Zoomstufe 15 wird nichts abgerufen', async function () {
+    amap.setView([46.80, 9.83], 12, { animate: false }); await wait(300);
+    eq(layer.getStatus().id, 'zoom'); has(txt(d.querySelector('.mr-sunmap-note__status')), 'Zoomstufe 15'); eq(Object.keys(layer._tiles).length, 0);
+    var note = d.querySelector('.mr-sunmap-note'), date = note.querySelector('input[type=date]');
+    date.value = '2026-06-21'; date.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(100);
+    has(txt(note.querySelector('[data-role=timezone]')), 'Sommerzeit'); eq(layer.getTime().when, 'am 21.06.2026 um 12:00');
+    date.value = ''; date.dispatchEvent(new win.Event('input', { bubbles: true })); await wait(100);
+    eq(layer.getStatus().id, 'zoom');   // Zoomstufe geht der Zeitprüfung vor
+  });
+  await t('Karte nutzt Fläche und Textfarbe der Karten (Designwerte, Hell und Dunkel), liegt im sichtbaren Bild und die Eingabefelder sind mindestens 44 px hoch', async function () {
+    var note = d.querySelector('.mr-sunmap-note'), card = d.querySelector('.kl-card') || d.querySelector('.mr-card');
+    var cs = win.getComputedStyle(note), cc = win.getComputedStyle(card);
+    eq(cs.backgroundColor, cc.backgroundColor); eq(cs.color, cc.color);
+    var r = note.getBoundingClientRect(); ok(r.width > 100 && r.right <= w + 1 && r.bottom <= h + 1 && r.left >= 0, 'Karte im Bild: ' + JSON.stringify(r));
+    note.querySelectorAll('input').forEach(function (i) { ok(i.getBoundingClientRect().height >= 44, 'Feld ' + i.dataset.field + ' ' + i.getBoundingClientRect().height); });
+  });
+  if (mobile) await t('Touch-Ziele: Schalter des Layers und Legendenabschnitt mindestens 44 px hoch', async function () {
+    var sh = row.querySelector('.mr-switch').getBoundingClientRect().height;
+    ok(sh >= 44, 'Schalter ' + sh);
+    var tog = Array.from(d.querySelectorAll('.kl-sec .kl-toggle')).filter(function (b) { return /Legende Sonne und Schatten/.test(b.textContent); })[0];
+    ok(tog.getBoundingClientRect().height >= 44, 'Legendenknopf ' + tog.getBoundingClientRect().height);
+  });
+  await t('Ausschalten: Layer, Karte und Eintrag der Statusleiste verschwinden', async function () {
+    var input = row.querySelector('input'); input.click(); await wait(300);
+    ok(!amap.hasLayer(layer) && !d.querySelector('.mr-sunmap-note'));
+    var item = Array.from(d.querySelectorAll('.mr-statusbar__item')).filter(function (li) { return /Sonne und Schatten \(Karte\)/.test(li.textContent); })[0];
+    ok(item && item.hidden, 'Statusleiste verborgen');
+  });
+  f.remove();
+}
+
+async function run() {
+  for (var i = 0; i < queue.length; i++) {
+    var t = queue[i];
+    try { await t.fn(); results.push({ name: t.name, ok: true }); }
+    catch (e) { results.push({ name: t.name, ok: false, error: String(e && e.message || e) }); }
+  }
+  await appCheck(1440, 900, false);
+  await appCheck(390, 800, true);
+  var failed = results.filter(function (r) { return !r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: results.length - failed, failed: failed, results: results });
+}
+run();
+</script>

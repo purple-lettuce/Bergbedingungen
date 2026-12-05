@@ -14,6 +14,8 @@ var SOURCES = [
   { id: 'sun', name: 'Sonne und Schatten', state: 'none', text: '' },
   // Hangneigung als Kartenlayer (js/slope_layer.js, CT-3a): verborgen, solange der Layer ausgeschaltet ist.
   { id: 'slope', name: 'Hangneigung', state: 'none', text: '' },
+  // Sonne und Schatten als Kartenlayer (js/sun_layer.js, CT-3b): verborgen, solange der Layer ausgeschaltet ist.
+  { id: 'sunmap', name: 'Sonne und Schatten (Karte)', state: 'none', text: '' },
   // Höhenmodell (js/dem.js): verborgen, bis die erste Höhe angefragt wurde.
   { id: 'dem', name: 'Höhenmodell', state: 'none', text: '' }
 ];

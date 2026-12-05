@@ -32,6 +32,7 @@ Ziel ist es, Entscheidungshilfe zu bieten, ohne dass Nutzer mehrere Websites, Ka
 - Wetter in Österreich und Umgebung mit dem GeoSphere-Modell C-LAEF (1 km) über Open-Meteo und Niederschlags-Nowcast (3 h) von GeoSphere Austria
 - Layer „Schummerung Österreich“ (basemap.at Gelände, CC BY 4.0) als Schattierung über der Basiskarte
 - Layer 'Hangneigung Schweiz' (swisstopo swissALTI3D 2 m, ab Zoomstufe 15, Modell, keine Lawinenaussage)
+- Layer 'Sonne und Schatten Schweiz' (berechnete Schattenfläche für Datum und Uhrzeit, Raster 20 m, swisstopo swissALTI3D, ab Zoomstufe 15, Eigenschatten ohne Fernschatten und Bewölkung, keine Wetterprognose)
 - Legendenkarte unten rechts: kompakte Legende, zeigt nur die eingeblendeten Ebenen, einklappbar
 - Am Desktop (ab 1200 px) füllt die Karte die ganze Fläche; Wetter und Sperrungen schweben links, Bedienfeld und Legendenkarte rechts in einem Dock (unter 1200 px bleibt das bisherige Layout)
 - Auf dem Smartphone (bis 820 px) füllt die Karte den Bildschirm; Wetter und Sperrungen sind ein Bottom Sheet (Griff antippen oder wischen: zu, halb, voll), „Karten & Layer“ öffnet als Sheet über der Karte, die Statusleiste läuft einzeilig

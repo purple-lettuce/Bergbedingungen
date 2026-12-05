@@ -99,6 +99,82 @@ test('swissALTI3D-Leser: Nodata (-9999) wird NaN, unbekannte Kompression und Pre
   ok(threw, 'Kompression 8 abgelehnt');
 });
 
+// ---- CT-3b: schneller LZW-Entpacker und Entpacken bei Bedarf ----
+// Der Entpacker bis CT-3a (Kette der Vorgänger von hinten ablaufen) als Referenz: der schnelle muss auf jeder Eingabe dasselbe liefern, auch bei abgeschnittenem Strom und Fehlern.
+function lzwReference(src, expected) {
+  var out = new Uint8Array(expected), pos = 0;
+  var prefix = new Int32Array(4096), suffix = new Uint8Array(4096), len = new Int32Array(4096), head = new Uint8Array(4096);
+  for (var i = 0; i < 256; i++) { prefix[i] = -1; suffix[i] = i; len[i] = 1; head[i] = i; }
+  var next = 258, size = 9, old = -1, bitBuf = 0, bitCnt = 0, p = 0;
+  while (pos < expected) {
+    while (bitCnt < size) { if (p >= src.length) return out; bitBuf = (bitBuf << 8) | src[p++]; bitCnt += 8; }
+    var code = (bitBuf >> (bitCnt - size)) & ((1 << size) - 1);
+    bitCnt -= size; bitBuf &= (1 << bitCnt) - 1;
+    if (code === 257) break;
+    if (code === 256) { next = 258; size = 9; old = -1; continue; }
+    if (old >= 0) {
+      if (code > next) throw new Error('LZW: Code ' + code + ' jenseits der Tabelle');
+      if (next < 4096) { prefix[next] = old; suffix[next] = head[code < next ? code : old]; len[next] = len[old] + 1; head[next] = head[old]; next++; }
+    } else if (code > 255) throw new Error('LZW: ungültiger erster Code');
+    var at = pos + len[code] - 1, c = code;
+    while (c >= 0) { if (at < expected) out[at] = suffix[c]; at--; c = prefix[c]; }
+    pos += len[code];
+    old = code;
+    if (next + 1 >= (1 << size) && size < 12) size++;
+  }
+  return out;
+}
+function same(a, b) { if (a.length !== b.length) return false; for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; }
+function floatBytes(n, seed) {   // wie Höhendaten: glatte Folge als Float32, die niedrigen Bytes sehen zufällig aus
+  var s = seed, v = new Float32Array(n), h = 1800;
+  for (var i = 0; i < n; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; h += ((s >> 8) % 2001 - 1000) / 400; v[i] = h; }
+  return new Uint8Array(v.buffer);
+}
+test('LZW schnell: gleiches Ergebnis wie der Entpacker bis CT-3a auf Höhendaten, Wiederholungen, kleinen Alphabeten, mit abgeschnittenem Strom, zu kurzer und zu langer Erwartung', function () {
+  var inputs = [floatBytes(16384, 3), floatBytes(5000, 9), new Uint8Array(70000).fill(9), pseudo(50000, 4, 3), pseudo(30000, 6, 256), new Uint8Array([5]), new Uint8Array(0)];
+  inputs.forEach(function (src, k) {
+    var enc = lzwEncode(src);
+    [src.length, Math.max(0, src.length - 7), src.length + 13].forEach(function (expected) {
+      ok(same(R.lzwDecode(enc, expected), lzwReference(enc, expected)), 'Datensatz ' + k + ', erwartet ' + expected);
+    });
+    [enc.subarray(0, Math.floor(enc.length / 3)), enc.subarray(0, enc.length - 1)].forEach(function (cut, j) {
+      ok(same(R.lzwDecode(cut, src.length), lzwReference(cut, src.length)), 'Datensatz ' + k + ', Strom abgeschnitten ' + j);
+    });
+  });
+  // Fehler und Müll: beide werfen oder liefern dasselbe
+  for (var s = 1; s <= 60; s++) {
+    var junk = pseudo(400, s, 256), a, b, ea = false, eb = false;
+    try { a = R.lzwDecode(junk, 900); } catch (e) { ea = true; }
+    try { b = lzwReference(junk, 900); } catch (e) { eb = true; }
+    ok(ea === eb && (ea || same(a, b)), 'Müll ' + s);
+  }
+});
+test('Entpacken bei Bedarf: erst NaN, ensure entpackt nur die berührten Blöcke (einmal), danach dieselben Höhen wie parseSwissAlti, mit LZW und unkomprimiert', function () {
+  [5, 1].forEach(function (comp) {
+    var buf = buildTiff({ comp: comp, height: plane }), eager = R.parseSwissAlti(buf), ms = [], g = R.parseSwissAltiLazy(buf, function (m) { ms.push(m); });
+    eq([g.width, g.height, g.e0, g.n0, g.cell, g.lazy, g.data.length], [6, 7, 2780000, 1186000, 2, true, 42]);
+    ok(g.data.every(function (v) { return v !== v; }), 'vor dem Entpacken NaN, nie 0');
+    eq(g.decoded(), 0);
+    g.ensure(2780000, 2780002, 1185998, 1186000);                                   // nur das Pixel oben links: Block 0 (4 × 4 Pixel)
+    eq(g.decoded(), 1); eq(ms.length, 1); ok(ms[0] >= 0);
+    near(g.data[0], plane(0, 0), 1e-3); near(g.data[3 * 6 + 3], plane(3, 3), 1e-3); ok(isNaN(g.data[5]), 'Block 1 noch nicht entpackt');
+    g.ensure(2780000, 2780002, 1185998, 1186000); eq(g.decoded(), 1); eq(ms.length, 1);   // zweiter Aufruf: nichts mehr zu tun
+    g.ensure(2780009.9, 2780012, 1185990, 1185991);                                  // Pixel (4 bis 5, 4 bis 5): Block 3 (unten rechts)
+    ok(g.decoded() >= 2 && g.decoded() <= 4, 'Blöcke ' + g.decoded());
+    g.ensure(2779000, 2781000, 1185000, 1187000);                                    // Rechteck über das ganze Bild
+    eq(g.decoded(), 4); eq(ms.length, 4);
+    ok(same(g.data, eager.data), 'gleiche Höhen wie parseSwissAlti');
+    g.ensure(2779000, 2781000, 1185000, 1187000); eq(ms.length, 4);                 // alles da: keine Arbeit mehr
+  });
+});
+test('Entpacken bei Bedarf: Rechtecke außerhalb des Bildes entpacken nichts, ungültige Werte werden ignoriert, Nodata bleibt NaN', function () {
+  var g = R.parseSwissAltiLazy(buildTiff({ comp: 5, height: function (c, r) { return c === 2 && r === 3 ? -9999 : plane(c, r); } }));
+  g.ensure(0, 10, 0, 10); g.ensure(3000000, 3001000, 1186000, 1187000); g.ensure(NaN, NaN, NaN, NaN); g.ensure(2780010, 2780000, 1186000, 1185990);
+  eq(g.decoded(), 0);
+  g.ensure(2780000, 2780012, 1185986, 1186000);
+  eq(g.decoded(), 4); ok(isNaN(g.data[3 * 6 + 2]), 'Nodata'); near(g.data[3 * 6 + 3], plane(3, 3), 1e-3);
+});
+
 test('LV95: Bern (46,95108 N, 7,43864 O) liegt bei 2 600 000 / 1 200 000, Hin- und Rückweg unter 1,5 m', function () {
   var q = R.wgs84ToLv95(46.95108, 7.43864);
   near(q.e, 2600000, 1.5); near(q.n, 1200000, 1.5);
