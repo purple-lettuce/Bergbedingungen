@@ -92,12 +92,12 @@ Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | Bereich | Stand heute | Als Nächstes | Detail |
 |---|---|---|---|
 | **Kartenebenen** (Schutzgebiete, Wildlife, Sperrungen & Hinweise) | Umgesetzt: Layer, Legende, Filter nach Typ, Popups mit Regeln und Wildlife-Symbolen, globale Suche (Phase 1, nur vorhandene Daten) | Ausgesetztheitskarte (DIGIWAY) als Layer nach Lizenzklärung; Hangneigung und Schatten als Layer (Ebene 3; Hangneigung wartet auf eine feine Höhenquelle (HN-1)); Wildlife-Darstellung verbessern; Suche Phase 2 (Geocoding, eigenes Paket); Risikomodule (Phase 3) | DATENQUELLEN, WILDLIFE_ANALYSE |
-| **Lawinenlage** | Umgesetzt für Euregio und Schweiz (Provider-Framework, Popup, Layer); getestet mit archivierten Berichten | Test mit aktuellen Berichten ab Saisonstart 2026/27; weitere Länder als Provider (Phase 4) | AVALANCHE_ARCHITECTURE, LAWINENLAGE_ANALYSE |
+| **Lawinenlage** | Umgesetzt für Euregio, Schweiz und Kärnten (Provider-Framework, Popup, Layer); mit aktuellen Berichten im Browser geprüft (04.12.2026) | Standard-Sichtbarkeit der Ebene (Entscheidung Nutzer); weitere Länder als Provider (Phase 4) | AVALANCHE_ARCHITECTURE, LAWINENLAGE_ANALYSE |
+| **Route Intelligence, Ebene 2: eigene Route** | Umgesetzt (RI1–RI10): GPX lokal laden, Karte, Statistik, Höhenprofil, Routenverwaltung im Browser, Schutzgebiete, Sperrungen, Lawinenlage und Wetter entlang der Route; Routenansicht als Vollbreiten-Panel mit Befund-Zusammenfassung (CT-2) | Saisontest der Lawinenanzeige (RI9b); Wegschwierigkeit (sac_scale, OSM) zurückgestellt | ROUTE_INTELLIGENCE_PLAN |
 | **Wetter** | Wetter am Punkt (Open-Meteo, WEB-T1; im Klick-Popup seit UX4b, WEB-T7) und Wetter entlang der Route (RI10) | GeoSphere (Phase 2) | DATENQUELLEN |
-| **Route Intelligence, Ebene 2: eigene Route** | Umgesetzt (RI1–RI10): GPX lokal laden, Karte, Statistik, Höhenprofil, Routenverwaltung im Browser, Schutzgebiete, Sperrungen, Lawinenlage und Wetter entlang der Route; Routenansicht als Vollbreiten-Panel mit Befund-Zusammenfassung (CT-2) | Fehler „Entlang der Route“ beheben (Gesamtzahlen statt Treffer); Saisontest der Lawinenanzeige (RI9b); Wegschwierigkeit (sac_scale, OSM) zurückgestellt | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz) und RI13a umgesetzt, RI13b Anzeige umgesetzt (Klassen je Abschnitt in der Routenansicht und als Band im Höhenprofil, Berechnung auf Knopfdruck, mit Quelle, Auflösung und Hinweis zu Untergrenzen); RI14a (Exposition als Logik, acht Sektoren und Azimut, noch ohne Anzeige) umgesetzt; Sonnenstand als Logik umgesetzt (RI15f: Azimut, Höhe, Auf- und Untergang, ohne Anzeige); Hangbesonnung als Logik umgesetzt (RI15g, Eigenschatten ohne Fernschatten, ohne Anzeige); Sonne und Schatten entlang der Route umgesetzt (RI15i Logik, RI15j Anzeige: Block in der Routenansicht und Band im Höhenprofil, berechnete Besonnung ohne Bewölkung und ohne Fernschatten, Zeitzone sichtbar); HN-1: Hangneigung gegen swissALTI3D geprüft; mit Terrain Tiles und Copernicus nicht für einen Kartenlayer freigegeben (unterschätzt steile Hänge um 3 bis 17°) | RI14b Anzeige der Exposition, RI15 Gelände im Profil; Steigung als Kartenlayer (CT-3a) erst mit einer Quelle, die die Schwelle aus HN-1 besteht (swissALTI3D Schweiz, BEV 5 m Österreich); Sonne/Schatten als Kartenlayer (CT-3b); danach Land Cover (RI15a–e) und Sonne/Schatten (RI15g–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design); Befund-Zusammenfassung oben in der Routenansicht umgesetzt (Vorstufe aus Stufe 2.2, CT-2; Befundmodell und Befundliste RI16/RI17 offen) | Befundmodell und Befundliste (RI16, RI17) mit Befundmarkern auf der Karte, Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
-| **Mountain Radar Toolbox** | Website: Wetter, Koordinaten, Höhe und Entfernung zum Standort am Punkt (UX4a, WEB-T4); Mobile: Zukunft | Website-Werkzeuge WEB-T5 und T6 (Phase 1; WEB-T2, T3, T4 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
+| **Mountain Radar Toolbox** | Website: Wetter, Koordinaten, Höhe und Entfernung zum Standort und zwischen zwei Punkten am Punkt (UX4a, WEB-T4, WEB-T5); Mobile: Zukunft | Website-Werkzeug WEB-T6 (Phase 1; WEB-T2 bis T5 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
 | **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b, UX8, UX9, UX10, UX10a und UX10b umgesetzt (Kartenquellen entschieden: basemap.at Gelände und Freemap eingebaut, OpenSlopeMap zurückgestellt, Freizeitkarte nein): Kartenmenü mit „Basiskarte“ (Straßenkarte, Topokarte) vor den Layern und Quellenzeile je Eintrag, Klick auf die Karte zeigt Koordinaten, Höhe und Wetter im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX7d Spike Hangneigung berechnen, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
 | **Landing Experience** | LP1–LP8b erledigt: Startseite mit Erklärung, Quellen, Vision, Navigation, SEO, absolute Metadaten (öffentliche Adresse GitHub Pages); LP-1: Texte an RI1–RI10 angepasst, eigene Route (GPX laden, Karte, Höhenprofil, Informationen entlang der Strecke) als verfügbar benannt | Texte nach RI13b, RI16/RI17 und weiteren ausgelieferten Funktionen erneut anpassen (RI-L); Sharing-Vorschau mit Debugger prüfen | Checkliste, Abschnitt „Landing Experience“ |
@@ -285,13 +285,12 @@ Phase 1: Grundlagen (Q4 2026 - Q1 2027)
 ├─ Bereits umgesetzt: Schutzgebiete, Wildlife, Sperrungen & Hinweise, Wetter am Punkt (Open-Meteo)
 ├─ Bereits umgesetzt: GPX-Import, Karte, Statistik, Höhenprofil, Routenverwaltung, Kontext entlang der Route (RI1–RI10)
 ├─ Bereits umgesetzt: DEM-Zugriff (RI12, Höhe an einem Punkt)
-├─ Offen: OSM, Kartografie, Geländeanalyse-Module (Steigung, Exposition: RI13, RI14; Hangneigung und Schatten als Kartenlayer)
-├─ Offen: Routenansicht als Vollbreiten-Panel mit Befund-Zusammenfassung; Fehler „Entlang der Route“ beheben
-└─ Offen: Website Toolbox (Entfernung zwischen zwei Punkten, Höhenprofil; Koordinaten, Höhe und Entfernung zum Standort umgesetzt)
+├─ Offen: OSM, Kartografie, Geländeanalyse-Module (Anzeige der Exposition RI14b; Steigung und Sonne als Kartenlayer, CT-3a und CT-3b)
+└─ Offen: Website Toolbox (Höhenprofil entlang einer Linie; Koordinaten, Höhe und beide Entfernungswerkzeuge umgesetzt)
 
 Phase 2: Wetterintegration (Q1 - Q2 2027)
 ├─ GeoSphere-Integration
-├─ ALBINA & SLF Lawinenlage (Euregio und Schweiz umgesetzt, Test ab Saisonstart)
+├─ ALBINA & SLF Lawinenlage (Euregio und Schweiz umgesetzt, Test mit aktuellen Berichten am 04.12.2026 bestanden)
 ├─ Tourenwarnungen
 └─ Website Wetter-am-Punkt erweitert
 
@@ -354,7 +353,7 @@ Datenquellen für alle Module sind in **DATENQUELLEN.md** dokumentiert.
 - **WEB-T2:** Koordinaten anzeigen (umgesetzt mit UX4a: Klick-Popup, Dezimalgrad, Kopieren)
 - **WEB-T3:** Höhe anzeigen (umgesetzt mit UX4a: Modellhöhe über den DEM-Zugriff RI12, mit Quellenhinweis)
 - **WEB-T4:** Entfernung zum Standort (Phase 1) ✅ (umgesetzt: Knopf im Punktinfo-Popup, Luftlinie mit Genauigkeit des Standorts; Ortung nur auf Knopfdruck, nicht gespeichert)
-- **WEB-T5:** Entfernung zwischen zwei Punkten (Phase 1)
+- **WEB-T5:** Entfernung zwischen zwei Punkten (Phase 1) ✅ (umgesetzt: Messung ab einem Startpunkt im Punktinfo-Popup, Luftlinie und Linie auf der Karte bis „Messung beenden“)
 - **WEB-T6:** Höhenprofil entlang Linie (Phase 1)
 - **WEB-T7:** Weather Intelligence Popup ✅ umgesetzt mit UX4b (Wetter im Punktinfo-Popup; siehe unten)
 
@@ -406,7 +405,7 @@ Details finden sich in DATENQUELLEN.md (Abschnitt 11. TOOLBOX-DATENQUELLEN).
 
 # 📋 Implementierungs-Checkliste
 
-Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt die Plattform-Landkarte. Noch ohne Code sind OSM Overpass, Wegschwierigkeit und Toolbox-Werkzeuge WEB-T5 und T6.
+Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt die Plattform-Landkarte. Noch ohne Code sind OSM Overpass, Wegschwierigkeit und Toolbox-Werkzeug WEB-T6.
 
 ### Phase 1 — Status: IN PROGRESS
 - [x] Schutzgebiete (Layer, Legende, Filter, Popup mit Regeln), Wildlife (Namen, Symbole), Sperrungen & Hinweise als Kartenebenen
@@ -427,10 +426,10 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] Wetter entlang der Route, Anzeige (RI10b, Block „Wetter entlang der Route“: js/route_weather_view.js, js/route_weather_logic.js mit Tests; Abruf erst auf Knopfdruck mit Datenschutzhinweis; Nullgradgrenze neben der Höhe der Route ohne Wertung; mit echten Open-Meteo-Daten geprüft)
 - [ ] Wegschwierigkeit-Matching (sac_scale)
 - [x] Website Toolbox: Koordinaten & Höhe (UX4a)
-- [ ] Website Toolbox: Entfernungsmessungen (WEB-T4 Entfernung zum Standort umgesetzt; WEB-T5 Entfernung zwischen zwei Punkten offen)
+- [x] Website Toolbox: Entfernungsmessungen (WEB-T4 Entfernung zum Standort, WEB-T5 Entfernung zwischen zwei Punkten)
 - [x] Website Toolbox: Weather Intelligence Popup (WEB-T7, umgesetzt mit UX4b)
-- [x] Basemap.at Integration: Schummerung Gelände (UX7a), Karte Österreich, Luftbild Österreich und Schummerung Oberfläche (UX7f, 03.12.2026); Messung der Endpunkte im Browser steht aus
-- [ ] Arbeitsliste (Abschnitt „Arbeitsliste“): CT-1 bis CT-3, RI13a bis RI15j, HN-1, LA-1, PF-1, LP-1, WEB-T5 und DEMO-1 in Abhängigkeitsreihenfolge
+- [x] Basemap.at Integration: Schummerung Gelände (UX7a), Karte Österreich, Luftbild Österreich und Schummerung Oberfläche (UX7f, 03.12.2026); Messung im Browser am 04.12.2026: `maps.wien.gv.at` und `mapsneu.wien.gv.at` laden Gelände, Oberfläche, Karte und Luftbild mit und ohne Referrer (Innsbruck, Zillertal, Dolomiten); außerhalb Österreichs erwartungsgemäß leer. `maps1` bis `maps4` waren in dieser Umgebung nicht erreichbar; die App nutzt `maps.wien.gv.at`
+- [ ] Arbeitsliste (Abschnitt „Arbeitsliste“): CT-1 bis CT-3, RI13a bis RI15j, HN-1, LA-1, PF-1, LP-1, DEMO-1 in Abhängigkeitsreihenfolge
 
 ### Phase 2 — Status: IN PROGRESS
 - [x] ALBINA CAAML-Parser
@@ -438,7 +437,7 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] Mehrländriges Lawinenframework (siehe Technische Meilensteine)
 - [ ] GeoSphere API Integration
 - [x] Lawinenlage-Visualisierung für Euregio und Schweiz umgesetzt
-- [ ] Lawinenlage: Test mit aktuellen Berichten im Browser ab Saisonstart 2026/27 (04.12.2026: Österreich ergänzt: Salzburg, Steiermark, Oberösterreich, Vorarlberg, Kärnten; Alpenbogen offen)
+- [x] Lawinenlage: Test mit aktuellen Berichten im Browser (04.12.2026): Euregio (90 Regionen), SLF (133 Regionen, 16 ohne Bericht) und Kärnten (28 Regionen) mit gültigem Bericht; Regionen, Popups und Statusleiste ohne Fehler. Salzburg, Steiermark, Oberösterreich und Vorarlberg sind im Datenstand (`data/avalanche/index.json`) noch nicht enthalten; Alpenbogen offen. Die Standard-Sichtbarkeit der Ebene ist eine Nutzerentscheidung und bleibt offen
 - [ ] Tourenwarnungen-Logik
 - [ ] Website Wetter-am-Punkt erweitert
 
@@ -506,16 +505,16 @@ Die Checkliste führt die einzelnen Arbeitspakete; den Stand je Bereich zeigt di
 - [x] UX4a Punktinfo per Klick: Koordinaten und Höhe (WEB-T2, WEB-T3)
 - [x] UX4b Punktinfo per Klick: Wetter im selben Popup (WEB-T7)
 - [x] UX5 Karten im Kartenmenü klar benennen (Straßenkarte, Topokarte, Quellenzeilen)
-- [x] UX6 Weitere Karten: Quellenentscheidung (basemap.at Gelände ja, Freemap und OpenSlopeMap später nach Rückfrage, Freizeitkarte nein; Messung im Browser mit `scripts/spike_tile_sources.html` offen)
+- [x] UX6 Weitere Karten: Quellenentscheidung (basemap.at Gelände ja, Freemap und OpenSlopeMap später nach Rückfrage, Freizeitkarte nein; Messung im Browser am 04.12.2026 mit `scripts/spike_tile_sources.html`: OpenStreetMap und Freemap laden an allen vier Orten, basemap.at Gelände und Oberfläche über `mapsneu.wien.gv.at` in den drei Orten in Österreich (Zürich erwartungsgemäß nicht); die OpenSlopeMap-WMTS-Beschreibung ist aus dem Browser nicht abrufbar)
 - [x] UX7b Outdoorkarte (Freemap) als Basiskarte; Rückfrage beim Team vor Veröffentlichung nachholen
 - [x] UX7a Schummerung Österreich (basemap.at Gelände) als Layer
 - [ ] UX7 Weitere Karten einbinden (je bestätigter Karte ein PR; UX7c OpenSlopeMap zurückgestellt am 02.12.2026)
 - [ ] UX7d/UX7e Hangneigung: **zurückgestellt am 03.12.2026**; Rechenkern und zwei Messseiten gebaut, Messungen ausgewertet, Übergabe mit Optionen und Startvorlage in `docs/HANGNEIGUNG_UEBERGABE.md` (Ersatz für OpenSlopeMap, Plan in BEDIENUNG_PLAN)
 - [x] UX8 Kartenmaßstab
 - [x] UX9 Piktogramme der Schutzgebiets-Regeln überarbeiten (Liniensymbole statt Emojis)
-- [x] UX10 GeoSphere: Quellenentscheidung (AP-2.1, Phase 2; Entscheidungsvorlage in DATENQUELLEN, Messung offen)
-- [x] UX10a Wetter aus GeoSphere (C-LAEF) über Open-Meteo eingebunden (mit Rückfall auf Standardmodell; Test im Browser offen)
-- [x] UX10b Nowcast (15 min, 3 h) vom GeoSphere Data Hub eingebunden (ohne CORS keine Anzeige; Test im Browser offen)
+- [x] UX10 GeoSphere: Quellenentscheidung (AP-2.1, Phase 2; Entscheidungsvorlage in DATENQUELLEN; Messung im Browser am 04.12.2026: der Data Hub antwortet mit `Access-Control-Allow-Origin: *`, Metadaten, Punktvorhersage (Innsbruck, Zürich) und Nowcast sind aus dem Browser abrufbar)
+- [x] UX10a Wetter aus GeoSphere (C-LAEF) über Open-Meteo eingebunden (mit Rückfall auf Standardmodell; Test im Browser am 04.12.2026: Wetter und Quellenzeile live geprüft. Befund offen: `freezing_level_height` ist bei `geosphere_seamless` für alle Stunden leer (Open-Meteo liefert `null`, in Innsbruck, Zillertal und Zürich), die Nullgradgrenze fehlt daher im GeoSphere-Wetter und in der Routen-Wetteransicht (RI10b); der Rückfall greift nur bei Abruffehlern, nicht bei leeren Feldern)
+- [x] UX10b Nowcast (15 min, 3 h) vom GeoSphere Data Hub eingebunden (ohne CORS keine Anzeige; CORS ist belegt, Test im Browser am 04.12.2026: Der Abruf gelingt, dauerte aber 4 bis über 60 s (Messung und Live-Prüfung); die App bricht nach 4 s ab, dann erscheint keine Nowcast-Zeile. Befund offen: Ob der Nowcast auf dem Gerät eines Nutzers rechtzeitig kommt, ist nicht gemessen)
 
 ### Phase 4 — Status: FUTURE
 - [ ] Mobile App Framework
@@ -597,6 +596,10 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.65 | 2026-12-04 | GeoSphere im Browser geprüft (UX10, UX10a, UX10b): CORS belegt, Wetter mit C-LAEF live sichtbar; Befunde: Nullgradgrenze bei `geosphere_seamless` immer leer, Nowcast-Antwortzeit über dem 4-s-Limit der App |
+| 4.64 | 2026-12-04 | Kartenquellen im Browser gemessen (UX6, UX7f): OpenStreetMap, Freemap und basemap.at über `maps.wien.gv.at` und `mapsneu.wien.gv.at` laden; OpenSlopeMap-WMTS aus dem Browser nicht abrufbar; Ergebnisse in DATENQUELLEN |
+| 4.63 | 2026-12-04 | Lawinenlage: Test mit aktuellen Berichten im Browser (Euregio, SLF, Kärnten) bestanden: 267 Regionen geladen, Popups und Statusleiste geprüft, keine Fehler; Messung mit headless Chrome über den Browser-Test-Client |
+| 4.62 | 2026-12-04 | WEB-T5 umgesetzt: „Entfernung messen ab diesem Punkt“ im Punktinfo-Popup, der nächste Klick zeigt die Luftlinie und eine Linie auf der Karte, „Messung beenden“ entfernt beides; Tests in `scripts/test_point_info_logic.html` und `scripts/test_point_info.html` |
 | 4.61 | 2026-12-05 | RI15j: Sonne und Schatten in der Anzeige: Block in der Routenansicht (Datum, Uhrzeit oder Zeitfenster, Zeitzone, Abschnittsliste, Hinweis, Methodenlink), Band im Höhenprofil unter dem der Neigung, Datenstatus-Quelle „Sonne und Schatten“, Palette `--mr-sunshade-*`; Tests `scripts/test_route_sun_view.html` (32) und `scripts/test_routebar.html`; Screenshots, Mobil 320 und Echtgerät offen |
 | 4.60 | 2026-12-05 | HN-1: Hangneigung gegen swissALTI3D (2 m) an 5472 Punkten in 16 Schweizer Kacheln geprüft; Freigabeschwelle festgelegt (Recall, Präzision, Kappa, Fläche, ±1 Klasse); Terrain Tiles und Copernicus bestehen nicht, CT-3a blockiert bis zu einer feinen Quelle; Messseite `scripts/spike_hangneigung_ref.html`, Logik `js/slope_reference_logic.js`. |
 | 4.59 | 2026-12-04 | Arbeitsliste mit Abhängigkeiten (Abschnitt „Arbeitsliste“) ersetzt den Crunchtime-Abschnitt: CT-Pakete, Gelände-Logik (RI13a, RI14a, RI15f, RI15g, RI15i, RI15j), HN-1, Layer Hangneigung und Sonne und Schatten, Spur-B-Punkte; Digiway-Anfrage zurückgestellt; nur Dokumentation |

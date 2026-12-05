@@ -26,8 +26,8 @@ Bergbedingungen
 | Closures | ✅ Produktiv | Sperrungen | 🟡 Mittel |
 | GeoSphere Austria | 🟡 Geplant | Wetterrisiko | 🔴 Sehr hoch |
 | Meteostat | 🟡 Geplant | Historische Wetterdaten | 🟡 Mittel-Hoch |
-| ALBINA Euregio | ✅ Umgesetzt (Test mit aktuellen Berichten ab Saisonstart offen) | Lawinenlage | 🔴 Sehr hoch |
-| SLF Schweiz | ✅ Umgesetzt (Test mit aktuellen Berichten ab Saisonstart offen) | Lawinenlage | 🔴 Sehr hoch |
+| ALBINA Euregio | ✅ Umgesetzt (mit aktuellen Berichten im Browser geprüft, 04.12.2026) | Lawinenlage | 🔴 Sehr hoch |
+| SLF Schweiz | ✅ Umgesetzt (mit aktuellen Berichten im Browser geprüft, 04.12.2026) | Lawinenlage | 🔴 Sehr hoch |
 | SLF Forschungsdaten | 🔬 Geplant | Unfall-Hotspots | 🔴 Sehr hoch |
 | BMI Alpinpolizei | 🔬 Recherche | Unfallstatistiken | 🟠 Hoch |
 | Tirol Data Hub | 🔬 Recherche | Schutzgebiete, Wildlife | 🟡 Mittel |
@@ -95,7 +95,7 @@ Der Data Hub ist **keine Warnungsquelle**, sondern ein Datenportal (Beobachtunge
 | Zugang | REST ohne Konto für offene Datensätze (Anmeldung nur für eingeschränkte); **Schlüssel im Browser nicht nötig**, soweit offene Datensätze: *unbestätigt* | Dokumentation, FAQ |
 | Grenzen | 5 Anfragen je Sekunde, **240 je Stunde** (HTTP 429, Kopfzeilen `x-ratelimit-remaining-hour`); Anfragegröße Parameter × Zeitschritte × Orte höchstens 1 Mio. Werte (JSON) | Dokumentation „Request Limit“ |
 | Stabilität | Vorhersagemodus der API ist **„prerelease“**: kann sich inkompatibel ändern; neue Datensätze erscheinen mit neuen Namen (v1, v2) | Dokumentation „Modes“ |
-| CORS | **Nicht dokumentiert, nicht belegt.** Messung im Browser nötig: `scripts/spike_geosphere.html` | offen |
+| CORS | **Belegt** (Messung 04.12.2026): `Access-Control-Allow-Origin: *` für Metadaten und Nowcast, geprüft für die Herkunft GitHub Pages und für 127.0.0.1; Browser-Messung mit `scripts/spike_geosphere.html` | ✅ belegt |
 | Über Open-Meteo | Dasselbe C-LAEF-Modell steht bei Open-Meteo als `models=geosphere_claef_austria` und `geosphere_seamless` (C-LAEF, danach ECMWF bis 15 Tage) zur Verfügung: gleiche Schnittstelle, gleiche Felder, Ergebnis bei Anfragen außerhalb des Gebiets weiterhin ECMWF; kostenlos nur für nicht kommerzielle Nutzung | Open-Meteo |
 
 **Vergleich mit Open-Meteo „best match“ (heute):** Open-Meteo wählt weltweit das beste Modell; in den Alpen ist es meist ECMWF oder ICON mit 9 bis 11 km Gitter. C-LAEF hat 1 km, bildet Täler und Höhenlagen also deutlich besser ab. Das ist für Gebirgswetter der fachliche Gewinn. Offen ist, wie viel besser, das ist mit dem Spike zu messen (Temperatur und Schneefall an drei Orten).
@@ -107,7 +107,7 @@ Der Data Hub ist **keine Warnungsquelle**, sondern ein Datenportal (Beobachtunge
 
 **Umsetzung (03.12.2026, auf Wunsch vor der Messung):** UX10a und UX10b sind eingebaut und mit Attrappen getestet, **nicht gegen die echten Dienste**. Die Anwendung ist so gebaut, dass eine falsche Annahme nichts kaputt macht:
 - **UX10a:** `js/weather_api.js` fragt für Punkte im Gebiet (alle Punkte der Abfrage) `models=geosphere_seamless` ab. Lehnt Open-Meteo das ab oder ist die Antwort unbrauchbar, folgt automatisch ein zweiter Versuch ohne Modell (Quelle dann Open-Meteo). Die Quelle steht in der Wetterkarte und im Popup („GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo“), die Namensnennung in der Fußzeile und auf der Landingpage. Die Nullgradgrenze kann beim Modell fehlen (in der Variablenliste nicht aufgeführt); sie wird dann als „–“ angezeigt.
-- **Rückfall sichtbar:** Wird das Modell nicht benutzt, nennt die Quellenzeile den Grund (z. B. „HTTP 400: …“) und die Konsole eine Warnung. Erster Test am 03.12.2026: Nowcast funktioniert (CORS und `rr` bestätigt), das Modell fiel auf Open-Meteo zurück (Ursache offen).
+- **Rückfall sichtbar:** Wird das Modell nicht benutzt, nennt die Quellenzeile den Grund (z. B. „HTTP 400: …“) und die Konsole eine Warnung. Erster Test am 03.12.2026: Nowcast funktioniert (CORS und `rr` bestätigt), das Modell fiel auf Open-Meteo zurück (Ursache offen). **Messung 04.12.2026:** Der Browser sah erneut einen Rückfall (Konsole: HTTP 500, Ursache offen). Zusätzlich ist `freezing_level_height` bei `geosphere_seamless` für alle Stunden leer (Open-Meteo liefert `null`); die Nullgradgrenze fehlt im GeoSphere-Wetter und in der Routen-Wetteransicht, weil beide dieselbe Abfrage nutzen. Die Behebung ist offen und braucht eine Entscheidung (z. B. Nullgradgrenze aus dem Standardmodell nachladen).
 - **UX10b:** `js/nowcast_api.js` ruft den Nowcast direkt ab (`parameters=rr`, Punkt auf zwei Nachkommastellen gerundet, nur in Österreich, 4 s Zeitgrenze, 5 Minuten Zwischenspeicher je 1-km-Zelle, 10 Minuten Pause nach HTTP 429). Fehlschlag jeder Art (CORS blockiert, anderer Parametername, Zeitüberschreitung, unlesbar) ergibt null: dann erscheint keine Nowcast-Zeile und das Wetter bleibt vollständig. Das Wetter wartet nie auf den Nowcast.
 - **Datenschutz:** Neu geht der gerundete Klickpunkt (nur Österreich) zusätzlich direkt an GeoSphere Austria (nicht nur an Open-Meteo). Der Hinweis zum Wetter entlang der Route bleibt gültig: dort wird weiterhin nur Open-Meteo angefragt, kein Nowcast.
 - **Noch zu bestätigen mit `scripts/spike_geosphere.html` und beim ersten Test:** (1) CORS des Data Hubs; (2) Parametername `rr` und Einheit (Annahme: mm je 15-Minuten-Schritt); (3) dass `geosphere_seamless` die benötigten Felder liefert; (4) ob die Nowcast-Summe plausibel ist (Vergleich mit dem Regenradar).
@@ -427,7 +427,7 @@ data/avalanche/index.json          (Verzeichnis für Frontend)
 
 ### Weitere Kartenquellen für das Kartenmenü (UX6, Recherche am 01.12.2026, kein Code in der Anwendung)
 
-Maßstab laut Arbeitsplan: keine Karte ohne belegte Nutzungserlaubnis. Wichtig vorab: Leaflet lädt Kartenkacheln als Bilder (`<img>`), dafür ist **kein CORS** nötig; CORS betrifft nur Abrufe per `fetch` (Beschreibungen, Höhenraster). Die Kachel-URLs wurden aus dem Arbeitsrechner nicht abgerufen (Netzwerk gesperrt), die Messung im Browser übernimmt `scripts/spike_tile_sources.html`.
+Maßstab laut Arbeitsplan: keine Karte ohne belegte Nutzungserlaubnis. Wichtig vorab: Leaflet lädt Kartenkacheln als Bilder (`<img>`), dafür ist **kein CORS** nötig; CORS betrifft nur Abrufe per `fetch` (Beschreibungen, Höhenraster). Die Kachel-URLs wurden aus dem Arbeitsrechner nicht abgerufen (Netzwerk gesperrt), die Messung im Browser übernimmt `scripts/spike_tile_sources.html`. **Messung 04.12.2026** (headless Chrome, Herkunft 127.0.0.1): OpenStreetMap und Freemap laden in Innsbruck, Zillertal, Dolomiten und Zürich; basemap.at Gelände und Oberfläche über `mapsneu.wien.gv.at` in den drei Orten in Österreich (Zürich erwartungsgemäß nicht); die OpenSlopeMap-WMTS-Beschreibung ist aus dem Browser nicht abrufbar. `maps1` bis `maps4` waren in dieser Umgebung nicht erreichbar, die Anwendung nutzt `maps.wien.gv.at` (geprüft, lädt mit und ohne Referrer).
 
 | Quelle | Kachelschema und URL | Zoom, Abdeckung | Lizenz, Namensnennung | Nutzungsbedingungen, Kosten, Last | Aktualität | Entscheidung |
 |---|---|---|---|---|---|---|

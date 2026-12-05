@@ -354,7 +354,7 @@ Phase 2 (Wetterintegration)
 
 Geosphere Integration
 
-✅ Lawinenlage (Euregio und Schweiz, Test ab Saisonstart)
+✅ Lawinenlage (Euregio, Schweiz und Kärnten, mit aktuellen Berichten im Browser geprüft)
 
 ---
 

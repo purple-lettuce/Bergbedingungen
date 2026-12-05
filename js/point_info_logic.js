@@ -3,6 +3,7 @@
 
 import { ERR_TEXT } from './dem_logic.js';
 import { WX_CODES, weatherSourceText } from './weather_api.js';
+import { haversine } from './geo.js';
 
 export var DECIMALS = 5;   // etwa 1 m; mehr Stellen täuschen eine Genauigkeit vor, die der Klick nicht hat
 
@@ -67,6 +68,40 @@ export function weatherView(d) {
     source: weatherSourceText(d.source, d.fallback),
     text: ''
   };
+}
+
+// Entfernung als Text (WEB-T4): unter 1000 m in Metern, darunter bis 10 km mit einer Nachkommastelle, danach ganze Kilometer.
+export function distanceText(m) {
+  if (m == null || !isFinite(m) || m < 0) return '–';
+  var r = Math.round(m);
+  if (r < 1000) return r + ' m';
+  if (m < 10000) return (m / 1000).toFixed(1).replace('.', ',') + ' km';
+  return Math.round(m / 1000).toLocaleString('de-DE') + ' km';
+}
+
+// Messung zwischen zwei Punkten (WEB-T5): Luftlinie vom Startpunkt { lat, lon } zum angeklickten Punkt.
+export var MEASURE_START_TEXT = 'Startpunkt gesetzt. Klicke auf der Karte auf den zweiten Punkt.';
+
+export function measureText(from, lat, lon) {
+  return 'Luftlinie zum Startpunkt: ' + distanceText(haversine(from, { lat: lat, lon: wrapLon(lon) }));
+}
+
+var GEO_ERR_TEXT = {
+  1: 'Standort wurde nicht freigegeben.',
+  2: 'Standort gerade nicht verfügbar.',
+  3: 'Standort nicht rechtzeitig ermittelt. Erneut versuchen.',
+  unsupported: 'Standort wird von diesem Browser nicht unterstützt.'
+};
+
+// Entfernung zum Standort (WEB-T4), Luftlinie. Eingabe: Ortung { lat, lon, accuracy } (accuracy in Metern, optional), { error: Code }
+// (Code wie GeolocationPositionError: 1 verweigert, 2 nicht verfügbar, 3 Zeitüberschreitung; oder 'unsupported') oder null (läuft).
+// Ausgabe: { state: 'loading' | 'ok' | 'error', text }. Die Genauigkeit des Standorts steht daneben, damit eine ungefähre Angabe ungefähr wirkt.
+export function ownDistanceView(res, lat, lon) {
+  if (!res) return { state: 'loading', text: 'Standort wird ermittelt …' };
+  if (res.error) return { state: 'error', text: GEO_ERR_TEXT[res.error] || 'Standort nicht verfügbar.' };
+  var m = haversine({ lat: res.lat, lon: res.lon }, { lat: lat, lon: wrapLon(lon) });
+  var acc = res.accuracy != null && isFinite(res.accuracy) ? ' (Standort auf ±' + distanceText(res.accuracy) + ' genau)' : '';
+  return { state: 'ok', text: 'Luftlinie ' + distanceText(m) + acc };
 }
 
 // Soll ein Klick ein Punktinfo-Popup öffnen? Nicht, wenn er eine Sperrung, ein Schutzgebiet, die Lawinenlage oder die Route trifft:
