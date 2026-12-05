@@ -1124,7 +1124,7 @@ Ebene 3 · Stufe 3.3. Status: Umgesetzt (05.12.2026). Schicht: Analyse-Logik (oh
 
 ### RI15g – Hangbesonnung (Eigenschatten)
 
-Ebene 3 · Stufe 3.3. Status: Geplant. Schicht: Analyse-Logik (ohne DOM).
+Ebene 3 · Stufe 3.3. Status: Umgesetzt (05.12.2026). Schicht: Analyse-Logik (ohne DOM). Umgesetzt als Modul `js/slope_sun_logic.js` (Funktionen `slopeSunAt`, `slopeSunDay`) mit der Testseite `scripts/test_slope_sun_logic.html`; der Einfallswinkel `incidenceAngle` liegt in `js/sun_logic.js`. Keine Anzeige.
 
 **Ziel:** Für einen Hang (Neigung und Exposition) angeben, in welchen Zeiträumen ihn die Sonne treffen kann, soweit nur seine eigene Lage das bestimmt.
 
@@ -1134,6 +1134,8 @@ Ebene 3 · Stufe 3.3. Status: Geplant. Schicht: Analyse-Logik (ohne DOM).
 - Flaches Gelände: keine Exposition, Besonnung nur durch die Sonnenhöhe (kein „Süden“ erfinden).
 - Testseite mit synthetischen Hängen und Sonnenständen: Süd-, Nord-, Ost- und Westhang, flach, sehr steil, Sommer, Winter.
 
+**Methode:** Fläche mit Neigung s und Hangrichtung a (bergab, 0 = Nord). cos(Einfall) = sin(h) cos(s) + cos(h) sin(s) cos(Az - a) mit Sonnenhöhe h und Sonnenazimut Az (geometrisch). Besonnt, wenn h über -0,833 Grad liegt (wie Auf- und Untergang in `sunTimes`) und cos(Einfall) größer als 0 ist. Flach (Kennzeichen `flat` oder Neigung 0): nur die Höhe zählt, keine Richtung, die erste Besonnung ist der Sonnenaufgang. Geneigt ohne Hangrichtung: unbekannt (`null`), nicht flach. Über den Sonnentag (Mitternacht zu Mitternacht mittlere Ortszeit, wie `sunTimes`) wird alle 5 Minuten abgetastet und jeder Übergang per Halbierung auf 1 Sekunde genau bestimmt; Besonnungen unter 5 Minuten zwischen zwei Abtastpunkten können verloren gehen (nur bei streifendem Einfall). Polartag: eine Besonnung über den ganzen Sonnentag. Ergebnisfeld `horizon: 'none'` ist Pflicht, ebenso der Methodentext mit dem Vorbehalt Fernschatten. Der Horizontwert hat bei schwach geneigten Hängen unter etwa 1 Grad eine kleine Unstetigkeit gegenüber „flach“ (erste Besonnung bis wenige Minuten nach dem Aufgang), weil die Strahlenbrechung nur in den Horizontwert eingeht; Hänge unter 5 Grad gelten über `terrainAspect` ohnehin als flach.
+
 **Nicht im Umfang:** Fernschatten, Route, Anzeige, Wetter, Bewertung.
 
 **Voraussetzungen:** RI15f, RI13a, RI14a.
@@ -1142,7 +1144,7 @@ Ebene 3 · Stufe 3.3. Status: Geplant. Schicht: Analyse-Logik (ohne DOM).
 
 **Abhängigkeiten:** RI15f, RI13a, RI14a.
 
-**Definition of Done:** Logik gegen analytische Referenzfälle getestet, Randfälle (flach, Grenzwinkel) getestet, Methode und Grenzen dokumentiert, keine Änderung der Oberfläche, PR gemerged.
+**Definition of Done:** Logik gegen analytische Referenzfälle getestet, Randfälle (flach, Grenzwinkel) getestet, Methode und Grenzen dokumentiert, keine Änderung der Oberfläche, PR gemerged. Erfüllt: Referenzfälle analytisch getestet, Randfälle flach, Grenzwinkel, Polar getestet.
 
 ### RI15h – Geländeschatten durch umliegende Berge (zurückgestellt)
 

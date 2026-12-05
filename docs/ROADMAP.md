@@ -95,7 +95,7 @@ Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | **Lawinenlage** | Umgesetzt für Euregio und Schweiz (Provider-Framework, Popup, Layer); getestet mit archivierten Berichten | Test mit aktuellen Berichten ab Saisonstart 2026/27; weitere Länder als Provider (Phase 4) | AVALANCHE_ARCHITECTURE, LAWINENLAGE_ANALYSE |
 | **Wetter** | Wetter am Punkt (Open-Meteo, WEB-T1; im Klick-Popup seit UX4b, WEB-T7) und Wetter entlang der Route (RI10) | GeoSphere (Phase 2) | DATENQUELLEN |
 | **Route Intelligence, Ebene 2: eigene Route** | Umgesetzt (RI1–RI10): GPX lokal laden, Karte, Statistik, Höhenprofil, Routenverwaltung im Browser, Schutzgebiete, Sperrungen, Lawinenlage und Wetter entlang der Route; Routenansicht als Vollbreiten-Panel mit Befund-Zusammenfassung (CT-2) | Fehler „Entlang der Route“ beheben (Gesamtzahlen statt Treffer); Saisontest der Lawinenanzeige (RI9b); Wegschwierigkeit (sac_scale, OSM) zurückgestellt | ROUTE_INTELLIGENCE_PLAN |
-| **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz) und RI13a (Hangneigung je Abschnitt aus dem DEM, Logik) umgesetzt, noch ohne Anzeige; RI14a (Exposition als Logik, acht Sektoren und Azimut, noch ohne Anzeige) umgesetzt; Sonnenstand als Logik umgesetzt (RI15f: Azimut, Höhe, Auf- und Untergang, ohne Anzeige); HN-1: Hangneigung gegen swissALTI3D geprüft; mit Terrain Tiles und Copernicus nicht für einen Kartenlayer freigegeben (unterschätzt steile Hänge um 3 bis 17°) | RI13b Anzeige der Steigung in Klassen in Liste und Profil, RI14b Anzeige der Exposition, RI15 Gelände im Profil; Steigung als Kartenlayer (CT-3a) erst mit einer Quelle, die die Schwelle aus HN-1 besteht (swissALTI3D Schweiz, BEV 5 m Österreich); Sonne/Schatten als Kartenlayer; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15g–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
+| **Route Intelligence, Ebene 3: Gelände** | DEM-Quelle entschieden (RI11), DEM-Zugriff umgesetzt (RI12: Höhe an einem Punkt, Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz) und RI13a (Hangneigung je Abschnitt aus dem DEM, Logik) umgesetzt, noch ohne Anzeige; RI14a (Exposition als Logik, acht Sektoren und Azimut, noch ohne Anzeige) umgesetzt; Sonnenstand als Logik umgesetzt (RI15f: Azimut, Höhe, Auf- und Untergang, ohne Anzeige); Hangbesonnung als Logik umgesetzt (RI15g, Eigenschatten ohne Fernschatten, ohne Anzeige; RI15i als Nächstes); HN-1: Hangneigung gegen swissALTI3D geprüft; mit Terrain Tiles und Copernicus nicht für einen Kartenlayer freigegeben (unterschätzt steile Hänge um 3 bis 17°) | RI13b Anzeige der Steigung in Klassen in Liste und Profil, RI14b Anzeige der Exposition, RI15 Gelände im Profil; Steigung als Kartenlayer (CT-3a) erst mit einer Quelle, die die Schwelle aus HN-1 besteht (swissALTI3D Schweiz, BEV 5 m Österreich); Sonne/Schatten als Kartenlayer; danach Land Cover (RI15a–e) und Sonne/Schatten (RI15g–k); swissALTI3D (Schweiz) und BEV (Österreich, nachrangig) als bessere Quelle je Region | ROUTE_INTELLIGENCE_PLAN |
 | **Route Intelligence, Ebene 4 / Alpine Risk Engine** | Konzept (Design); Befund-Zusammenfassung oben in der Routenansicht umgesetzt (Vorstufe aus Stufe 2.2, CT-2; Befundmodell und Befundliste RI16/RI17 offen) | Befundmodell und Befundliste (RI16, RI17) mit Befundmarkern auf der Karte, Orchestrierung (RI18, interne Vorstufe „Alpha“ ohne Oberfläche); erst mit Befundliste die Engine „Beta“ (Phase 3); GA Phase 5 | ROUTE_INTELLIGENCE_PLAN, ALPINE_RISK_ENGINE |
 | **Mountain Radar Toolbox** | Website: Wetter, Koordinaten, Höhe und Entfernung zum Standort am Punkt (UX4a, WEB-T4); Mobile: Zukunft | Website-Werkzeuge WEB-T5 und T6 (Phase 1; WEB-T2, T3, T4 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
@@ -135,7 +135,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 | 10 | HN-1 Hangneigung gegen Referenzwerte prüfen | RI13a |
 | 11 | RI14a Exposition aus dem Höhenmodell (erledigt) | RI13a |
 | 12 | CT-3a Kartenlayer Hangneigung | RI13a, HN-1, CT-2 |
-| 13 | RI15g Hangbesonnung (Eigenschatten) | RI15f, RI13a, RI14a |
+| 13 | RI15g Hangbesonnung (Eigenschatten) (erledigt) | RI15f, RI13a, RI14a |
 | 14 | RI15i Sonne und Schatten entlang der Route (Logik) | RI15f, RI15g, RI2 |
 | 15 | RI15j Sonne und Schatten in der Anzeige | RI15i, RI5, CT-2 |
 | 16 | CT-3b Kartenlayer Sonne und Schatten | RI15i, RI15j, neue Entscheidung |
@@ -226,15 +226,15 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Dateien:** neues Layer-Modul, `js/layers.js` (Registrierung), `js/layer_panel.js` (Legende)
 
 ### RI15g Hangbesonnung (Eigenschatten)
-- **Status:** offen
-- **Abhängig von:** RI15f, RI13a, RI14a
+- **Status:** RI15g – Hangbesonnung (Eigenschatten, Logik): umgesetzt. js/slope_sun_logic.js (slopeSunAt, slopeSunDay: Besonnungszeiträume, erste und letzte Besonnung, Dauer je Sonnentag aus Neigung und Hangrichtung nach RI13a/RI14a und Sonnenstand RI15f; Pflichtfeld horizon: 'none' (ohne Fernschatten); flach: nur Sonnenhöhe; geneigt ohne Hangrichtung ist unbekannt), js/sun_logic.js (incidenceAngle), Tests in scripts/test_slope_sun_logic.html (29, analytische Referenzfälle Süd-, Nord-, Ost-, West-, Südwand, flach, Polar). Keine Anzeige.
+- **Abhängig von:** RI15f, RI13a, RI14a (erledigt)
 - **Auftrag:** Sonne gegen Neigung und Exposition je Punkt, Eigenschatten.
 - **Abnahme:** Tests mit Referenzfällen (Südhang, Nordhang, flach).
-- **Dateien:** `js/sun_logic.js` (Erweiterung), neues Modul für die Hangbesonnung
+- **Dateien:** `js/slope_sun_logic.js` (neu), `js/sun_logic.js` (incidenceAngle)
 
 ### RI15i Sonne und Schatten entlang der Route (Logik)
 - **Status:** offen
-- **Abhängig von:** RI15f, RI15g, RI2 (RI15h optional, zurückgestellt)
+- **Abhängig von:** RI15f (erledigt), RI15g (erledigt), RI2 (RI15h optional, zurückgestellt)
 - **Auftrag:** Abschnitte einer Route für Datum und Uhrzeit: sonnig oder schattig, Besonnungsdauer, erste und letzte Besonnung.
 - **Abnahme:** Tests mit festen Routen und Zeiten. Zeitzone wird ausgegeben.
 - **Dateien:** neues Modul `js/route_sun_logic.js`, Test

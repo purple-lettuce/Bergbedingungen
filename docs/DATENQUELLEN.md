@@ -506,7 +506,7 @@ Datenquellen speziell für die Mountain Radar Toolbox (Website + Mobile App).
 | **Roadmap-Phase** | Phase 5 (Mobile App Erweiterte Werkzeuge) |
 | **Status** | 🟡 Geplant |
 | **Abhängigkeiten** | Keine (nur Koordinaten + Zeit) |
-| **Notizen** | SunCalc.js ist leicht und offline-fähig. Für die Route-Intelligence-Linie (RI15f) wurde entschieden, den Sonnenstand im eigenen Code zu berechnen (E16 im Route Intelligence Plan); SunCalc wird dort nicht eingebunden. Umgesetzt in `js/sun_logic.js` (RI15f, Näherung nach Meeus, ohne externe Daten). Für MOB-T6 (Phase 5) ist die Wiederverwendung des Moduls möglich |
+| **Notizen** | SunCalc.js ist leicht und offline-fähig. Für die Route-Intelligence-Linie (RI15f) wurde entschieden, den Sonnenstand im eigenen Code zu berechnen (E16 im Route Intelligence Plan); SunCalc wird dort nicht eingebunden. Umgesetzt in `js/sun_logic.js` (RI15f, Näherung nach Meeus, ohne externe Daten). Die Hangbesonnung (RI15g, `js/slope_sun_logic.js`) nutzt dieselbe eigene Berechnung und keine neue Datenquelle. Für MOB-T6 (Phase 5) ist die Wiederverwendung des Moduls möglich |
 
 ### OSM Emergency Tags & Rettungspunkte
 
