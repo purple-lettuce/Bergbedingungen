@@ -9,6 +9,7 @@ import { loadData, render, scheduleRender, closuresSearchSource } from './closur
 import { initClosuresFilter } from './closures_filter.js';
 import { initClosuresLegend } from './closures_legend.js';
 import { initSlopeLegend } from './slope_legend.js';
+import { initSunLegend } from './sun_legend.js';
 import { legends } from './layers.js';
 import { initLayout } from './layout.js';
 import { initSheet } from './sheet.js';
@@ -49,6 +50,7 @@ initPointInfo(map, loadWeather);   // Klick auf die Karte: Wetterkarte und Punkt
 initClosuresFilter();
 initClosuresLegend();
 initSlopeLegend(legends.slope);
+initSunLegend(legends.sun);
 
 loadProtectedAreas();
 

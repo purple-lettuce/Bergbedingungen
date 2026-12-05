@@ -11,24 +11,31 @@ import { hornSlope, SLOPE_CLASSES } from './slope_logic.js';
 // ---------- LZW (TIFF, MSB zuerst, Code 256 = Löschen, 257 = Ende, „Early Change“) ----------
 
 // Entpackt einen LZW-Strom (Uint8Array) zu einem Uint8Array; expected = erwartete Länge (der Rest bleibt 0, Überlänge wird abgeschnitten).
+// Seit CT-3b schnell (Messung der Rechenzeit des Kartenlayers Sonne und Schatten: das Entpacken der Höhenkacheln überwog): Jeder Tabelleneintrag merkt sich Anfang und Länge seiner Folge
+// im Ausgabestrom (Anfang des vorigen Codes, Länge um eins größer) und die Folge wird von dort kopiert, statt die Kette der Vorgänger von hinten abzulaufen. Ergebnis und Fehler wie vorher.
 export function lzwDecode(src, expected) {
   var out = new Uint8Array(expected), pos = 0;
-  var prefix = new Int32Array(4096), suffix = new Uint8Array(4096), len = new Int32Array(4096), head = new Uint8Array(4096);   // head = erstes Zeichen der Folge
-  for (var i = 0; i < 256; i++) { prefix[i] = -1; suffix[i] = i; len[i] = 1; head[i] = i; }
-  var next = 258, size = 9, old = -1, bitBuf = 0, bitCnt = 0, p = 0;
+  var start = new Int32Array(4096), len = new Int32Array(4096);   // Eintrag >= 258: Folge = out[start .. start + len); Codes unter 256 sind das Byte selbst
+  for (var i = 0; i < 256; i++) len[i] = 1;
+  var next = 258, size = 9, old = -1, prev = 0, bp = 0, nbits = src.length * 8;   // bp = Bitposition im Strom (MSB zuerst)
   while (pos < expected) {
-    while (bitCnt < size) { if (p >= src.length) return out; bitBuf = (bitBuf << 8) | src[p++]; bitCnt += 8; }
-    var code = (bitBuf >> (bitCnt - size)) & ((1 << size) - 1);
-    bitCnt -= size; bitBuf &= (1 << bitCnt) - 1;
+    if (bp + size > nbits) return out;   // Strom endet mitten im Code
+    var bi = bp >> 3, code = (((src[bi] << 16) | (src[bi + 1] << 8) | src[bi + 2]) >> (24 - size - (bp & 7))) & ((1 << size) - 1);   // drei Bytes reichen für bis zu 12 Bit ab beliebigem Bit
+    bp += size;
     if (code === 257) break;
     if (code === 256) { next = 258; size = 9; old = -1; continue; }
     if (old >= 0) {
       if (code > next) throw new Error('LZW: Code ' + code + ' jenseits der Tabelle');
-      if (next < 4096) { prefix[next] = old; suffix[next] = head[code < next ? code : old]; len[next] = len[old] + 1; head[next] = head[old]; next++; }
+      if (next < 4096) { start[next] = prev; len[next] = len[old] + 1; next++; }   // vorige Folge plus erstes Zeichen der jetzigen (diese steht gleich danach im Strom)
     } else if (code > 255) throw new Error('LZW: ungültiger erster Code');
-    var at = pos + len[code] - 1, c = code;       // Zeichenfolge des Codes von hinten schreiben
-    while (c >= 0) { if (at < expected) out[at] = suffix[c]; at--; c = prefix[c]; }
-    pos += len[code];
+    var at = pos, l = len[code];
+    if (code < 256) out[pos] = code;
+    else {
+      var s = start[code], m = at + l <= expected ? l : expected - at;
+      for (var k = 0; k < m; k++) out[at + k] = out[s + k];   // vorwärts, byteweise: bei code === next überlappt die Folge sich selbst (erstes Zeichen der Folge wiederholt)
+    }
+    pos += l;
+    prev = at;
     old = code;
     if (next + 1 >= (1 << size) && size < 12) size++;
   }
@@ -39,9 +46,8 @@ export function lzwDecode(src, expected) {
 
 var TAG = { W: 256, H: 257, BITS: 258, COMP: 259, SPP: 277, PRED: 317, TW: 322, TH: 323, OFFS: 324, COUNTS: 325, FORMAT: 339, SCALE: 33550, TIE: 33922, NODATA: 42113 };
 
-// Liest ein klassisches little-endian-TIFF (ArrayBuffer) mit Float32-Höhen, gekachelt oder gestreift, LZW oder unkomprimiert.
-// Ergebnis { width, height, data (Float32Array, nur Zeilen/Spalten des Bildes, ungültig = NaN), e0, n0 (obere linke Ecke in LV95), cell }.
-export function parseSwissAlti(buf) {
+// Liest ein klassisches little-endian-TIFF (ArrayBuffer) mit Float32-Höhen, gekachelt oder gestreift, LZW oder unkomprimiert: Kopf lesen, Blöcke bei Bedarf entpacken.
+function openSwissAlti(buf) {
   var dv = new DataView(buf), u8 = new Uint8Array(buf);
   if (dv.getUint16(0, true) !== 0x4949 || dv.getUint16(2, true) !== 42) throw new Error('kein klassisches little-endian-TIFF');
   var ifd = dv.getUint32(4, true), n = dv.getUint16(ifd, true), tags = {};
@@ -69,19 +75,52 @@ export function parseSwissAlti(buf) {
   if (!tags[TAG.SCALE] || !tags[TAG.TIE]) throw new Error('Georeferenz fehlt');
   var tiled = !!tags[TAG.TW], tw = tiled ? one(TAG.TW) : width, th = tiled ? one(TAG.TH) : one(278, height);   // 278 = RowsPerStrip
   var offs = tags[TAG.OFFS], counts = tags[TAG.COUNTS] || tags[279];
-  var across = Math.ceil(width / tw), data = new Float32Array(width * height);
+  var across = Math.ceil(width / tw), down = Math.ceil(height / th), blocks = offs.length;
   var nodata = tags[TAG.NODATA] ? parseFloat(String.fromCharCode.apply(null, tags[TAG.NODATA].filter(function (c) { return c > 0; }))) : NaN;
-  for (var b = 0; b < offs.length; b++) {
+  // Entpackt Block b (Kachel oder Streifen des TIFF) und schreibt seine Höhen in data (Zeile 0 oben, ungültig = NaN).
+  function decodeBlock(b, data) {
     var raw = u8.subarray(offs[b], offs[b] + counts[b]);
     var bytes = comp === 5 ? lzwDecode(raw, tw * th * 4) : raw;
-    var vals = new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + tw * th * 4));
+    var vals = comp === 5 ? new Float32Array(bytes.buffer, 0, tw * th) : new Float32Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + tw * th * 4));   // entpackt: eigener Puffer ab 0, keine Kopie nötig
     var tx = (b % across) * tw, ty = Math.floor(b / across) * th;
     for (var r = 0; r < th && ty + r < height; r++) for (var c = 0; c < tw && tx + c < width; c++) {
       var v = vals[r * tw + c];
       data[(ty + r) * width + tx + c] = isFinite(v) && v !== nodata && v > -500 && v < 9000 ? v : NaN;
     }
   }
-  return { width: width, height: height, data: data, e0: tags[TAG.TIE][3], n0: tags[TAG.TIE][4], cell: tags[TAG.SCALE][0] };
+  return { width: width, height: height, e0: tags[TAG.TIE][3], n0: tags[TAG.TIE][4], cell: tags[TAG.SCALE][0], tw: tw, th: th, across: across, down: down, blocks: blocks, decodeBlock: decodeBlock };
+}
+
+// Liest die ganze Datei. Ergebnis { width, height, data (Float32Array, nur Zeilen/Spalten des Bildes, ungültig = NaN), e0, n0 (obere linke Ecke in LV95), cell }.
+export function parseSwissAlti(buf) {
+  var t = openSwissAlti(buf), data = new Float32Array(t.width * t.height);
+  for (var b = 0; b < t.blocks; b++) t.decodeBlock(b, data);
+  return { width: t.width, height: t.height, data: data, e0: t.e0, n0: t.n0, cell: t.cell };
+}
+
+// Wie parseSwissAlti, entpackt aber erst bei Bedarf (CT-3b: das Entpacken der Höhenkacheln bestimmt die Rechenzeit der Kartenlayer; ein Kartenausschnitt braucht von den Kacheln am Rand
+// und von den Nachbarkacheln, die nur wegen des Randes gelesen werden, nur einen Teil der Blöcke). Das Raster hat dieselben Felder, data ist aber zunächst NaN; grid.ensure(minE, maxE, minN, maxN)
+// entpackt die Blöcke, die das Rechteck (LV95) berühren, und merkt sich, welche schon da sind (assembleRegion in js/slope_layer_logic.js ruft es auf). onDecode(ms) meldet die Zeit je Block.
+// Nach dem letzten Block wird der Verweis auf die komprimierten Daten freigegeben.
+export function parseSwissAltiLazy(buf, onDecode) {
+  var t = openSwissAlti(buf), data = new Float32Array(t.width * t.height).fill(NaN), done = new Uint8Array(t.blocks), left = t.blocks, open = t;
+  var grid = { width: t.width, height: t.height, data: data, e0: t.e0, n0: t.n0, cell: t.cell, lazy: true, decoded: function () { return t.blocks - left; } };
+  grid.ensure = function (minE, maxE, minN, maxN) {
+    if (!open) return;
+    var c0 = Math.max(0, Math.floor((minE - t.e0) / t.cell) - 1), c1 = Math.min(t.width - 1, Math.ceil((maxE - t.e0) / t.cell) + 1);
+    var r0 = Math.max(0, Math.floor((t.n0 - maxN) / t.cell) - 1), r1 = Math.min(t.height - 1, Math.ceil((t.n0 - minN) / t.cell) + 1);
+    if (!(c1 >= c0) || !(r1 >= r0)) return;
+    for (var by = Math.floor(r0 / t.th); by <= Math.floor(r1 / t.th); by++) for (var bx = Math.floor(c0 / t.tw); bx <= Math.floor(c1 / t.tw); bx++) {
+      var b = by * t.across + bx;
+      if (b >= t.blocks || done[b]) continue;
+      var t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      t.decodeBlock(b, data);
+      done[b] = 1; left--;
+      if (onDecode) onDecode((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
+    }
+    if (left === 0) open = null;
+  };
+  return grid;
 }
 
 // ---------- Koordinaten WGS84 <-> LV95 (Näherungsformeln swisstopo, „Näherungslösungen für die direkte Transformation“) ----------

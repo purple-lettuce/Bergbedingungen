@@ -409,7 +409,7 @@ async function appCheck(w, h, mobile) {
   await t('Layer „Hangneigung Schweiz“ steht im Bedienfeld, zweite Zeile nennt Inhalt, Schweiz und Quelle, zunächst aus', async function () {
     ok(row, 'Layerzeile fehlt'); has(txt(row.querySelector('.kl-detail')), 'nur Schweiz'); has(txt(row.querySelector('.kl-detail')), 'swisstopo');
     ok(row.querySelector('input[role=switch]') && !row.querySelector('input').checked && !amap.hasLayer(layer));
-    has(txt(d.querySelector('.kl-summary')), 'von 6');
+    has(txt(d.querySelector('.kl-summary')), 'von 7');
   });
   await t('Legende „Legende Hangneigung Schweiz“: Klassen aus RI13b, Modellhinweis (Quelle, Fenster 20 m), Geltungsbereich, Quelle verlinkt, Farbfelder aus den Designwerten', async function () {
     var sec = Array.from(d.querySelectorAll('.kl-sec')).filter(function (s) { return txt(s.querySelector('.kl-h')) === 'Legende Hangneigung Schweiz'; })[0];

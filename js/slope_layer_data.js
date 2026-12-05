@@ -6,21 +6,22 @@
 // "Keine Daten" (die Kachelliste kennt die Kachel nicht) und "Fehler" (Netz, Antwort, Format) werden getrennt: ein Fehler wird nicht zwischengespeichert und beim nächsten
 // Mal erneut versucht.
 
-import { parseSwissAlti } from './slope_reference_logic.js';
+import { parseSwissAlti, parseSwissAltiLazy } from './slope_reference_logic.js';
 import { blockOfKey, blockId, stacBlockUrl, parseStacPage, newestByKey, isTrustedTileUrl, isTrustedStacUrl, isValidGrid } from './slope_layer_logic.js';
 
 var MAX_PAGES = 4;                  // Seiten der Kachelliste je Block (100 Einträge je Seite, ein Block hat höchstens etwa 36)
 var MAX_BYTES = 12 * 1024 * 1024;   // eine 2-m-Kachel hat etwa 1,2 MB; viel größere Antworten sind keine Kacheln
 
-// opts.fetch (Standard: fetch des Browsers), opts.maxGrids (Zwischenspeicher, Standard 64 Kacheln zu je 1 MB im Speicher: ein Desktop-Fenster bei Zoomstufe 15 braucht etwa 30).
+// opts.fetch (Standard: fetch des Browsers), opts.maxGrids (Zwischenspeicher, Standard 64 Kacheln zu je 1 MB im Speicher: ein Desktop-Fenster bei Zoomstufe 15 braucht etwa 30),
+// opts.lazy (Standard: aus; die Anwendung schaltet es ein, js/layers.js): Kacheln werden erst beim Aufbau eines Ausschnitts und nur in den gebrauchten Blöcken entpackt, siehe parseSwissAltiLazy.
 export function createLoader(opts) {
   var o = opts || {};
   var doFetch = o.fetch || function (url) { return fetch(url); };
-  var maxGrids = o.maxGrids > 0 ? o.maxGrids : 64;
+  var maxGrids = o.maxGrids > 0 ? o.maxGrids : 64, lazy = o.lazy === true;
   var hrefs = new Map();     // Kachelname -> { href, year }; fehlt der Name, hat die Kachelliste keine Daten dafür
   var blocks = new Map();    // Blockname -> Promise (Kachelliste geladen)
   var grids = new Map();     // Kachelname -> Promise<Raster | null>
-  var stats = { stacRequests: 0, tileRequests: 0 };
+  var stats = { stacRequests: 0, tileRequests: 0, decodeMs: 0, tileBytes: 0, blocks: 0 };
 
   async function loadBlock(b) {
     var url = stacBlockUrl(b), pages = 0, found = [];
@@ -57,7 +58,10 @@ export function createLoader(opts) {
     if (!res.ok) throw new Error('Kachel HTTP ' + res.status);
     var buf = await res.arrayBuffer();
     if (buf.byteLength > MAX_BYTES) throw new Error('Kachel zu groß');
-    var g = parseSwissAlti(buf);
+    var g;
+    if (lazy) g = parseSwissAltiLazy(buf, function (ms) { stats.decodeMs += ms; stats.blocks++; });   // entpackt erst beim Aufbau eines Ausschnitts (assembleRegion), nur die gebrauchten Blöcke
+    else { var t0 = performance.now(); g = parseSwissAlti(buf); stats.decodeMs += performance.now() - t0; }
+    stats.tileBytes += buf.byteLength;   // Zeit des Entpackens und Datenmenge: Messung der Rechenzeit (CT-3b)
     if (!isValidGrid(g)) throw new Error('Kachel hat nicht das erwartete Raster (1 km, 2 m)');
     return g;
   }

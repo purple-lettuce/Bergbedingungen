@@ -53,7 +53,13 @@ function judge(h, sun, horizon) {
 // Besonnung eines Hangs zu einem Zeitpunkt t (Date oder ms, UTC) am Ort lat, lon (Grad, Ost positiv).
 // Ergebnis { lit, reason ('lit' | 'night' | 'selfShadow'), incidenceDeg, azimuth, altitude, horizon: 'none' }. Null bei ungültiger Eingabe oder unbekanntem Hang.
 export function slopeSunAt(t, lat, lon, hang, opts) {
-  var h = normalizeSlope(hang), sun = h && sunPosition(t, lat, lon);
+  return slopeSunFor(sunPosition(t, lat, lon), hang, opts);
+}
+
+// Wie slopeSunAt für einen schon berechneten Sonnenstand sun = { azimuth, altitude } (Grad). Der Kartenlayer Sonne und Schatten (CT-3b) rechnet den Sonnenstand
+// einmal je Kartenkachel und beurteilt damit viele Rasterzellen, ohne ihn für jede Zelle neu zu bestimmen. Gleiche Regel und gleiches Ergebnis wie slopeSunAt.
+export function slopeSunFor(sun, hang, opts) {
+  var h = normalizeSlope(hang);
   if (!h || !sun) return null;
   var j = judge(h, sun, horizonOf(opts));
   return { lit: j.lit, reason: j.reason, incidenceDeg: j.incidenceDeg, azimuth: sun.azimuth, altitude: sun.altitude, horizon: HORIZON };
