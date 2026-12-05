@@ -1,0 +1,211 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<title>Tests Steigung entlang der Route (RI13a)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py. Reine Rechnung; das Höhenmodell ist durch künstliche Gelände ersetzt, kein Netz.
+import * as S from '../js/route_slope_logic.js';
+import { createRoute } from '../js/route_model.js';
+import { haversine } from '../js/geo.js';
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function near(a, b, tol) { if (a == null || !(Math.abs(a - b) <= tol)) throw new Error('erwartet ' + b + ' ± ' + tol + ', erhalten ' + a); }
+
+var M = 6371008.8 * Math.PI / 180, LAT0 = 47, LON0 = 11;
+function north(lat) { return (lat - LAT0) * M; }
+function east(lat, lon) { return (lon - LON0) * M * Math.cos(LAT0 * Math.PI / 180); }
+// Gelände als Funktion (Nord, Ost in Metern) -> Höhe; Ersatz für dem.elevationsAlong (zählt die Abrufe)
+function dem(f, opts) {
+  var o = opts || {};
+  var fn = async function (points) {
+    fn.calls += points.length;
+    return points.map(function (p, i) {
+      var h = f(north(p.lat), east(p.lat, p.lon));
+      if (o.fail && o.fail(p, i)) return { ele: null, error: 'tile-unavailable' };
+      if (o.nodata && o.nodata(p, i)) return { ele: null, source: 'copernicus', kind: 'surface' };
+      return { ele: h, source: o.source ? o.source(p, i) : 'copernicus', kind: 'surface' };
+    });
+  };
+  fn.calls = 0;
+  return fn;
+}
+function tilt(deg, bearingDeg) {   // Ebene, steigt mit dem Winkel deg in Richtung bearingDeg (0 = Nord, 90 = Ost)
+  var t = Math.tan(deg * Math.PI / 180), b = bearingDeg * Math.PI / 180;
+  return function (n, e) { return 2000 + t * (n * Math.cos(b) + e * Math.sin(b)); };
+}
+// Route als GPX-Modell: Punkte von (lat, lon) in Schritten (dLat, dLon) in Metern; ele ist die Höhe der GPX-Datei
+function route(n, startLat, startLon, stepNorthM, stepEastM, ele) {
+  var pts = [];
+  for (var i = 0; i < n; i++) {
+    var lat = startLat + i * stepNorthM / M, lon = startLon + i * stepEastM / (M * Math.cos(startLat * Math.PI / 180));
+    pts.push({ lat: lat, lon: lon, ele: ele ? ele(i) : null, time: null });
+  }
+  var r = createRoute({ ok: true, tracks: [{ segments: [pts] }] });
+  if (!r.ok) throw new Error(r.error);
+  return r.route;
+}
+
+test('stencilPoints: neun Stützstellen, Nord oben, Mitte ist der Punkt, Abstand stepM', function () {
+  var p = S.stencilPoints(47, 11, 30), c = { lat: 47, lon: 11 };
+  eq(p.length, 9); near(p[4].lat, 47, 1e-12); near(p[4].lon, 11, 1e-12);
+  [0, 1, 2].forEach(function (i) { if (!(p[i].lat > 47)) throw new Error('obere Zeile liegt nicht im Norden'); });
+  [6, 7, 8].forEach(function (i) { if (!(p[i].lat < 47)) throw new Error('untere Zeile liegt nicht im Süden'); });
+  [0, 3, 6].forEach(function (i) { if (!(p[i].lon < 11)) throw new Error('linke Spalte liegt nicht im Westen'); });
+  near(haversine(c, p[1]), 30, 0.05); near(haversine(c, p[5]), 30, 0.05); near(haversine(c, p[7]), 30, 0.05); near(haversine(c, p[3]), 30, 0.05);
+  near(haversine(c, p[0]), 30 * Math.SQRT2, 0.1);
+  near(haversine(c, S.stencilPoints(47, 11, 10)[5]), 10, 0.05);
+});
+
+test('Hang 35° nach Norden: jede Probe 35°, gleich für Wege bergauf, quer und schräg zum Hang (Hangneigung, nicht Wegneigung)', async function () {
+  for (var dir of [[1, 0], [0, 1], [0.7, 0.7], [-1, 0]]) {
+    var r = route(30, LAT0, LON0, dir[0] * 40, dir[1] * 40), res = await S.routeSlope(r, { elevationsAlong: dem(tilt(35, 0)) });
+    if (res.samples.length < 20) throw new Error('zu wenige Proben');
+    res.samples.forEach(function (s) { near(s.slope, 35, 0.05); });
+    near(res.summary.meanDeg, 35, 0.05); near(res.summary.maxDeg, 35, 0.05);
+  }
+});
+
+test('Weg quer am Hang: Wegneigung aus den Modellhöhen null, Hangneigung 35°; der Weg bergauf hat Wegneigung 35° wie der Hang', async function () {
+  var f = tilt(35, 0), across = route(30, LAT0, LON0, 0, 40), up = route(30, LAT0, LON0, 40, 0);
+  var a = await S.routeSlope(across, { elevationsAlong: dem(f) }), u = await S.routeSlope(up, { elevationsAlong: dem(f) });
+  function pathGrade(res) {   // Höhenunterschied der Linie (Modellhöhe in der Mitte) durch die Strecke zwischen zwei Proben
+    var s0 = res.samples[1], s1 = res.samples[res.samples.length - 2], dist = (s1.km - s0.km) * 1000;
+    return Math.atan((s1.ele - s0.ele) / dist) * 180 / Math.PI;
+  }
+  near(pathGrade(a), 0, 0.05); near(a.summary.meanDeg, 35, 0.05);
+  near(pathGrade(u), 35, 0.1); near(u.summary.meanDeg, 35, 0.05);
+});
+
+test('GPX-Höhen gehen nicht ein: verrauschte, falsche und fehlende Höhen der Datei ändern das Ergebnis nicht', async function () {
+  var f = tilt(30, 90), plain = route(20, LAT0, LON0, 30, 30);
+  var noisy = route(20, LAT0, LON0, 30, 30, function (i) { return 1000 + (i % 2 ? 80 : -80) + i * 7; });
+  var a = await S.routeSlope(plain, { elevationsAlong: dem(f) }), b = await S.routeSlope(noisy, { elevationsAlong: dem(f) });
+  eq(a.samples.map(function (s) { return s.slope; }), b.samples.map(function (s) { return s.slope; }));
+  near(a.summary.meanDeg, 30, 0.05);
+});
+
+test('Fenstergröße geht ein: Steilstufe von 20 m Breite wird bei 30 m Schritt geglättet, bei 5 m Schritt erkannt', async function () {
+  // Stufe von 20 m Breite mit 45° (Höhengewinn 20 m) bei Nord = 0 bis 20 m, sonst eben
+  var f = function (n) { return 2000 + Math.min(Math.max(n, 0), 20); };
+  var r = route(3, LAT0 + 10 / M, LON0, 0, 5);   // Probe bei Nord = 10 m (Mitte der Stufe)
+  var coarse = await S.routeSlope(r, { elevationsAlong: dem(f), stepM: 30 }), fine = await S.routeSlope(r, { elevationsAlong: dem(f), stepM: 5 });
+  near(fine.samples[0].slope, 45, 0.3);
+  if (!(coarse.samples[0].slope < 30)) throw new Error('grobes Fenster hätte die Stufe glätten müssen: ' + coarse.samples[0].slope);
+  eq([coarse.windowM, fine.windowM, coarse.stepM, fine.stepM], [60, 10, 30, 5]);
+});
+
+test('Probenabstand und Zahl der Abrufe: 9 je Probe, Start und Ziel enthalten, km aufsteigend', async function () {
+  var r = route(21, LAT0, LON0, 51.25, 0), d = dem(tilt(20, 0)), res = await S.routeSlope(r, { elevationsAlong: d });   // 1025 m: Proben bei 0, 50, ... 1000 m und im Ziel
+  eq(res.samples.length, 22); eq(d.calls, 22 * 9); eq(res.sampleM, 50);
+  near(res.samples[0].km, 0, 1e-9); near(res.samples[21].km, r.lengthM / 1000, 1e-9); near(res.samples[20].km, 1, 1e-9);
+  near(res.samples[1].km - res.samples[0].km, 0.05, 1e-9);
+  res.samples.forEach(function (s, i) { if (i && s.km < res.samples[i - 1].km) throw new Error('nicht aufsteigend'); });
+});
+
+test('Lange Route: Probenabstand wächst, damit etwa MAX_SAMPLES Proben (plus Ziel) entstehen', async function () {
+  var r = route(2, LAT0, LON0, 200000, 0), d = dem(tilt(10, 0)), res = await S.routeSlope(r, { elevationsAlong: d });   // 200 km
+  if (res.samples.length > S.MAX_SAMPLES + 1) throw new Error('zu viele Proben: ' + res.samples.length);
+  if (!(res.sampleM > S.SAMPLE_M)) throw new Error('Probenabstand nicht vergrößert');
+  eq(d.calls, res.samples.length * 9);
+});
+
+test('Unbekannte Höhen: eine fehlende Stützstelle macht die Probe unbekannt (null, nie 0), Abschnitte rechnen nur mit bekannten Proben', async function () {
+  var r = route(21, LAT0, LON0, 50, 0);   // 1000 m, ein Abschnitt zu 500 m ergibt zwei
+  // Proben 4 bis 6 (Stützstellen 36 bis 56) verlieren eine Höhe; Proben 12 bis 20 (zweiter Abschnitt) alle
+  var res = await S.routeSlope(r, { elevationsAlong: dem(tilt(35, 0), { nodata: function (p, i) { var s = Math.floor(i / 9); return (s >= 4 && s <= 6 && i % 9 === 0) || (s >= 12 && s <= 20); } }) });
+  eq(res.unknown, 12);
+  res.samples.forEach(function (s) { if (s.slope === 0) throw new Error('unbekannt darf nicht 0 sein'); if (s.slope == null && s.error !== 'nodata') throw new Error('Grund fehlt'); });
+  eq([res.sections.length, res.sections[0].n, res.sections[0].total, res.sections[1].n, res.sections[1].total], [2, 8, 11, 2, 11]);
+  near(res.sections[0].meanDeg, 35, 0.05); near(res.sections[1].meanDeg, 35, 0.05); near(res.sections[1].maxDeg, 35, 0.05);
+});
+
+test('Abschnitt ohne bekannte Probe: Mittel und Maximum null; Fehlercode des Höhenmodells steht an der Probe', async function () {
+  var r = route(11, LAT0, LON0, 50, 0), res = await S.routeSlope(r, { elevationsAlong: dem(tilt(35, 0), { fail: function () { return true; } }) });
+  eq(res.samples.length, 12); eq(res.samples.every(function (s) { return s.slope == null && s.error === 'tile-unavailable' && s.source == null; }), true);
+  eq([res.summary.meanDeg, res.summary.maxDeg, res.summary.maxKm, res.summary.n, res.source, res.kind, res.unknown], [null, null, null, 0, null, null, 12]);
+  res.sections.forEach(function (s) { eq([s.meanDeg, s.maxDeg, s.n], [null, null, 0]); });
+});
+
+test('Quelle: einheitlich oder gemischt (eine Stützstelle aus einer anderen Quelle macht die Probe gemischt)', async function () {
+  var r = route(11, LAT0, LON0, 50, 0);
+  var one = await S.routeSlope(r, { elevationsAlong: dem(tilt(25, 0)) });
+  var mix = await S.routeSlope(r, { elevationsAlong: dem(tilt(25, 0), { source: function (p, i) { return i === 20 ? 'terrain' : 'copernicus'; } }) });
+  eq([one.source, one.kind, mix.source, mix.samples[2].source, mix.samples[1].source], ['copernicus', 'surface', 'mixed', 'mixed', 'copernicus']);
+});
+
+test('sectionSlopes: Mittel, Maximum und Ort des Maximums je Abschnitt; Grenze gehört zum folgenden Abschnitt, das Ziel zum letzten', function () {
+  var samples = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map(function (km, i) { return { km: km, slope: [10, 20, 30, null, 36, 50, 40][i] }; });
+  var sec = S.sectionSlopes(samples, [{ fromKm: 0, toKm: 0.3 }, { fromKm: 0.3, toKm: 0.6 }]);
+  eq(sec[0], { fromKm: 0, toKm: 0.3, n: 3, total: 3, meanDeg: 20, maxDeg: 30, maxKm: 0.2 });
+  eq(sec[1], { fromKm: 0.3, toKm: 0.6, n: 3, total: 4, meanDeg: 42, maxDeg: 50, maxKm: 0.5 });
+});
+
+test('fixedSections: gleich lange Abschnitte nahe sectionM, mindestens einer, Strecke null und ungültige Länge ergeben einen Abschnitt', function () {
+  eq(S.fixedSections(2000, 500).map(function (s) { return [s.fromKm, s.toKm]; }), [[0, 0.5], [0.5, 1], [1, 1.5], [1.5, 2]]);
+  eq(S.fixedSections(1234, 500).length, 2); eq(S.fixedSections(200, 500), [{ fromKm: 0, toKm: 0.2 }]);
+  eq(S.fixedSections(0, 500), [{ fromKm: 0, toKm: 0 }]); eq(S.fixedSections(NaN, 500), [{ fromKm: 0, toKm: 0 }]);
+  near(S.fixedSections(1234, 500)[1].toKm, 1.234, 1e-12);
+});
+
+test('fixedSections: Grenzen lückenlos, letztes Ende exakt die Länge (auch dort, wo len * n / n von len abweicht)', function () {
+  [[12367.295222962139, 500], [46272.283314188506, 500]].forEach(function (c) {
+    var len = c[0], sec = S.fixedSections(len, c[1]), n = sec.length;
+    if (len * n / n === len) throw new Error('Beispiel prüft nichts: len * n / n ist gleich len');
+    eq(sec[n - 1].toKm, len / 1000); eq(sec[0].fromKm, 0);
+    for (var i = 1; i < n; i++) eq(sec[i].fromKm, sec[i - 1].toKm);
+  });
+  var seed = 12345;
+  function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  for (var k = 0; k < 20000; k++) {
+    var len = rnd() * 50000, sec = S.fixedSections(len, 500);
+    if (sec[sec.length - 1].toKm !== len / 1000) throw new Error('letztes Ende weicht ab bei ' + len);
+    for (var i = 1; i < sec.length; i++) if (sec[i].fromKm !== sec[i - 1].toKm) throw new Error('Lücke bei ' + len);
+  }
+});
+
+test('Zielprobe liegt im letzten Abschnitt: Summe von total gleich Zahl der Proben, Ende des letzten Abschnitts gleich Routenlänge', async function () {
+  // Route mit vorgegebener Länge (dist) und Längen, bei denen len * n / n ungleich len ist; die Lage der Punkte spielt für die Zuordnung keine Rolle
+  for (var len of [12367.295222962139, 46272.283314188506]) {
+    var r = { lengthM: len, points: [{ lat: LAT0, lon: LON0, dist: 0 }, { lat: LAT0 + len / M, lon: LON0, dist: len }] };
+    var res = await S.routeSlope(r, { elevationsAlong: dem(tilt(30, 0)), sectionM: 500 });
+    var last = res.sections[res.sections.length - 1];
+    eq(last.toKm, len / 1000); eq(res.samples[res.samples.length - 1].km, len / 1000);
+    eq(res.sections.reduce(function (a, s) { return a + s.total; }, 0), res.samples.length);
+    eq(res.sections.reduce(function (a, s) { return a + s.n; }, 0), res.samples.length);
+    eq([res.summary.maxKm != null, last.n > 0], [true, true]);
+  }
+});
+
+test('Eigene Abschnitte (z. B. aus der Lawinenlage) werden übernommen; Steigungsprofil mit zwei Hangteilen ergibt unterschiedliche Mittel', async function () {
+  // erste 500 m 20°, ab Nord = 500 m 40° (Knick der Ebene); Proben im Knickbereich liegen dazwischen
+  var f = function (n) { return 2000 + (n < 500 ? Math.tan(20 * Math.PI / 180) * n : Math.tan(20 * Math.PI / 180) * 500 + Math.tan(40 * Math.PI / 180) * (n - 500)); };
+  var r = route(41, LAT0, LON0, 50, 0), res = await S.routeSlope(r, { elevationsAlong: dem(f), sections: [{ fromKm: 0, toKm: 0.4 }, { fromKm: 0.6, toKm: 2 }] });
+  near(res.sections[0].meanDeg, 20, 0.05); near(res.sections[1].meanDeg, 40, 0.05); near(res.sections[1].maxDeg, 40, 0.05);
+  eq(res.sections.length, 2);
+});
+
+test('Ein einzelner Punkt und eine Route ohne Punkte: kein Absturz, ein Wert beziehungsweise keiner', async function () {
+  var one = route(1, LAT0, LON0, 0, 0), res = await S.routeSlope(one, { elevationsAlong: dem(tilt(33, 0)) });
+  eq(res.samples.length, 1); near(res.samples[0].slope, 33, 0.05); eq(res.sections.length, 1);
+  var none = await S.routeSlope({ points: [] }, { elevationsAlong: dem(tilt(33, 0)) });
+  eq([none.samples.length, none.summary.meanDeg, none.unknown], [0, null, 0]);
+});
+
+test('Ohne Höhenabruf wird ein Fehler geworfen; Methodentext nennt Hangneigung, Fenster und Grenzen', async function () {
+  var threw = false;
+  try { await S.routeSlope(route(2, LAT0, LON0, 50, 0), {}); } catch (e) { threw = true; }
+  eq(threw, true);
+  ['Gelände', '60 m', 'GPX', 'Lawinengefahr'].forEach(function (w) { if (S.METHOD_TEXT.indexOf(w) < 0) throw new Error('Methodentext ohne ' + w); });
+  eq(typeof S.routeSlope(route(2, LAT0, LON0, 50, 0), { elevationsAlong: dem(tilt(10, 0)) }).then, 'function');
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>
