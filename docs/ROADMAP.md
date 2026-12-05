@@ -100,7 +100,7 @@ Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 | **Mountain Radar Toolbox** | Website: Wetter, Koordinaten, Höhe und Entfernung zum Standort am Punkt (UX4a, WEB-T4); Mobile: Zukunft | Website-Werkzeuge WEB-T5 und T6 (Phase 1; WEB-T2, T3, T4 und T7 umgesetzt), Mobile MOB-T1 bis T6 (Phase 4–5) | Abschnitt Toolbox, DATENQUELLEN |
 | **Design & Branding** | Design-Migration D1–D13 abgeschlossen (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche) | Weitere Design-Schritte nur mit neuem Arbeitspaket | STYLEGUIDE |
 | **Bedienung und Karte** | UX1, UX2, UX2b, UX2c, UX3a, UX3b, UX4a, UX4b, UX5, UX6, UX7a, UX7b, UX8, UX9, UX10, UX10a und UX10b umgesetzt (Kartenquellen entschieden: basemap.at Gelände und Freemap eingebaut, OpenSlopeMap zurückgestellt, Freizeitkarte nein): Kartenmenü mit „Basiskarte“ (Straßenkarte, Topokarte) vor den Layern und Quellenzeile je Eintrag, Klick auf die Karte zeigt Koordinaten, Höhe und Wetter im Popup, Routenmenü mit Höhenprofil und allen Routenblöcken am unteren Kartenrand (ab 1200 px), Seitenleiste links sowie Kartenmenü und Legende rechts ab 1200 px an den Rand einklappbar, eingeklapptes Kartenmenü ohne Leerfläche, breiteres Sperrungs-Popup, Wetterkarte einklappbar, Suchfeld der Seitenleiste entfernt (globale Suche im Header genügt) | UX7d Spike Hangneigung berechnen, UX9 Piktogramme, UX10 GeoSphere | BEDIENUNG_PLAN |
-| **Landing Experience** | LP1–LP8b erledigt: Startseite mit Erklärung, Quellen, Vision, Navigation, SEO, absolute Metadaten (öffentliche Adresse GitHub Pages) | Texte an ausgelieferte Funktionen anpassen (RI-L); Sharing-Vorschau mit Debugger prüfen | Checkliste, Abschnitt „Landing Experience“ |
+| **Landing Experience** | LP1–LP8b erledigt: Startseite mit Erklärung, Quellen, Vision, Navigation, SEO, absolute Metadaten (öffentliche Adresse GitHub Pages); LP-1: Texte an RI1–RI10 angepasst, eigene Route (GPX laden, Karte, Höhenprofil, Informationen entlang der Strecke) als verfügbar benannt | Texte nach RI13b, RI16/RI17 und weiteren ausgelieferten Funktionen erneut anpassen (RI-L); Sharing-Vorschau mit Debugger prüfen | Checkliste, Abschnitt „Landing Experience“ |
 | **Daten und Infrastruktur** | DTP, Closures, Euregio, SLF, Open-Meteo, OSM-Kacheln produktiv | OSM Overpass, Basemap.at, GeoSphere; Unfalllayer, Unfall-Heatmap, Digiway Absturzrisiko (Recherche und Konzept, Phase 3) | DATENQUELLEN |
 | **Mobile App, PWA, Offline** | Zukunft | Nach Phase 4 | – |
 
@@ -180,7 +180,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Dateien:** `docs/ROADMAP.md`
 
 ### LP-1 Landing-Texte an die gezeigten Funktionen anpassen
-- **Status:** offen
+- **Status:** umgesetzt auf `ap/lp-2` (Texte der Startseite an ausgelieferte Funktionen angepasst: Block „Heute verfügbar: deine eigene Route“, GPX-Analyse und Terrain Intelligence als Ziele präzisiert, überzogene Tour-Aussagen entfernt; `test_landing.html` 199 grün); Sharing-Vorschau mit Debugger nach Deploy durch den Nutzer
 - **Abhängig von:** –
 - **Auftrag:** Die Texte der Startseite (RI-L) müssen zu den ausgelieferten Funktionen passen. Keine Aussage über Befunde, die es noch nicht gibt.
 - **Abnahme:** `scripts/test_landing.html` grün. Jede Aussage lässt sich auf eine ausgelieferte Funktion zurückführen. Vorschau mit dem Sharing-Debugger nach dem Deploy durch den Nutzer.

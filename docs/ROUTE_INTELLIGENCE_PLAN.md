@@ -103,6 +103,8 @@ Hinweis: Die frühere Abweichung zwischen `DATENQUELLEN.md` („In Umsetzung“)
 
 Die Landing Page benennt GPX-Analyse, Risikoanalyse, Terrain Intelligence und Alpine Risk Engine ausdrücklich als „Vision – noch nicht verfügbar“ (LP4). Kein Paket dieses Plans ändert die Landing Page, bevor eine Funktion nutzbar ist. Danach passt das Paket RI-L den Text an.
 
+Statusnotiz: RI-L ist teilweise umgesetzt durch LP-1. Die Landing zeigt die eigene Route (RI1–RI10) als verfügbar im Abschnitt LP4 („Heute verfügbar: deine eigene Route“). GPX-Analyse bleibt Vision, jetzt als „Befunde je Abschnitt“ (RI16/RI17). Terrain Intelligence bleibt Vision (Steigung RI13a und Sonnenstand RI15f nur als Logik, ohne Anzeige). Bei jeder weiteren Anzeige (RI13b, RI14, RI15) und bei den Befunden (RI16/RI17) wird der Block bzw. die Vision-Karte erneut angepasst. Die Aussage „Kein Paket dieses Plans ändert die Landing Page, bevor eine Funktion nutzbar ist“ gilt weiter.
+
 ---
 
 # 2. Grundprinzipien
@@ -1339,7 +1341,7 @@ Ebene 4 · Stufe 4.4. Status: Zurückgestellt. Schicht: Konzept (kein Code).
 **Definition of Done:** Konzept liegt vor und ist entschieden; erst danach werden Umsetzungspakete geschnitten.
 ### RI-L – Landing und Dokumentation anpassen
 
-ebenenübergreifend. Status: Geplant, erst wenn Funktionen nutzbar sind.
+ebenenübergreifend. Status: Geplant, erst wenn Funktionen nutzbar sind. Teilweise umgesetzt durch LP-1: Die Landing zeigt die eigene Route (RI1–RI10) als verfügbar im Abschnitt LP4 („Heute verfügbar: deine eigene Route“). GPX-Analyse bleibt Vision, jetzt als „Befunde je Abschnitt“ (RI16/RI17). Terrain Intelligence bleibt Vision (Steigung RI13a und Sonnenstand RI15f nur als Logik, ohne Anzeige). Bei jeder weiteren Anzeige (RI13b, RI14, RI15) und bei den Befunden (RI16/RI17) wird der Block bzw. die Vision-Karte erneut angepasst.
 
 **Ziel:** Landing, README und ROADMAP spiegeln den echten Stand.
 
