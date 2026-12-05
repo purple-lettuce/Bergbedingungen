@@ -17,7 +17,7 @@ Arbeitspakete laufen autonom: Umsetzung, Prüfung, Freigabe mit lokalem Commit u
 
 | Rolle | Modell | Aufgabe | Schreibt | Darf nicht |
 |---|---|---|---|---|
-| Entwickler | `claude-sonnet-5-5` | Ein WP umsetzen, eigene Tests, Dokumentation als Text im Rückgabefeld | Worktree `ap/<slug>` (nur Code und Tests) | committen, pushen, `docs/` ändern, Hauptverzeichnis anfassen |
+| Entwickler | `claude-sonnet-5-5` | Ein WP umsetzen, eigene Tests, Dokumentation als Text im Rückgabefeld. Bei Merge-Konflikt crunchtime in den eigenen Branch übernehmen | Worktree `ap/<slug>` (nur Code und Tests) | committen (Ausnahme: Abschluss des Konfliktmerges), pushen, `docs/` ändern, Hauptverzeichnis anfassen |
 | Prüfer | `claude-opus-5-5` | Diff und Abnahme prüfen, Tests selbst laufen lassen, Befunde zurückgeben oder freigeben und Code committen | Commit auf `ap/<slug>` | Dokumentation committen, pushen, in crunchtime mergen |
 | Integrator | `claude-sonnet-5-5` | Freigegebenen Branch in `crunchtime` mergen, Roadmap und Dokumentation übernehmen, Tests, bei Fehler Revert | Worktree `D:\Bergbedingungen-int` | pushen, `reset --hard`, Branches löschen |
 | Qualität | `claude-sonnet-5-5` | Tests, Doku, Dateigrößen, Sicherheit prüfen, Bericht schreiben | Bericht außerhalb des Repos | Code ändern, committen |
@@ -29,10 +29,13 @@ Die Modelle sind je Rolle in den Skripten gesetzt (`MODELL_ENTWICKLER`, `MODELL_
 1. **Entwickeln:** Der Entwickler aktualisiert seine Basis (`merge --ff-only crunchtime`), setzt um und testet seine Testseite. Er liefert `roadmap`, `doku` und `testseite` im Rückgabefeld. Blockiert er, stoppt das WP mit einer Frage.
 2. **Prüfen:** Der Prüfer testet selbst. Keine Freigabe: Befunde gehen zurück an den Entwickler, bis zu drei Runden. Freigabe: Commit des Codes auf `ap/<slug>`.
 3. **Integrieren:** Der Integrator mergt ohne Fast-Forward und ohne sofortigen Commit, trägt Roadmap, Dokumentation und Testseite ein, committet den Merge und führt die vollständige JS-Suite aus. Bei Fehlschlag wird der Merge zurückgenommen.
+4. **Konflikt:** Kollidiert der Merge mit `crunchtime` (weil ein anderes Paket inzwischen Dateien derselben Stelle geändert hat), bricht der Integrator ab und meldet die Dateien. Der Entwickler übernimmt `crunchtime` in seinen Branch, löst den Konflikt dort und committet den Merge. Danach prüft der Prüfer erneut und der Integrator übernimmt. Die Konfliktrunden zählen zu den drei Runden mit.
+
+Konflikte entstehen dadurch nur bei überlappendem Code, nicht bei Roadmap oder Dokumentation: Die Agents ändern keine gemeinsamen Dateien, und Integrationen laufen nacheinander.
 
 Integrationen laufen nacheinander, damit sich Merges im selben Verzeichnis nicht überschneiden. Abhängigkeiten (`abhaengig`) werden abgewartet: Ein WP startet erst, wenn seine Vorgänger integriert sind.
 
-Mögliche Endstatus: `integriert`, `blockiert` (Frage an den Nutzer), `konflikt`, `offen` (Befunde nach drei Runden), `fehlgeschlagen`.
+Mögliche Endstatus: `integriert`, `blockiert` (Frage an den Nutzer), `konflikt` (nach drei Runden nicht gelöst), `offen` (Befunde nach drei Runden), `fehlgeschlagen`.
 
 ## Was ohne Nutzer passiert und was nicht
 
@@ -75,6 +78,7 @@ Qualität: Workflow `crunchtime-qualitaet` mit `args: { datum: '2026-12-05' }`.
 
 - `crunchtime` setzt auf `main` (`24b84da`) auf. WEB-T4 (`feature/web-t4-entfernung-standort`, Commit `cfc4a44`) ist dort nicht enthalten. Die Abhängigkeit „Merge nach main“ bleibt beim Nutzer.
 - Weitere Worktrees gehören anderen Sitzungen (z. B. `feature/web-t5-entfernung-zwei-punkte` unter `Temp\mr_t5`). Die Agents fassen sie nicht an.
+- Die uncommitteten Änderungen an `docs/ROADMAP.md` im Hauptverzeichnis stammen von einer anderen Sitzung. Sie sind nicht im Integrationszweig. Vor dem Merge von `crunchtime` in `main` muss klar sein, welche Roadmap-Fassung gilt, sonst entsteht dort der Konflikt.
 - `run_js_tests.py` überspringt ohne Browser mit Exit 0. Deshalb läuft überall `--require-browser`.
 - Live-Tests (Lawinenberichte) hängen vom Netz ab. Sie werden als Befund ausgewiesen, nicht als Fehler gewertet.
 - Browser-Messungen (Lighthouse) sind nicht Teil der Agents und bleiben ein eigenes Arbeitspaket.
