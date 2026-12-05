@@ -36,7 +36,7 @@ async function check(w, h, label, floating) {
   var bar = d.getElementById('route-bar'), aside = d.querySelector('main > aside'), main = d.querySelector('main'), details = d.getElementById('route-details');
   var load = d.getElementById('route-load'), clear = d.getElementById('route-clear'), save = d.getElementById('route-save');
   ok(t + 'Knöpfe des Routenmenüs sind vorhanden', bar && load && clear && save && d.getElementById('route-file'));
-  ok(t + 'ohne Route ist nur „GPX laden“ sichtbar', win.getComputedStyle(load).display !== 'none' && clear.hidden && save.hidden && load.textContent === 'GPX laden');
+  ok(t + 'ohne Route ist nur „GPX laden“ (und „Route planen“, TP-1) sichtbar', win.getComputedStyle(load).display !== 'none' && clear.hidden && save.hidden && load.textContent === 'GPX laden' && !d.getElementById('route-plan').hidden && d.getElementById('route-download').hidden);
   var toggle = d.getElementById('route-details-toggle');
   ok(t + 'ohne Route gibt es keinen leeren Detailbereich und keinen Knopf dafür', win.getComputedStyle(details).display === 'none' && win.getComputedStyle(toggle).display === 'none');
   var M = await win.eval("import(" + JSON.stringify(new URL('../js/layout.js', location.href).href) + ")"), map = (await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")")).map;

@@ -22,6 +22,7 @@ Bergbedingungen
 |------------|------------|------------|------------|
 | Austrian DEM / DGM (BEV) | 🟡 Nachrangige Qualitätsstufe (E7, 8,09 GB je Kachel, Teilabruf zu prüfen), noch nicht im Einsatz; im Einsatz ist Copernicus GLO-30 über OpenTopography (RI12) | Geländeanalyse | 🔴 Sehr hoch |
 | OpenStreetMap (OSM) | 🟡 Kartenkacheln im Einsatz, Overpass geplant | Infrastruktur | 🔴 Sehr hoch |
+| BRouter und OSRM (FOSSGIS), Routing auf OSM-Daten | ✅ Umgesetzt (Tourenplaner TP-1, 05.12.2026; Browser-Abruf, CORS gemessen) | Routing auf Wegen im Tourenplaner | 🟠 Hoch |
 | Digitize The Planet (DTP) | ✅ Produktiv | Schutzgebiete | 🔴 Sehr hoch |
 | Closures | ✅ Produktiv | Sperrungen | 🟡 Mittel |
 | GeoSphere Austria | 🟡 Geplant | Wetterrisiko | 🔴 Sehr hoch |
@@ -221,6 +222,24 @@ scripts/test_build_geojson.py
 | **Status** | Overpass geplant (noch kein Code im Repository); OSM-Kacheln als Basiskarte im Einsatz |
 | **Abhängigkeiten** | Keine (unabhängig) |
 | **Notizen** | Deckt 80% der relevanten Infrastruktur ab; Datenqualität variabel nach Region |
+
+### Routingdienste BRouter und OSRM (Tourenplaner TP-1, 🌍 im Einsatz)
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | BRouter: `https://brouter.de/brouter?lonlats=lon,lat|lon,lat&profile=hiking-mountain&alternativeidx=0&format=geojson` (Projekt: https://brouter.de/, Quelltext https://github.com/abrensch/brouter); Ersatz: OSRM der FOSSGIS `https://routing.openstreetmap.de/routed-foot/route/v1/foot/lon,lat;lon,lat?overview=full&geometries=geojson&steps=false` (Nutzungsbedingungen: https://routing.openstreetmap.de/about.html) |
+| **Beschreibung** | Routing zwischen zwei gesetzten Punkten auf OpenStreetMap-Wegen. BRouter ist ein Open-Source-Router mit dem Profil `hiking-mountain` (Bergwanderwege, meidet Straßen) und liefert je Punkt eine Höhe (SRTM-basiert) mit; der OSRM-Dienst der FOSSGIS (Profil `foot`) springt ein, wenn BRouter nicht antwortet, keine Daten für den Bereich hat oder keinen Weg findet; er liefert keine Höhen (dann aus dem Höhenmodell, RI12) |
+| **Fachlicher Nutzen** | Tourenplaner: Route per Klick planen, Abschnitte auf Wegen statt Luftlinie; die fertige Route läuft durch dieselbe Auswertung wie eine GPX-Datei |
+| **Antwort** | BRouter: GeoJSON `FeatureCollection` mit einer `LineString` (Koordinaten `[lon, lat, ele]`) und `properties` (`track-length`, `filtered ascend`, `plain-ascend`, `total-time`, `messages`); Fehler als Klartext mit Status 400 oder 500 (z. B. `datafile W30_N20.rd5 not found`, `no track found`). OSRM: JSON mit `code` (`Ok`, `NoRoute`, `NoSegment`), `routes[0].geometry.coordinates`, `distance` |
+| **Gemessen (05.12.2026)** | Beide antworten aus dem Browser mit `Access-Control-Allow-Origin: *`; BRouter Igls–Patscherkofel in unter einer Sekunde; Punkt im Atlantik: Status 400 „datafile … not found“ |
+| **Lizenzsituation** | Daten: OpenStreetMap-Mitwirkende, ODbL 1.0 ✅ (Namensnennung in der Fußzeile). BRouter: MIT; brouter.de ist ein Community-Server ohne Schlüssel und ohne Garantie. FOSSGIS: freie Nutzung in angemessenem Umfang, keine Massenabfragen, Namensnennung |
+| **Datenschutz** | Es gehen nur die beiden Endpunkte eines Abschnitts (6 Nachkommastellen) an den Dienst, nie eine Datei, nie die fertige Route; nur im Modus „Routing auf Wegen“ und nur bei Bedarf (Zwischenspeicher je Abschnitt in der Sitzung). Hinweis im Planer; Entscheidung E19 in ROUTE_INTELLIGENCE_PLAN |
+| **Grenzen** | Abschnitte über 100 km gehen nicht an den Dienst; Zeitüberschreitung 30 s; höchstens 60 Wegpunkte je Route; keine Wahl des Profils in der Oberfläche (Skitour, Rad als eigenes Paket) |
+| **Priorität** | 🟠 Hoch |
+| **Roadmap-Phase** | Phase 1 (Grundlagen), Arbeitspaket TP-1 |
+| **Zugeordnete Module** | GPX Analyse, Tourenplaner |
+| **Status** | ✅ Umgesetzt (`js/routing_api.js`, Tests `scripts/test_routing_api.html`) |
+| **Notizen** | Bei vielen Nutzern wäre eine eigene BRouter-Instanz (Docker, Segmentdateien für den Alpenraum) fair gegenüber dem Community-Server; eigenes Paket |
 
 ### Closures (Sperrungen)
 
@@ -690,7 +709,7 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
-| 4.3 | 2026-12-05 | CT-3b: Layer Sonne und Schatten Schweiz nutzt die swissALTI3D-Kacheln von CT-3a mit; keine neue Datenquelle, gleiche Anfragen an data.geo.admin.ch |
+| 4.4 | 2026-12-05 | TP-1 Tourenplaner: Routingdienste BRouter (brouter.de, hiking-mountain) und OSRM der FOSSGIS (Ersatz) als neue Quelle mit Lizenz, Datenschutz (nur Endpunkte je Abschnitt), Grenzen und Messung | die swissALTI3D-Kacheln von CT-3a mit; keine neue Datenquelle, gleiche Anfragen an data.geo.admin.ch |
 | 4.2 | 2026-12-05 | CT-3a: neue Anfragen an data.geo.admin.ch (STAC und 2-m-Kacheln) für den Layer Hangneigung Schweiz |
 | 4.1 | 2026-12-05 | HN-1: swissALTI3D 2 m (GeoTIFF, LZW, CORS, OGD) als Referenz der Hangneigungsprüfung eingetragen; keine neue Datenquelle der Anwendung |
 | 4.0 | 2026-12-04 | Lawinenlage Österreich: Quellen Salzburg, Steiermark, Oberösterreich, Vorarlberg (Sammeldatei lawinen-warnung.eu) und Kärnten (avalanche.report) mit offener Lizenzfrage |

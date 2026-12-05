@@ -2,6 +2,9 @@
 // Die Datei wird nur im Browser gelesen (File-API) und nicht übertragen (E1). Es ist genau eine Route zugleich geöffnet (E2); ohne Speichern verwirft Neuladen der Seite sie.
 // Auf Wunsch wird die Route lokal im Browser gespeichert (RI6: route_store.js, Liste in route_saved.js, Regeln in route_store_logic.js).
 // Parser, Modell, Statistik und Texte liegen in gpx.js, route_model.js, route_stats.js und route_logic.js; hier stehen nur Oberfläche und Karte.
+// Tourenplaner (TP-1): „Route planen“ startet planner.js; jede Änderung der Planung kommt als Route im selben Modell hier an und wird wie eine
+// geladene Datei ausgewertet. Die fertige Route lässt sich speichern (GPX-Text aus gpx_write.js, mit der Planung als Erweiterung) oder direkt
+// als GPX herunterladen; „Weiter planen“ nimmt die Wegpunkte wieder auf, auch aus einer gespeicherten Route.
 // Texte aus der Datei (Name, Warnungen) gelangen nur über textContent oder esc() in die Seite.
 
 import { map, routeLayer, esc, warn, unwarn } from './map.js';
@@ -12,10 +15,10 @@ import { setSourceStatus } from './status_bar.js';
 import { parseGpx } from './gpx.js';
 import { createRoute, displayLines } from './route_model.js';
 import { checkFile, routeTitle, routeStatus, STATUS_LOADING } from './route_logic.js';
-import { routeStats, statsRows } from './route_stats.js';
+import { routeStats, statsRows, HYSTERESIS_M } from './route_stats.js';
 import { createProfile } from './elevation_profile.js';
 import { store, newId } from './route_store.js';
-import { canSave, makeMeta, storeErrorText } from './route_store_logic.js';
+import { canSave, makeMeta, storeErrorText, exportFileName } from './route_store_logic.js';
 import { createSaved } from './route_saved.js';
 import { initRouteContext, setRouteContext } from './route_context.js';
 import { initRouteAvalanche, setRouteAvalanche } from './route_avalanche_view.js';
@@ -25,6 +28,9 @@ import { initRouteSun, setRouteSun } from './route_sun_view.js';
 import { sunStatus } from './route_sun_view_logic.js';
 import { sectionPath } from './route_context_logic.js';
 import { initRouteSummary, setSummaryRoute } from './route_summary.js';
+import { readPlan } from './gpx_write.js';
+import { initPlanner, startPlanning, isPlanning, cancelPlanning } from './planner.js';
+import { elevationMethodText } from './planner_logic.js';
 
 var DISPLAY_TOLERANCE_M = 3;   // Vereinfachung der Linie für die Darstellung; die Route selbst bleibt unverändert
 var MAX_ZOOM = 15;
@@ -32,7 +38,8 @@ var REFIT_DELAY_MS = 400;   // so lange braucht das Routenmenü, bis es als Voll
 
 var route = null, stats = null, title = '', loading = false, registered = false;
 var gpxText = '', savedId = null;   // Originaltext der geöffneten Route; Kennung im Speicher (null = nicht gespeichert)
-var btnLoad, btnClear, btnSave, fileInput, info, profile, saved, posMarker = null, sunMark = null;
+var plan = null, planNotes = [], planStatus = null;   // Planung der geöffneten Route (TP-1), null bei einer geladenen Datei ohne Planung
+var btnLoad, btnClear, btnSave, btnPlan, btnDownload, fileInput, info, profile, saved, posMarker = null, sunMark = null;
 
 // Ebene und Legende werden erst beim ersten Laden im Bedienfeld angemeldet: ohne Route bleibt die Oberfläche unverändert.
 function register() {
@@ -46,9 +53,11 @@ function register() {
 }
 
 function popupHtml() {
+  var note = plan ? 'In Mountain Radar geplant. Nur die gesetzten Punkte gingen für das Routing an den Routingdienst, die Route selbst bleibt im Browser.'
+    : 'Die Datei wurde nur in diesem Browser gelesen und nicht übertragen.';
   return '<div class="pa-pop mr-stack mr-gap-sm"><div class="pa-pop-head"><div class="mr-stack mr-gap-xs"><h3>' + esc(title) + '</h3>' +
-    '<div class="mr-cluster mr-gap-xs"><span class="mr-badge">Eigene Route</span></div></div></div>' +
-    '<p class="mr-text-muted mr-text-sm mr-m-0">Die Datei wurde nur in diesem Browser gelesen und nicht übertragen.</p></div>';
+    '<div class="mr-cluster mr-gap-xs"><span class="mr-badge">' + (plan ? 'Geplante Route' : 'Eigene Route') + '</span></div></div></div>' +
+    '<p class="mr-text-muted mr-text-sm mr-m-0">' + note + '</p></div>';
 }
 
 // Marker für die Position, die im Höhenprofil gezeigt wird (null = ausblenden). Er liegt in der Routenebene und verschwindet mit ihr.
@@ -73,10 +82,12 @@ function showSection(sec) {
   fitPadded(map, L.latLngBounds(path), MAX_ZOOM);
 }
 
-function draw() {
+// Zeichnet die Route; während der Planung zeichnet planner.js die Abschnitte und Wegpunkte selbst (withLine = false), die Ebene wird nur geleert.
+function draw(withLine) {
   routeLayer.clearLayers();
   posMarker = null;
   sunMark = null;
+  if (withLine === false) return;
   var lines = displayLines(route, DISPLAY_TOLERANCE_M);
   var opts = { interactive: true, lineCap: 'round', lineJoin: 'round' };
   lines.forEach(function (line) {
@@ -101,7 +112,7 @@ function renderInfo(warnings) {
   name.style.overflowWrap = 'anywhere';
   var meta = document.createElement('p');
   meta.className = 'mr-text-muted mr-text-sm mr-m-0';
-  meta.textContent = route.points.length.toLocaleString('de-DE') + ' Punkte · Datei nur lokal gelesen';
+  meta.textContent = route.points.length.toLocaleString('de-DE') + ' Punkte · ' + (plan ? 'in Mountain Radar geplant, ' + plan.waypoints.length.toLocaleString('de-DE') + ' Wegpunkte' : 'Datei nur lokal gelesen');
   info.append(name, meta);
   var view = statsRows(stats);
   var kv = document.createElement('dl');
@@ -113,7 +124,8 @@ function renderInfo(warnings) {
     kv.append(dt, dd);
   });
   info.append(kv);
-  [view.caveat, view.note].forEach(function (text) {
+  var note = plan && stats.hasElevation ? elevationMethodText(HYSTERESIS_M) : view.note;
+  [view.caveat, note].concat(plan ? planNotes : []).forEach(function (text) {
     if (!text) return;
     var p = document.createElement('p');
     p.className = 'mr-text-muted mr-text-sm mr-m-0';
@@ -129,21 +141,42 @@ function renderInfo(warnings) {
   info.hidden = false;
 }
 
-// Zustand der Oberfläche passend zur aktuellen Route (oder ohne Route).
+// Zustand der Oberfläche passend zur aktuellen Route (oder ohne Route). Während der Planung zeigt das Menü nur den Planer (planner.js).
 function showCurrent() {
-  btnClear.hidden = !route;
-  btnSave.hidden = !route || !!savedId;
+  var planning = isPlanning();
+  btnClear.hidden = !route || planning;
+  btnSave.hidden = !route || !!savedId || planning;
+  btnDownload.hidden = !route || !plan || planning;
+  btnLoad.hidden = planning;
+  btnPlan.hidden = planning;
   btnLoad.disabled = false;
   btnLoad.textContent = route ? 'Andere GPX laden' : 'GPX laden';
-  if (route) { var st = routeStatus(route); setSourceStatus('route', st.state, st.text); renderInfo(route.warnings); }
-  else { setSourceStatus('route', 'none', ''); renderInfo([]); }
+  btnPlan.textContent = route && plan ? 'Weiter planen' : 'Route planen';
+  if (route) {
+    var st = planning && planStatus ? planStatus : routeStatus(route);
+    if (!planning && plan) st = { state: st.state, text: st.text + ' · geplant' };
+    setSourceStatus('route', st.state, st.text);
+    renderInfo(route.warnings);
+  } else { setSourceStatus('route', 'none', ''); renderInfo([]); }
 }
 
 function frame() { return new Promise(function (r) { requestAnimationFrame(function () { setTimeout(r, 0); }); }); }
 
+// Blöcke der Routenansicht auf die aktuelle Route setzen (oder leeren).
+function applyBlocks(r) {
+  setSummaryRoute(r);   // zuerst: die Blöcke melden ihre Ergebnisse an die Befund-Zusammenfassung (CT-2)
+  setRouteContext(r);   // nach draw(): clearLayers entfernt die Hervorhebung der Abschnitte
+  setRouteSlope(r);
+  setRouteSun(r);
+  setRouteAvalanche(r);
+  setRouteWeather(r);
+  if (r) profile.show(r, stats); else profile.hide();
+}
+
 // Öffnet eine Route aus einer Datei oder aus dem Speicher: readText() liefert den GPX-Text, meta ist der gespeicherte Datensatz (oder null).
 async function load(readText, fileName, meta) {
   if (loading) return;
+  if (isPlanning()) cancelPlanning();
   loading = true;
   var loaded = false;
   unwarn('route');
@@ -162,17 +195,14 @@ async function load(readText, fileName, meta) {
     route = made.route;
     gpxText = text;
     savedId = meta ? meta.id : null;
+    plan = readPlan(text);   // Planung aus einer mit Mountain Radar erzeugten Datei (TP-1), sonst null
+    planNotes = [];
+    planStatus = null;
     stats = routeStats(route);
     title = meta ? meta.name : routeTitle(route, fileName);
     register();
-    draw();
-    setSummaryRoute(route);   // zuerst: die Blöcke melden ihre Ergebnisse an die Befund-Zusammenfassung (CT-2)
-    setRouteContext(route);   // nach draw(): clearLayers entfernt die Hervorhebung der Abschnitte
-    setRouteSlope(route);
-    setRouteSun(route);
-    setRouteAvalanche(route);
-    setRouteWeather(route);
-    profile.show(route, stats);
+    draw(true);
+    applyBlocks(route);
     if (!map.hasLayer(routeLayer)) map.addLayer(routeLayer);
     map.closePopup();
     revealMap();
@@ -226,30 +256,97 @@ function saveCurrent() {
   });
 }
 
-function clearRoute() {
+// Geplante Route als GPX-Datei herunterladen (TP-1): derselbe Text, der auch gespeichert würde; nichts verlässt den Browser.
+function downloadCurrent() {
+  if (!route || !gpxText) return;
+  var url = URL.createObjectURL(new Blob([gpxText], { type: 'application/gpx+xml' }));
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = exportFileName(title);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+}
+
+function clearRoute(keepFocus) {
   route = null;
   stats = null;
   gpxText = '';
   savedId = null;
+  plan = null;
+  planNotes = [];
+  planStatus = null;
   profile.hide();
   routeLayer.clearLayers();
-  setSummaryRoute(null);
-  setRouteContext(null);
-  setRouteSlope(null);
-  setRouteSun(null);
-  setRouteAvalanche(null);
-  setRouteWeather(null);
+  applyBlocks(null);
   map.closePopup();
   unwarn('route');
   showCurrent();
   saved.setCurrent(null);
-  btnLoad.focus();
+  if (!keepFocus) btnLoad.focus();
+}
+
+// ---------- Tourenplaner (TP-1) ----------
+
+// Jede Änderung der Planung: Route (oder null bei weniger als zwei Punkten) wie eine geladene Datei anzeigen und auswerten, ohne die Karte zu bewegen.
+function onPlanChange(state) {
+  plan = state.plan;
+  planNotes = state.notes || [];
+  planStatus = state.status;
+  savedId = null;
+  title = state.name;
+  if (!state.route) {
+    if (route) { route = null; stats = null; gpxText = ''; routeLayer.clearLayers(); applyBlocks(null); }
+    showCurrent();
+    saved.setCurrent(null);
+    return;
+  }
+  route = state.route;
+  gpxText = state.gpxText;
+  stats = routeStats(route);
+  register();
+  draw(false);
+  applyBlocks(route);
+  if (!map.hasLayer(routeLayer)) map.addLayer(routeLayer);
+  showCurrent();
+  saved.setCurrent(null);
+}
+
+function onPlanFinish(state) {
+  onPlanChange(state);
+  if (!route) return;
+  draw(true);
+  setRouteContext(route);   // Hervorhebung der Abschnitte neu, draw() hat die Ebene geleert
+  map.closePopup();
+  revealMap();
+  fitPadded(map, route.bounds, MAX_ZOOM);
+  showCurrent();
+  refitAfterLayout(route);
+  btnPlan.focus();
+}
+
+function onPlanCancel() {
+  clearRoute(true);
+  btnPlan.focus();
+}
+
+function beginPlanning() {
+  if (loading || isPlanning()) return;
+  if (route && plan) { startPlanning(plan, title); showCurrent(); return; }   // Weiter planen
+  if (route && !window.confirm('Die geöffnete Route wird durch die neue Planung ersetzt. Fortfahren?')) return;
+  if (route) clearRoute(true);
+  unwarn('route');
+  startPlanning(null, '');
+  showCurrent();
 }
 
 export function initRoute() {
   btnLoad = document.getElementById('route-load');
   btnClear = document.getElementById('route-clear');
   btnSave = document.getElementById('route-save');
+  btnPlan = document.getElementById('route-plan');
+  btnDownload = document.getElementById('route-download');
   fileInput = document.getElementById('route-file');
   info = document.getElementById('route-info');
   initRouteContext(document.getElementById('route-context'));
@@ -263,14 +360,17 @@ export function initRoute() {
   initRouteAvalanche(document.getElementById('route-avalanche'));
   initRouteWeather(document.getElementById('route-weather'));
   profile = createProfile(document.getElementById('route-profile'), showPosition);
+  initPlanner(document.getElementById('route-planner'), { onChange: onPlanChange, onFinish: onPlanFinish, onCancel: onPlanCancel });
   btnLoad.addEventListener('click', function () { fileInput.click(); });
   fileInput.addEventListener('change', function () {
     var file = fileInput.files && fileInput.files[0];
     fileInput.value = '';   // dieselbe Datei lässt sich danach erneut wählen
     if (file) loadFile(file);
   });
-  btnClear.addEventListener('click', clearRoute);
+  btnClear.addEventListener('click', function () { clearRoute(); });
   btnSave.addEventListener('click', saveCurrent);
+  btnPlan.addEventListener('click', beginPlanning);
+  btnDownload.addEventListener('click', downloadCurrent);
   saved = createSaved(document.getElementById('route-saved'), document.getElementById('route-saved-list'), document.getElementById('route-saved-note'), {
     open: openSaved,
     error: function (text) { warn('route', text); },

@@ -65,6 +65,8 @@ oder
 
 ### Manuell geplante Route
 
+(umgesetzt als Tourenplaner TP-1, 05.12.2026: Routing auf Wegen oder Luftlinie, dieselbe Auswertung wie für einen GPX-Track)
+
 ---
 
 ## Segmentierung
@@ -347,6 +349,8 @@ Phase 1 (Grundlagen)
 OSM Risikodaten
 
 ✅ GPX Import (RI1 bis RI10: Route, Statistik, Profil, Kontext entlang der Route)
+
+✅ Tourenplaner (TP-1: Route per Klick planen, Routing und Luftlinie, gleiche Auswertung)
 
 ---
 

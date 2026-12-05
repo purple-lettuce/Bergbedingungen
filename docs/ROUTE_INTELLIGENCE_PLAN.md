@@ -94,7 +94,7 @@ Hinweis zur Reihenfolge: Die Befunde (Ebene 4) brauchen Terrain nicht zwingend. 
 
 ## Was fehlt (Stand 27.11.2026)
 
-Umgesetzt sind GPX-Parser, Routenmodell, Anzeige, Statistik, Höhenprofil, Routenverwaltung, Kontext entlang der Route (Schutzgebiete, Sperrungen, Lawinenlage, Wetter) und der DEM-Zugriff (RI1 bis RI12). Offen laut ROADMAP: OSM Overpass, Wegschwierigkeit, Toolbox-Werkzeuge WEB-T2 bis T6, Tourenwarnungen und alles ab RI13.
+Umgesetzt sind GPX-Parser, Routenmodell, Anzeige, Statistik, Höhenprofil, Routenverwaltung, Kontext entlang der Route (Schutzgebiete, Sperrungen, Lawinenlage, Wetter) und der DEM-Zugriff (RI1 bis RI12). Offen laut ROADMAP: OSM Overpass, Wegschwierigkeit, Toolbox-Werkzeuge WEB-T2 bis T6, Tourenwarnungen und alles ab RI13. Seit 05.12.2026 gibt es zusätzlich den Tourenplaner (TP-1): Routen entstehen auch per Klick (Routing oder Luftlinie) und laufen durch dieselben Blöcke wie eine Datei.
 
 Hinweis: Die frühere Abweichung zwischen `DATENQUELLEN.md` („In Umsetzung“) und ROADMAP („kein Code“) ist mit RI11 und RI12 behoben; DATENQUELLEN führt den DEM-Status jetzt nach dem tatsächlichen Stand.
 
@@ -1407,7 +1407,7 @@ ebenenübergreifend. Status: Geplant, erst wenn Funktionen nutzbar sind. Teilwei
 | Steinschlag-, Muren-Indikatoren | Datengrundlage fehlt | DEM, Daten |
 | GeoSphere (Wetter Österreich) | eigenes Wetterpaket AP-2.1 | Entscheidung zu Zugang |
 | Gewitter-/Wetterfensterlogik, Startzeit-Auswahl | Modelllogik statt Anzeige | ROADMAP Phase 2 |
-| Routenplanung (Linie zeichnen, Routing) | Routing-Quelle, Lizenz, Aufwand; GPX-Verarbeitung kommt zuerst | Ebene 2 und 3 |
+| Routenplanung (Linie zeichnen, Routing) | **Umgesetzt am 05.12.2026 als TP-1 (Tourenplaner)**: Routing über BRouter (Ersatz OSRM/FOSSGIS) oder Luftlinie, Entscheidung E19; Beschreibung in ROADMAP (Arbeitsliste TP-1) und DATENQUELLEN (Routingdienste) | – |
 | Tourenvergleich, Alternativrouten, GPX-Qualitätsbewertung | setzt Befundmodell voraus | RI16 |
 | Personalisierte Tourenbewertung | setzt Profile und Konto voraus (IDEENSAMMLUNG) | Konto, Datenschutzkonzept |
 | PDF-Tourenbericht, Teilen | setzt stabile Befunde voraus | RI17 |
@@ -1467,7 +1467,7 @@ Wird mit RI2 verbindlich und dort dokumentiert.
 Route {
   id: string                   // lokal erzeugt
   name: string                 // aus der Datei, immer mit esc() ausgeben
-  source: 'gpx'                // später ggf. 'planned'
+  source: 'gpx' | 'planned'    // 'planned' seit TP-1 (Tourenplaner); die Planung selbst (Wegpunkte, Modus je Abschnitt) hängt nicht an der Route, sondern steht in der GPX-Erweiterung mr:plan (js/gpx_write.js)
   points: [{ lat, lon, ele?, time?, dist }]   // dist = Strecke ab Start in Metern
   bounds: [[south, west], [north, east]]
   hasElevation: boolean
@@ -1491,12 +1491,13 @@ Analyseergebnisse hängen nie an der Route selbst, sondern sind getrennte Ergebn
 - Empfehlungen oder Freigaben („geeignet“, „nicht geeignet“)
 - Gehzeit-, Konditions- oder Zeitprognosen
 - KI-generierte Texte
-- Routing und Routenplanung
 - Konten, Synchronisation, Teilen, Community
 - neue Kartenanbieter (Satellit, Basemap.at) ohne eigene Lizenzentscheidung
 - eine native Mobile App
 
 Bis ein Paket gemerged ist, bleibt seine Funktion in Landing, README und ROADMAP als geplant gekennzeichnet.
+
+Routing und Routenplanung standen hier bis zum 05.12.2026; mit dem Tourenplaner (TP-1) sind sie Teil des Produkts (Entscheidung E19, Beschreibung in der ROADMAP-Arbeitsliste).
 
 ---
 
@@ -1538,6 +1539,7 @@ Stand: 13.11.2026 (RI0). Statuswerte: **Bestätigt** (gilt verbindlich für die 
 | E16 | Sonnenstand: eigener Code oder Bibliothek, geforderte Genauigkeit | Eigener Code, keine Bibliothek (E14); SunCalc wird nicht eingebunden. **Festgelegt in RI15f:** Verfahren: Näherung für die Sonne nach Meeus, Astronomical Algorithms, Kapitel 25 und 28. Genauigkeit: Richtung und Höhe unter 0,05 Grad, Auf- und Untergang etwa 1 Minute in mittleren Breiten, gültig 1900 bis 2100, ΔT (etwa 70 s) vernachlässigt. Refraktion: `sunPosition` liefert `altitude` geometrisch und `apparentAltitude` mit Brechung (Sæmundsson, 1010 hPa und 10 °C); der Auf- und Untergang nutzt -0,833 Grad (Sonnenradius 0,267 plus Brechung 0,566). Schnittstelle: Winkel in Grad, Azimut 0 Nord und 90 Ost, Zeit als Date oder UTC-Millisekunden, Rückgabe null bei ungültiger Eingabe; Ortszeit und Sommerzeit sind nicht enthalten (E17, Aufgabe des Aufrufers). Sonnentag: mittlere Ortszeit von Mitternacht zu Mitternacht, unabhängig von der Zeitzone. Polartag und Polarnacht über `state`, dann sind `sunrise` und `sunset` null. Nur Geometrie, ohne Gelände und Wetter. Die Referenzwerte im Test sind als GERECHNET oder AUS DEM GEDÄCHTNIS (nicht nachgeschlagen) benannt. Empfehlung für den Prüfer: einzelne Werte gegen eine unabhängige Quelle abgleichen (z. B. NOAA oder timeanddate) | **Bestätigt, vorläufig** (17.11.2026) | Volle Kontrolle, keine Abhängigkeit, kein Lizenz- oder Updateaufwand; Aufwand und Fehlerverantwortung liegen bei uns, daher Referenzwert-Tests in RI15f. Vorläufig, weil Genauigkeit und Verfahren erst dort festgelegt werden | RI15f |
 | E17 | Zeitbezug der Sonnenanalyse | Nutzer wählt Datum und Uhrzeit (bzw. Zeitfenster); keine Gehzeitprognose (Abschnitt 12). Zeiten aus der GPX-Datei für eine rückblickende Zuordnung bleiben optional und werden in RI15i geprüft. Umsetzung in RI15i (05.12.2026): Datum plus Uhrzeit oder Zeitfenster in der Ortszeit der gewählten Zeitzone (ohne Angabe Europe/Vienna, im Ergebnis als Voreinstellung gekennzeichnet), ein Zeitpunkt für die ganze Route; Zeiten aus der GPX-Datei werden nicht verwendet; Ergebnis mit Pflichtfeldern `horizon: 'none'` und `clouds: 'none'` („Besonnung ohne Bewölkung und ohne Fernschatten“) | **Bestätigt** (17.11.2026) | Hält die Analyse beschreibend und vermeidet ein Zeitmodell; Zeitzone und Sommerzeit sind Teil der Eingabe | RI15f, RI15i |
 | E18 | GeoTIFF lesen und Koordinaten umrechnen (für BEV EPSG:3035, swissALTI3D LV95) | Keine Entscheidung | **Entschieden (RI12): eigener Code** | `js/dem_tiff.js` für geografische Höhenraster (Copernicus); für LV95 und EPSG:3035 (swissALTI3D, BEV) wird bei Anbindung neu bewertet, ob die Umrechnung eigener Code oder Bibliothek wird | RI12 |
+| E19 | Routing für den Tourenplaner: externer Dienst oder eigener Code? | Externer Dienst, nur mit den gesetzten Wegpunkten: BRouter (brouter.de, Profil hiking-mountain, OpenStreetMap-Daten), als Ersatz OSRM der FOSSGIS. Es gehen je Abschnitt nur die beiden Endpunkte an den Dienst, nie eine Datei und nie die fertige Route; Luftlinien ohne Abruf. Ergänzung zu E1: Routing ist der einzige Außenkontakt mit ungerundeten Punkten, weil Wegsuche Genauigkeit braucht; Hinweis im Planer | **Bestätigt (05.12.2026, TP-1)** | Ein eigener Router bräuchte OSM-Wegedaten im Browser (Overpass-Last, Datenmenge) und widerspräche E10; BRouter ist Open Source, ohne Schlüssel, CORS gemessen. Risiko: Community-Server ohne Garantie; bei Last eigene Instanz als eigenes Paket | TP-1 |
 
 ## Festlegungen für RI1 bis RI5
 

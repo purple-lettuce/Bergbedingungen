@@ -1,0 +1,101 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests gpx_write.js (GPX schreiben und Planung lesen, Tourenplaner TP-1)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+import * as W from '../js/gpx_write.js';
+import { parseGpx } from '../js/gpx.js';
+import { createRoute } from '../js/route_model.js';
+
+var results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+
+var PLAN = { waypoints: [{ lat: 47.2, lon: 11.4 }, { lat: 47.21, lon: 11.41 }, { lat: 47.22, lon: 11.43 }], legs: [{ mode: 'route' }, { mode: 'straight' }] };
+var POINTS = [{ lat: 47.2, lon: 11.4, ele: 1000.04 }, { lat: 47.205, lon: 11.405, ele: null }, { lat: 47.21, lon: 11.41, ele: 1234.56 }, { lat: 47.22, lon: 11.43, ele: 1500 }];
+
+test('formatNumber: begrenzte Nachkommastellen ohne nachlaufende Nullen', function () {
+  eq(W.formatNumber(47.2, 6), '47.2');
+  eq(W.formatNumber(47.123456789, 6), '47.123457');
+  eq(W.formatNumber(100, 6), '100');
+  eq(W.formatNumber(1000.04, 1), '1000');
+  eq(W.formatNumber(1234.56, 1), '1234.6');
+  eq(W.formatNumber(-0.5, 6), '-0.5');
+});
+
+test('escapeXml: &, <, >, Anführungszeichen', function () {
+  eq(W.escapeXml('A & B <x> "q"'), 'A &amp; B &lt;x&gt; &quot;q&quot;');
+  eq(W.escapeXml(null), '');
+});
+
+test('writeGpx: gültiges GPX 1.1 mit Track, Name, Höhen (ohne <ele> bei null) und Planung als Erweiterung', function () {
+  var text = W.writeGpx({ name: 'Tour <Nord> & Süd', points: POINTS, plan: PLAN, time: '2026-12-05T10:00:00.000Z' });
+  eq(text.indexOf('<?xml version="1.0" encoding="UTF-8"?>'), 0);
+  eq(/<gpx version="1.1" creator="Mountain Radar" xmlns="http:\/\/www\.topografix\.com\/GPX\/1\/1" xmlns:mr="/.test(text), true);
+  eq(/<metadata><name>Tour &lt;Nord&gt; &amp; Süd<\/name><time>2026-12-05T10:00:00\.000Z<\/time><\/metadata>/.test(text), true);
+  eq(/<trk><name>Tour &lt;Nord&gt; &amp; Süd<\/name><trkseg>/.test(text), true);
+  eq((text.match(/<trkpt /g) || []).length, 4);
+  eq(/<trkpt lat="47\.2" lon="11\.4"><ele>1000<\/ele><\/trkpt>/.test(text), true);
+  eq(/<trkpt lat="47\.205" lon="11\.405"><\/trkpt>/.test(text), true);   // ohne Höhe kein <ele>
+  eq(/<trkpt lat="47\.21" lon="11\.41"><ele>1234\.6<\/ele><\/trkpt>/.test(text), true);
+  eq(/<extensions><mr:plan>/.test(text), true);
+  eq(/<mr:via lat="47\.2" lon="11\.4" mode="route"\/>/.test(text), true);
+  eq(/<mr:via lat="47\.21" lon="11\.41" mode="straight"\/>/.test(text), true);
+  eq(/<mr:via lat="47\.22" lon="11\.43"\/>/.test(text), true);   // der letzte Punkt hat keinen Abschnitt danach
+  eq(/<\/gpx>\s*$/.test(text), true);
+  // der eigene Parser liest die Datei als Track mit Namen und Höhen
+  var made = createRoute(parseGpx(text));
+  eq(made.ok, true);
+  eq(made.route.name, 'Tour <Nord> & Süd');
+  eq(made.route.points.length, 4);
+  eq(made.route.points[2].ele, 1234.6);
+  eq(made.route.points[1].ele, null);
+  eq(made.route.hasElevation, true);
+  // XML ist wohlgeformt (kein parsererror) und der Namensraum ist deklariert
+  var doc = new DOMParser().parseFromString(text, 'application/xml');
+  eq(doc.getElementsByTagName('parsererror').length, 0);
+  eq(doc.getElementsByTagNameNS(W.PLAN_NS, 'via').length, 3);
+});
+
+test('writeGpx: ohne Namen, ohne Planung, ungültige Punkte ausgelassen', function () {
+  var text = W.writeGpx({ points: [{ lat: 47, lon: 11 }, { lat: 'x', lon: 11 }, { lat: 47.1, lon: 11.1, ele: 'abc' }], plan: null });
+  eq((text.match(/<trkpt /g) || []).length, 2);
+  eq(text.indexOf('<name>'), -1);
+  eq(text.indexOf('<extensions>'), -1);
+  eq(text.indexOf('<ele>'), -1);
+  eq(createRoute(parseGpx(text)).ok, true);
+});
+
+test('readPlan: liest die Planung zurück (Rundreise)', function () {
+  var text = W.writeGpx({ name: 'x', points: POINTS, plan: PLAN });
+  var back = W.readPlan(text);
+  eq(back, PLAN);
+});
+
+test('readPlan: null ohne Erweiterung, bei fremdem Namensraum, bei ungültigen Koordinaten, bei einem Punkt, bei DOCTYPE', function () {
+  eq(W.readPlan('<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="47" lon="11"/></trkseg></trk></gpx>'), null);
+  eq(W.readPlan('<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:mr="urn:anders"><extensions><mr:plan><mr:via lat="47" lon="11"/><mr:via lat="47.1" lon="11"/></mr:plan></extensions></gpx>'), null);
+  var bad = W.writeGpx({ points: POINTS, plan: PLAN }).replace('<mr:via lat="47.21"', '<mr:via lat="91"');
+  eq(W.readPlan(bad), null);
+  eq(W.readPlan(W.writeGpx({ points: POINTS, plan: { waypoints: [{ lat: 47, lon: 11 }], legs: [] } })), null);
+  eq(W.readPlan('<!DOCTYPE x>' + W.writeGpx({ points: POINTS, plan: PLAN })), null);
+  eq(W.readPlan(''), null);
+  eq(W.readPlan(null), null);
+});
+
+test('readPlan: unbekannter Modus wird zu Routing, Erweiterung an anderer Stelle wird ebenfalls gefunden', function () {
+  var text = W.writeGpx({ points: POINTS, plan: PLAN }).replace('mode="straight"', 'mode="fliegen"');
+  eq(W.readPlan(text).legs, [{ mode: 'route' }, { mode: 'route' }]);
+  var inMeta = '<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:mr="' + W.PLAN_NS + '"><metadata><extensions><mr:plan><mr:via lat="47" lon="11" mode="straight"/><mr:via lat="47.1" lon="11"/></mr:plan></extensions></metadata></gpx>';
+  eq(W.readPlan(inMeta), { waypoints: [{ lat: 47, lon: 11 }, { lat: 47.1, lon: 11 }], legs: [{ mode: 'straight' }] });
+});
+
+var passed = results.filter(function (r) { return r.ok; }).length;
+document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results });
+</script>
