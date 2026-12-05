@@ -51,6 +51,11 @@
   --mr-slope-s30: #E6B800;
   --mr-slope-s35: #E07B00;
   --mr-slope-s40: #C42020;
+  /* Sonne und Schatten (RI15j): Besonnung entlang der Route, Blautöne von hell (sonnig) nach dunkel (Nacht); Abstand zu Lawinen-, Neigungs- und Routenfarben siehe STYLEGUIDE */
+  --mr-sunshade-sun: #9BEBFF;
+  --mr-sunshade-mixed: #4FB3DE;
+  --mr-sunshade-shade: #1F5C93;
+  --mr-sunshade-night: #161E2B;
 
   /* Radien */
   --mr-radius-xs: 4px;
@@ -129,6 +134,10 @@
     --mr-slope-s30: #F2C500;
     --mr-slope-s35: #F29A2E;
     --mr-slope-s40: #F0554A;
+    --mr-sunshade-sun: #B4F0FF;
+    --mr-sunshade-mixed: #43B0E0;
+    --mr-sunshade-shade: #2A6CAA;
+    --mr-sunshade-night: #05080C;
     --mr-shadow-sm: 0 1px 4px rgba(0,0,0,.6);
     --mr-shadow-up: 0 -4px 16px rgba(0,0,0,.6);
     --mr-scrim: rgba(0,0,0,.65);
@@ -752,6 +761,23 @@ rect.mr-slope--s40, span.mr-slope--s40 { fill: var(--mr-slope-s40); background: 
 span.mr-slope-sw.mr-slope--unknown { background: none; border: 1px dashed var(--mr-text-muted); box-shadow: none; }
 .mr-slope__shares { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--mr-space-xs) var(--mr-space-md); }
 .mr-slope__share { display: flex; align-items: center; gap: var(--mr-space-xs); }
+/* Sonne und Schatten (RI15j): Band im Höhenprofil, Farbfelder in Legende und Liste, Zeitwahl. Eigene Palette in Blautönen von hell (Sonne) nach dunkel (Schatten, Nacht),
+   keine Lawinen-, Neigungs- oder Routenfarbe. Hell und Dunkel stehen im Kopf der Datei. Der Zustand steht immer auch als Text daneben; "unbekannt" ist gestrichelt ohne Füllung. */
+rect.mr-sunshade--sun, span.mr-sunshade--sun { fill: var(--mr-sunshade-sun); background: var(--mr-sunshade-sun); }
+rect.mr-sunshade--mixed, span.mr-sunshade--mixed { fill: var(--mr-sunshade-mixed); background: var(--mr-sunshade-mixed); }
+rect.mr-sunshade--shade, span.mr-sunshade--shade { fill: var(--mr-sunshade-shade); background: var(--mr-sunshade-shade); }
+rect.mr-sunshade--night, span.mr-sunshade--night { fill: var(--mr-sunshade-night); background: var(--mr-sunshade-night); }
+rect.mr-sunshade--sun, rect.mr-sunshade--night { stroke: var(--mr-text-muted); stroke-width: 1px; }   /* sehr helle und sehr dunkle Felder bleiben auf der Fläche erkennbar */
+rect.mr-profile__band.mr-sunshade--unknown { fill: none; stroke: var(--mr-text-muted); stroke-width: 1px; stroke-dasharray: 2 2; }
+span.mr-sunshade-sw { box-shadow: 0 0 0 1px var(--mr-text-muted); }
+span.mr-sunshade-sw.mr-sunshade--unknown { background: none; border: 1px dashed var(--mr-text-muted); box-shadow: none; }
+path.mr-route-sunmark { stroke: var(--mr-sunshade-mixed); stroke-width: 14px; stroke-opacity: .55; fill: none; }
+.mr-sun__fields { display: flex; flex-wrap: wrap; gap: var(--mr-space-sm) var(--mr-space-md); }
+.mr-sun__field { display: flex; flex-direction: column; gap: var(--mr-space-2xs); min-width: 0; }
+.mr-sun__field[hidden] { display: none; }
+.mr-sun__field input { min-height: calc(var(--mr-space-xl) + var(--mr-space-sm)); padding: var(--mr-space-xs) var(--mr-space-sm); border: 1px solid var(--mr-line); border-radius: var(--mr-radius-sm); background: var(--mr-surface); color: var(--mr-text); font: inherit; font-variant-numeric: tabular-nums; }
+.mr-sun__hint { padding-left: var(--mr-space-sm); border-left: 3px solid var(--mr-sunshade-mixed); }
+@media (pointer: coarse) { .mr-sun__field input { min-height: 44px; } }
 /* Meine Routen (RI6): Liste gespeicherter Routen in der Routenkarte; Tokens statt fester Werte */
 .mr-saved { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--mr-space-sm); }
 .mr-saved__item { padding: var(--mr-space-sm); border: 1px solid var(--mr-line); border-radius: var(--mr-radius-sm); background: var(--mr-bg); min-width: 0; }
