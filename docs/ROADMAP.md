@@ -123,22 +123,22 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 
 | Nr. | Paket | Abhängig von |
 |---|---|---|
-| 1 | CT-1 Fehler „Entlang der Route“ | – |
-| 2 | RI13a Steigung aus dem Höhenmodell | RI12 (erledigt) |
+| 1 | CT-1 Fehler „Entlang der Route“ (erledigt) | – |
+| 2 | RI13a Steigung aus dem Höhenmodell (erledigt) | RI12 (erledigt) |
 | 3 | RI15f Sonnenstand (erledigt) | – |
 | 4 | LA-1 Lawinenlage-Test mit aktuellen Berichten | – |
 | 5 | PF-1 Performance messen | – |
-| 6 | LP-1 Landing-Texte | – |
-| 7 | WEB-T4 Entfernung zum Standort | Merge nach main (Nutzer) |
-| 8 | CT-2 Vollbreiten-Panel mit Befund-Zusammenfassung (umgesetzt) | CT-1 |
+| 6 | LP-1 Landing-Texte (erledigt) | – |
+| 7 | WEB-T4 Entfernung zum Standort (erledigt) | Merge nach main (erledigt) |
+| 8 | CT-2 Vollbreiten-Panel mit Befund-Zusammenfassung (erledigt) | CT-1 |
 | 9 | RI13b Steigung in Liste und Profil (erledigt) | RI13a, CT-2 |
-| 10 | HN-1 Hangneigung gegen Referenzwerte prüfen | RI13a |
+| 10 | HN-1 Hangneigung gegen Referenzwerte prüfen (erledigt) | RI13a |
 | 11 | RI14a Exposition aus dem Höhenmodell (erledigt) | RI13a |
-| 12 | CT-3a Kartenlayer Hangneigung (umgesetzt) | RI13a, HN-1, CT-2 |
+| 12 | CT-3a Kartenlayer Hangneigung (erledigt) | RI13a, HN-1, CT-2 |
 | 13 | RI15g Hangbesonnung (Eigenschatten) (erledigt) | RI15f, RI13a, RI14a |
 | 14 | RI15i Sonne und Schatten entlang der Route (Logik) (erledigt) | RI15f, RI15g, RI2 |
 | 15 | RI15j Sonne und Schatten in der Anzeige (erledigt) | RI15i, RI5, CT-2 |
-| 16 | CT-3b Kartenlayer Sonne und Schatten (umgesetzt) | RI15i, RI15j, neue Entscheidung |
+| 16 | CT-3b Kartenlayer Sonne und Schatten (umgesetzt, Handy-Messung offen) | RI15i, RI15j, Entscheidung 05.12.2026 |
 | 17 | WEB-T5 Entfernung zwischen zwei Punkten | WEB-T4 (gemergt) (erledigt) |
 | 18 | DEMO-1 Demo-Ablauf mit Rückfall (Nutzer) | CT-2, LA-1, PF-1 |
 | 19 | AT-1 BEV-Höhenquelle für Österreich: Messung und Lizenz | Lizenzbestätigung BEV (Nutzer) |
