@@ -1,0 +1,240 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>HN-1 Spike: Hangneigung gegen Referenzwerte prüfen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font: 15px/1.45 system-ui, sans-serif; max-width: 72rem; margin: 1.5rem auto; padding: 0 1rem; }
+  table { border-collapse: collapse; margin: .5rem 0 1.2rem; }
+  th, td { border: 1px solid #bbb; padding: .25rem .5rem; text-align: right; font-size: 13px; }
+  th:first-child, td:first-child { text-align: left; } th { background: #eee; }
+  .ok { color: #0a6b2d; font-weight: 600; } .bad { color: #b00020; font-weight: 600; }
+  textarea { width: 100%; height: 14rem; font: 12px monospace; }
+  #log { font: 12px monospace; white-space: pre-wrap; }
+</style>
+<h1>HN-1 Spike: Hangneigung gegen Referenzwerte prüfen</h1>
+<p><strong>Eigenständige Messseite, nicht Teil der Anwendung.</strong> Sie lässt die Hangneigung aus RI13a (<code>js/route_slope_logic.js</code>, Fenster 60 m × 60 m, Horn-Verfahren) auf einem Raster
+von Punkten (alle 50 m) in 16 Kacheln zu je 1 km² der Schweiz laufen und vergleicht sie mit der Neigung des 2-m-Pixels aus swissALTI3D (Grundlage der swisstopo-Ebene „Hangneigung ab 30°“),
+mit mehreren Höhenquellen und Fenstergrößen sowie als RI13a-Rechnung auf swissALTI3D (nur der Fenstereffekt, ohne Quelleneffekt). Die Referenz selbst wird an denselben Punkten gegen die swisstopo-Ebene geprüft. Etwa 90 MB Abruf, keine Nutzerdaten.
+Rechnung und Kennzahlen: <code>js/slope_reference_logic.js</code> (getestet). Auswertung nach Klassen: unter 30°, 30° bis 35°, 35° bis 40°, 40° bis 45°, über 45°.</p>
+<button id="run">Messung starten</button> <span id="state"></span>
+<div id="log"></div>
+<div id="report"></div>
+<h2>Ergebnis (JSON)</h2>
+<textarea id="out" readonly></textarea>
+<script type="module">
+import * as R from '../js/slope_reference_logic.js';
+import { routeSlope } from '../js/route_slope_logic.js';
+import { createRoute } from '../js/route_model.js';
+import * as DEM from '../js/dem.js';
+import { terrariumToElevation } from '../js/slope_logic.js';
+
+// Kacheln (swissALTI3D 2019, 1 km², untere linke Ecke in km, LV95). Gelände von flachem Hügelland bis Hochgebirge.
+var TILES = [
+  ['Davos Parsenn', 2780, 1189], ['Klosters Gotschna', 2786, 1194], ['Zermatt Riffelberg', 2626, 1093], ['Grindelwald Männlichen', 2645, 1163],
+  ['Andermatt Gemsstock', 2689, 1163], ['Engelberg Titlis', 2675, 1180], ['Arosa Weisshorn', 2771, 1184], ['Val Bever', 2781, 1156],
+  ['Saas-Fee', 2637, 1106], ['Verbier', 2584, 1104], ['Samnaun', 2823, 1204], ['Lauterbrunnen', 2636, 1159],
+  ['Corvatsch', 2783, 1143], ['Surenen', 2680, 1187], ['Prättigau Wald', 2772, 1202], ['Emmental Hügel', 2627, 1194]
+];
+function tileUrl(e, n) { var id = e + '-' + n; return 'https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2019_' + id + '/swissalti3d_2019_' + id + '_2_2056_5728.tif'; }
+var MARGIN_M = 64, LINE_STEP_M = 50, EDGE_M = 1000;
+
+// Freigabekriterien (vor der Messung festgelegt, Begründung in docs/ROUTE_INTELLIGENCE_PLAN.md, RI13): Punkte der Referenz ab 30° dürfen nicht übersehen und
+// Flächen unter 30° nicht als steil gezeigt werden; die Fläche ab 30° darf höchstens ein Viertel zu klein oder zu groß ausfallen; die Klasse soll höchstens eine daneben liegen.
+var CRITERIA = { minRecall: 0.70, minPrecision: 0.70, minKappa: 0.60, minAreaRatio: 0.80, maxAreaRatio: 1.25, minWithin1: 0.85 };
+
+// Varianten: dem = Höhenquelle der Anwendung (js/dem.js, eine Quelle erzwungen), terrarium = AWS-Terrain-Tiles-Kacheln des Zooms z selbst gelesen (Zellgröße etwa 26 m bei z12,
+// 13 m bei z13, 6,5 m bei z14 auf 47° Breite), swiss = swissALTI3D selbst als Höhenquelle (Fenstereffekt ohne Quelleneffekt; so würde sich eine feine Regionsquelle verhalten).
+// stepM ist der Abstand der Stützstellen des Fensters (Fenster = 2 · stepM).
+var VARIANTS = [
+  { id: 'terrain30', label: 'AWS Terrain Tiles Zoom 12, Fenster 60 m (Standard RI13a)', kind: 'dem', providers: { copernicus: false, terrain: true }, stepM: 30 },
+  { id: 'cop30', label: 'Copernicus GLO-30, Fenster 60 m (Standard RI13a)', kind: 'dem', providers: { copernicus: true, terrain: false }, stepM: 30 },
+  { id: 'terrain15', label: 'AWS Terrain Tiles Zoom 12, Fenster 30 m', kind: 'dem', providers: { copernicus: false, terrain: true }, stepM: 15 },
+  { id: 'tz13', label: 'AWS Terrain Tiles Zoom 13 (Zelle 13 m), Fenster 26 m', kind: 'terrarium', z: 13, stepM: 13 },
+  { id: 'tz14', label: 'AWS Terrain Tiles Zoom 14 (Zelle 6,5 m), Fenster 13 m', kind: 'terrarium', z: 14, stepM: 6.5 },
+  { id: 'swiss30', label: 'swissALTI3D, Fenster 60 m (Fenstereffekt von RI13a allein)', kind: 'swiss', stepM: 30 },
+  { id: 'swiss10', label: 'swissALTI3D, Fenster 20 m', kind: 'swiss', stepM: 10 },
+  { id: 'swiss4', label: 'swissALTI3D, Fenster 8 m', kind: 'swiss', stepM: 4 }
+];
+
+var logEl = document.getElementById('log'), stateEl = document.getElementById('state');
+function log(s) { logEl.textContent += s + '\n'; stateEl.textContent = s; }
+function pct(x) { return x == null ? '–' : Math.round(x * 1000) / 10 + ' %'; }
+function num(x) { return x == null ? '–' : String(x); }
+
+async function fetchBuf(url) {
+  var res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' ' + url);
+  return res.arrayBuffer();
+}
+
+// Linien West–Ost durch eine Kachel, 50 m Abstand, mit Zwischenpunkten alle 100 m (die Linie bleibt in LV95 gerade); Ergebnis [Route]
+function linesFor(e0, n0) {
+  var out = [];
+  for (var north = MARGIN_M; north <= EDGE_M - MARGIN_M; north += LINE_STEP_M) {
+    var pts = [];
+    for (var east = MARGIN_M; east <= EDGE_M - MARGIN_M + 0.001; east += 100) pts.push(R.lv95ToWgs84(e0 + Math.min(east, EDGE_M - MARGIN_M), n0 + north));
+    var last = R.lv95ToWgs84(e0 + EDGE_M - MARGIN_M, n0 + north);
+    if (Math.abs(pts[pts.length - 1].lon - last.lon) > 1e-9) pts.push(last);
+    var r = createRoute({ ok: true, tracks: [{ segments: [pts.map(function (p) { return { lat: p.lat, lon: p.lon, ele: null, time: null }; })] }] });
+    if (!r.ok) throw new Error(r.error);
+    out.push(r.route);
+  }
+  return out;
+}
+
+// swisstopo-Ebene „Hangneigung ab 30°“ als Pixel der WMTS-Kachel (Zoom 16, Alpha > 0 = über 30°)
+var wmts = new Map(), wmts404 = 0;
+async function wmtsTile(tx, ty) {
+  var key = tx + '/' + ty;
+  if (!wmts.has(key)) wmts.set(key, (async function () {
+    var res = await fetch('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.hangneigung-ueber_30/default/current/3857/16/' + tx + '/' + ty + '.png');
+    if (res.status === 404) { wmts404++; return null; }
+    if (!res.ok) throw new Error('WMTS HTTP ' + res.status);
+    var bmp = await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    var c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    var g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0);
+    return g.getImageData(0, 0, bmp.width, bmp.height);
+  })());
+  return wmts.get(key);
+}
+async function swisstopoHit(lat, lon) {
+  var z = 16, n = Math.pow(2, z), xf = (lon + 180) / 360 * n, lr = lat * Math.PI / 180, yf = (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n;
+  var tx = Math.floor(xf), ty = Math.floor(yf), img = await wmtsTile(tx, ty);
+  if (!img) return false;                      // fehlende Kachel = nichts über 30° (die Ebene liefert für leere Bereiche keine Kachel)
+  var px = Math.min(img.width - 1, Math.floor((xf - tx) * img.width)), py = Math.min(img.height - 1, Math.floor((yf - ty) * img.height));
+  return img.data[(py * img.width + px) * 4 + 3] > 0;
+}
+
+// AWS Terrain Tiles Zoom z selbst lesen (Terrarium-PNG), bilinear wie js/dem.js (Pixelmitte bei +0,5); Ersatz für elevationsAlong
+var terra = new Map();
+function terraTile(z, x, y) {
+  var key = z + '/' + x + '/' + y;
+  if (!terra.has(key)) terra.set(key, (async function () {
+    var res = await fetch('https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + key + '.png');
+    if (!res.ok) throw new Error('Terrain Tiles HTTP ' + res.status + ' ' + key);
+    var bmp = await createImageBitmap(await res.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    var c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    var g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bmp, 0, 0);
+    return { elev: terrariumToElevation(g.getImageData(0, 0, bmp.width, bmp.height).data), size: bmp.width };
+  })());
+  return terra.get(key);
+}
+function terrariumAlong(z) {
+  var n = Math.pow(2, z);
+  return async function (points) {
+    var pos = points.map(function (p) {
+      var lr = p.lat * Math.PI / 180;
+      return { x: (p.lon + 180) / 360 * n * 256 - 0.5, y: (1 - Math.log(Math.tan(lr) + 1 / Math.cos(lr)) / Math.PI) / 2 * n * 256 - 0.5 };
+    });
+    var tiles = new Map();
+    pos.forEach(function (q) { for (var dy = 0; dy < 2; dy++) for (var dx = 0; dx < 2; dx++) { var tx = Math.floor((Math.floor(q.x) + dx) / 256), ty = Math.floor((Math.floor(q.y) + dy) / 256); tiles.set(tx + '/' + ty, [tx, ty]); } });
+    var got = new Map();
+    await Promise.all(Array.from(tiles.entries()).map(async function (kv) { got.set(kv[0], await terraTile(z, kv[1][0], kv[1][1])); }));
+    function val(gx, gy) { var tx = Math.floor(gx / 256), ty = Math.floor(gy / 256), t = got.get(tx + '/' + ty); return t.elev[(gy - ty * 256) * 256 + (gx - tx * 256)]; }
+    return pos.map(function (q) {
+      var x0 = Math.floor(q.x), y0 = Math.floor(q.y), fx = q.x - x0, fy = q.y - y0;
+      var a = val(x0, y0), b = val(x0 + 1, y0), c = val(x0, y0 + 1), d = val(x0 + 1, y0 + 1);
+      var h = (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
+      return isFinite(h) ? { ele: h, source: 'terrain-z' + z, kind: 'mixed' } : { ele: null, error: 'nodata' };
+    });
+  };
+}
+
+function table(head, rows) {
+  var t = '<table><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>';
+  rows.forEach(function (r) { t += '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; });
+  return t + '</tbody></table>';
+}
+
+async function run() {
+  document.getElementById('run').disabled = true;
+  var result = { when: new Date().toISOString(), origin: location.origin, criteria: CRITERIA, tiles: [], swisstopo: null, variants: {} };
+  var grids = [];
+  // 1. Referenz laden
+  for (var t = 0; t < TILES.length; t++) {
+    var T = TILES[t], e0 = T[1] * 1000, n0 = T[2] * 1000;
+    log('Referenz laden: ' + T[0]);
+    var grid = R.parseSwissAlti(await fetchBuf(tileUrl(T[1], T[2])));
+    if (grid.e0 !== e0 || grid.n0 !== n0 + 1000) throw new Error('Kachel ' + T[0] + ': Georeferenz ' + grid.e0 + '/' + grid.n0 + ' passt nicht');
+    grids.push({ name: T[0], e0: e0, n0: n0, grid: grid, routes: linesFor(e0, n0) });
+  }
+  // 2. Punkte (Proben der Linien alle 50 m, wie RI13a sie bildet) und Referenzneigung des 2-m-Pixels
+  var points = [];   // je Punkt { tile, lat, lon, ref2 (Grad), est: { variantId: Grad | null } }; Reihenfolge: Kachel, Linie, Probe
+  for (var gi = 0; gi < grids.length; gi++) {
+    for (var li = 0; li < grids[gi].routes.length; li++) {
+      var rs = await routeSlope(grids[gi].routes[li], { elevationsAlong: R.gridElevationsAlong(grids[gi].grid), stepM: 30 });
+      rs.samples.forEach(function (s) {
+        var q = R.wgs84ToLv95(s.lat, s.lon);
+        points.push({ tile: gi, lat: s.lat, lon: s.lon, ref2: R.gridSlopeAt(grids[gi].grid, q.e, q.n), est: {} });
+      });
+    }
+  }
+  result.nPoints = points.length;
+  // 3. RI13a (routeSlope) mit jeder Variante auf denselben Linien
+  for (var vi = 0; vi < VARIANTS.length; vi++) {
+    var V = VARIANTS[vi], unknown = 0, errors = {}, sources = {}, t0 = performance.now(), idx = 0;
+    if (V.kind === 'dem') { DEM.clearCache(); DEM.configure({ providers: V.providers }); }
+    for (var gj = 0; gj < grids.length; gj++) {
+      log(V.label + ': ' + grids[gj].name + ' (' + (gj + 1) + '/' + grids.length + ')');
+      var along = V.kind === 'dem' ? DEM.elevationsAlong : V.kind === 'swiss' ? R.gridElevationsAlong(grids[gj].grid) : terrariumAlong(V.z);
+      for (var lj = 0; lj < grids[gj].routes.length; lj++) {
+        var res = await routeSlope(grids[gj].routes[lj], { elevationsAlong: along, stepM: V.stepM });
+        res.samples.forEach(function (s) {
+          points[idx].est[V.id] = s.slope;
+          if (s.slope == null) { unknown++; errors[s.error] = (errors[s.error] || 0) + 1; } else sources[s.source] = (sources[s.source] || 0) + 1;
+          idx++;
+        });
+      }
+    }
+    result.variants[V.id] = { label: V.label, stepM: V.stepM, unknown: unknown, errors: errors, sources: sources, seconds: Math.round((performance.now() - t0) / 100) / 10 };
+  }
+  // 4. Referenz gegen die swisstopo-Ebene „Hangneigung ab 30°“
+  log('swisstopo-Ebene lesen …');
+  var swPairs = [];
+  for (var pi = 0; pi < points.length; pi++) {
+    var P = points[pi]; if (P.ref2 == null) continue;
+    try { var hit = await swisstopoHit(P.lat, P.lon); P.sw = hit ? 40 : 0; swPairs.push({ ref: hit ? 40 : 0, est: P.ref2 }); } catch (e) { result.swisstopoFehler = String(e); break; }
+  }
+  result.swisstopo = { wmts404: wmts404, punkte: swPairs.length, binaer30: R.binaryReport(swPairs, 30), anmerkung: 'ref = swisstopo-Ebene (ab 30° ja/nein), est = Neigung des 2-m-Pixels aus swissALTI3D 2019' };
+  // 5. Auswertung gegen die 2-m-Referenz
+  result.referenzKlassen = R.classReport(points.filter(function (p) { return p.ref2 != null; }).map(function (p) { return { ref: p.ref2, est: p.ref2 }; })).map(function (c) { return { klasse: c.label, n: c.n }; });
+  VARIANTS.forEach(function (V) {
+    var pairs = points.filter(function (p) { return p.ref2 != null && p.est[V.id] != null; }).map(function (p) { return { ref: p.ref2, est: p.est[V.id] }; });
+    var v = result.variants[V.id];
+    v.gegenRef2m = { n: pairs.length, binaer30: R.binaryReport(pairs, 30), binaer35: R.binaryReport(pairs, 35), binaer40: R.binaryReport(pairs, 40), klassen: R.classReport(pairs), matrix: R.confusion(pairs) };
+    v.freigabe = R.release(v.gegenRef2m.binaer30, v.gegenRef2m.klassen, CRITERIA);
+  });
+  // je Kachel: Anteil der Punkte ab 30° in der Referenz und je Variante
+  result.tiles = grids.map(function (G, i) {
+    var mine = points.filter(function (p) { return p.tile === i && p.ref2 != null; }), row = { kachel: G.name, n: mine.length, swisstopo: share(mine, function (p) { return p.sw; }), ref: share(mine, function (p) { return p.ref2; }) };
+    VARIANTS.forEach(function (V) { row[V.id] = share(mine, function (p) { return p.est[V.id]; }); });
+    return row;
+  });
+  render(result);
+  window.HN1_RESULT = result;
+  document.getElementById('out').value = JSON.stringify(result, null, 1);
+  log('fertig');
+  document.getElementById('run').disabled = false;
+}
+function share(ps, get) { var ok = ps.filter(function (p) { return get(p) != null; }), hit = ok.filter(function (p) { return get(p) >= 30; }); return ok.length ? Math.round(hit.length / ok.length * 1000) / 1000 : null; }
+
+function render(res) {
+  var b = res.swisstopo.binaer30, h = '<h2>Referenz (swissALTI3D, 2-m-Pixel) gegen swisstopo-Ebene „ab 30°“</h2><p>' + res.swisstopo.punkte + ' Punkte: Recall ' + num(b.recall) + ', Präzision ' + num(b.precision) +
+    ', Kappa ' + num(b.kappa) + ', Fläche ' + num(b.areaRatio) + ' (Anteil ab 30°: swisstopo ' + num(b.refShare) + ', eigene Referenz ' + num(b.estShare) + ').</p>';
+  h += '<h2>Übersicht (gegen 2-m-Referenz, ab 30°)</h2>' + table(['Variante', 'Recall', 'Präzision', 'Kappa', 'Fläche', 'höchstens eine Klasse daneben', 'Freigabe'],
+    VARIANTS.map(function (V) { var v = res.variants[V.id], f = v.freigabe, w = f.checks[4].value; return [V.label, num(v.gegenRef2m.binaer30.recall), num(v.gegenRef2m.binaer30.precision), num(v.gegenRef2m.binaer30.kappa), num(v.gegenRef2m.binaer30.areaRatio), num(w), '<span class="' + (f.passed ? 'ok' : 'bad') + '">' + (f.passed ? 'bestanden' : 'nicht bestanden') + '</span>']; }));
+  VARIANTS.forEach(function (V) {
+    var v = res.variants[V.id], g = v.gegenRef2m;
+    h += '<h3>' + V.label + '</h3><p>' + g.n + ' Punkte, unbekannt ' + v.unknown + ', ' + v.seconds + ' s</p>';
+    h += table(['Klasse der Referenz', 'Punkte', 'gleiche Klasse', 'höchstens eine daneben', 'unterschätzt', 'überschätzt', 'Fehler Mittel (°)', 'Median (°)', 'mittl. Betrag (°)'],
+      g.klassen.map(function (c) { return [c.label, c.n, pct(c.same), pct(c.within1), pct(c.under), pct(c.over), num(c.biasDeg), num(c.medianDeg), num(c.maeDeg)]; }));
+    h += table(['ab', 'Recall', 'Präzision', 'Kappa', 'Fläche (Schätzung / Referenz)'], [30, 35, 40].map(function (thr) { var x = g['binaer' + thr]; return [thr + '°', num(x.recall), num(x.precision), num(x.kappa), num(x.areaRatio)]; }));
+    h += '<p>' + v.freigabe.checks.map(function (c) { return c.name + ' ' + num(c.value) + ' (' + c.need + (c.ok ? ', ok' : ', FEHL') + ')'; }).join('; ') + '</p>';
+  });
+  h += '<h2>Anteil der Punkte ab 30° je Kachel</h2>' + table(['Kachel', 'Punkte', 'swisstopo-Ebene', 'Referenz 2 m'].concat(VARIANTS.map(function (V) { return V.id; })),
+    res.tiles.map(function (r) { return [r.kachel, r.n, num(r.swisstopo), num(r.ref)].concat(VARIANTS.map(function (V) { return num(r[V.id]); })); }));
+  document.getElementById('report').innerHTML = h;
+}
+document.getElementById('run').addEventListener('click', function () { run().catch(function (e) { log('FEHLER: ' + (e && e.stack || e)); window.HN1_ERROR = String(e && e.message || e); document.getElementById('run').disabled = false; }); });
+if (/[?&]auto=1/.test(location.search)) document.getElementById('run').click();
+</script>

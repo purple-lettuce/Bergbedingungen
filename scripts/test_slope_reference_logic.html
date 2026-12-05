@@ -1,0 +1,192 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Referenzprüfung der Hangneigung (HN-1)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py. Reine Rechnung, kein Netz: LZW, swissALTI3D-Leser, LV95, Raster, Kennzahlen und Freigabeprüfung.
+import * as R from '../js/slope_reference_logic.js';
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function near(a, b, tol) { if (a == null || !(Math.abs(a - b) <= tol)) throw new Error('erwartet ' + b + ' ± ' + tol + ', erhalten ' + a); }
+function ok(c, msg) { if (!c) throw new Error(msg || 'Bedingung verletzt'); }
+
+// ---- LZW-Kodierer (TIFF, MSB zuerst, Early Change) als Gegenstück zum Entpacker ----
+function lzwEncode(bytes) {
+  var out = [], bitBuf = 0, bitCnt = 0, dict = new Map(), next = 258, size = 9, cur = -1;
+  function put(code) { bitBuf = (bitBuf << size) | code; bitCnt += size; while (bitCnt >= 8) { out.push((bitBuf >> (bitCnt - 8)) & 255); bitCnt -= 8; } bitBuf &= (1 << bitCnt) - 1; }
+  function grow() { if (next >= (1 << size) && size < 12) size++; }
+  put(256);
+  for (var i = 0; i < bytes.length; i++) {
+    var c = bytes[i];
+    if (cur < 0) { cur = c; continue; }
+    var key = cur * 256 + c;
+    if (dict.has(key)) { cur = dict.get(key); continue; }
+    put(cur); dict.set(key, next++); grow();
+    if (next >= 4094) { put(256); dict.clear(); next = 258; size = 9; }
+    cur = c;
+  }
+  if (cur >= 0) { put(cur); next++; grow(); }
+  put(257);
+  if (bitCnt > 0) out.push((bitBuf << (8 - bitCnt)) & 255);
+  return new Uint8Array(out);
+}
+function pseudo(n, seed, alphabet) { var s = seed, a = new Uint8Array(n); for (var i = 0; i < n; i++) { s = (s * 1103515245 + 12345) & 0x7fffffff; a[i] = (s >> 8) % alphabet; } return a; }
+
+test('LZW: Hin- und Rückweg für kurze, wiederholte und zufällige Daten (mit Tabellenüberlauf und Löschcode)', function () {
+  [new Uint8Array([1, 2, 3, 4, 5]), new Uint8Array(3000).fill(7), pseudo(40000, 1, 4), pseudo(60000, 2, 256), pseudo(20000, 3, 2)].forEach(function (src, k) {
+    var back = R.lzwDecode(lzwEncode(src), src.length);
+    for (var i = 0; i < src.length; i++) if (back[i] !== src[i]) throw new Error('Datensatz ' + k + ' weicht bei Byte ' + i + ' ab');
+  });
+});
+test('LZW: abgeschnittener Strom wirft nicht, ungültiger Code wirft', function () {
+  var src = pseudo(2000, 5, 256), enc = lzwEncode(src), part = R.lzwDecode(enc.subarray(0, 300), src.length);
+  eq(part.length, 2000); eq(part[0], src[0]);
+  var threw = false; try { R.lzwDecode(new Uint8Array([0x96, 0x00, 0x00, 0x00]), 10); } catch (e) { threw = true; }
+  ok(threw, 'Fehler erwartet (erster Code 300)');
+});
+
+// ---- synthetisches swissALTI3D-GeoTIFF: gekachelt (4 × 4 Pixel), 2 × 2 Kacheln, Bild 6 × 7, wie die Originale little-endian ----
+function buildTiff(opts) {
+  var W = 6, H = 7, TW = 4, TH = 4, across = 2, down = 2, comp = opts.comp, f = opts.height;
+  var tiles = [];
+  for (var t = 0; t < across * down; t++) {
+    var vals = new Float32Array(TW * TH), tx = (t % across) * TW, ty = Math.floor(t / across) * TH;
+    for (var r = 0; r < TH; r++) for (var c = 0; c < TW; c++) vals[r * TW + c] = tx + c < W && ty + r < H ? f(tx + c, ty + r) : -9999;
+    var raw = new Uint8Array(vals.buffer);
+    tiles.push(comp === 5 ? lzwEncode(raw) : raw);
+  }
+  var entries = [], extraBase = 8 + 2 + 16 * 12 + 4;                      // Kopf, Zähler, 16 Einträge, Zeiger auf die nächste IFD
+  var ext = [];                                                            // [{ bytes }] nacheinander hinter der IFD
+  function extPos(bytes) { var at = extraBase + ext.reduce(function (a, b) { return a + b.length; }, 0); ext.push(bytes); return at; }
+  function e(tag, type, count, valueOrBytes) { entries.push({ tag: tag, type: type, count: count, v: valueOrBytes }); }
+  function f64(a) { var b = new Uint8Array(8 * a.length), dv = new DataView(b.buffer); a.forEach(function (x, i) { dv.setFloat64(8 * i, x, true); }); return b; }
+  function u32(a) { var b = new Uint8Array(4 * a.length), dv = new DataView(b.buffer); a.forEach(function (x, i) { dv.setUint32(4 * i, x, true); }); return b; }
+  var nodata = new Uint8Array([45, 57, 57, 57, 57, 0]);
+  // Reihenfolge der Tags aufsteigend; die Datenbereiche der Kacheln folgen nach den Zusatzwerten
+  var scale = extPos(f64([2, 2, 0])), tie = extPos(f64([0, 0, 0, 2780000, 1186000, 0])), nd = extPos(nodata);
+  var offsAt = extPos(new Uint8Array(4 * 4)), countsAt = extPos(new Uint8Array(4 * 4));
+  var total = extraBase + ext.reduce(function (a, b) { return a + b.length; }, 0), offs = [], counts = [], at = total;
+  tiles.forEach(function (tb) { offs.push(at); counts.push(tb.length); at += tb.length; });
+  ext[3] = u32(offs); ext[4] = u32(counts);
+  e(256, 3, 1, W); e(257, 3, 1, H); e(258, 3, 1, 32); e(259, 3, 1, comp); e(262, 3, 1, 1); e(277, 3, 1, 1); e(284, 3, 1, 1); e(317, 3, 1, 1);
+  e(322, 3, 1, TW); e(323, 3, 1, TH); e(324, 4, 4, offsAt); e(325, 4, 4, countsAt); e(339, 3, 1, 3); e(33550, 12, 3, scale); e(33922, 12, 6, tie); e(42113, 2, 6, nd);
+  var size = total + tiles.reduce(function (a, b) { return a + b.length; }, 0), buf = new ArrayBuffer(size), dv = new DataView(buf), u8 = new Uint8Array(buf);
+  dv.setUint16(0, 0x4949, true); dv.setUint16(2, 42, true); dv.setUint32(4, 8, true); dv.setUint16(8, entries.length, true);
+  entries.forEach(function (en, i) {
+    var p = 10 + i * 12; dv.setUint16(p, en.tag, true); dv.setUint16(p + 2, en.type, true); dv.setUint32(p + 4, en.count, true);
+    if (en.type === 3 && en.count === 1) dv.setUint16(p + 8, en.v, true); else dv.setUint32(p + 8, en.v, true);
+  });
+  var pos = extraBase; ext.forEach(function (b) { u8.set(b, pos); pos += b.length; });
+  at = total; tiles.forEach(function (tb) { u8.set(tb, at); at += tb.length; });
+  return buf;
+}
+var plane = function (c, r) { return 2000 + 5 * c + 3 * r; };   // Höhe in Metern, Pixel (c, r)
+
+test('swissALTI3D-Leser: LZW und unkomprimiert liefern dieselben Höhen, Georeferenz, Rand der Kachelung', function () {
+  [5, 1].forEach(function (comp) {
+    var g = R.parseSwissAlti(buildTiff({ comp: comp, height: plane }));
+    eq([g.width, g.height, g.e0, g.n0, g.cell], [6, 7, 2780000, 1186000, 2]);
+    for (var r = 0; r < 7; r++) for (var c = 0; c < 6; c++) near(g.data[r * 6 + c], plane(c, r), 1e-3);
+  });
+});
+test('swissALTI3D-Leser: Nodata (-9999) wird NaN, unbekannte Kompression und Predictor werden abgelehnt', function () {
+  var g = R.parseSwissAlti(buildTiff({ comp: 5, height: function (c, r) { return c === 2 && r === 3 ? -9999 : plane(c, r); } }));
+  ok(isNaN(g.data[3 * 6 + 2]), 'NaN erwartet'); near(g.data[3 * 6 + 3], plane(3, 3), 1e-3);
+  var buf = buildTiff({ comp: 1, height: plane }), dv = new DataView(buf);
+  for (var i = 0; i < dv.getUint16(8, true); i++) { var p = 10 + i * 12; if (dv.getUint16(p, true) === 259) dv.setUint16(p + 8, 8, true); }
+  var threw = false; try { R.parseSwissAlti(buf); } catch (e) { threw = /Kompression/.test(e.message); }
+  ok(threw, 'Kompression 8 abgelehnt');
+});
+
+test('LV95: Bern (46,95108 N, 7,43864 O) liegt bei 2 600 000 / 1 200 000, Hin- und Rückweg unter 1,5 m', function () {
+  var q = R.wgs84ToLv95(46.95108, 7.43864);
+  near(q.e, 2600000, 1.5); near(q.n, 1200000, 1.5);
+  [[46.8, 9.8], [45.99, 7.66], [47.4, 8.5]].forEach(function (p) {
+    var l = R.lv95ToWgs84(R.wgs84ToLv95(p[0], p[1]).e, R.wgs84ToLv95(p[0], p[1]).n);
+    near(l.lat, p[0], 2e-5); near(l.lon, p[1], 2e-5);   // 2e-5 Grad sind etwa 1,5 m; die Näherungsformeln garantieren etwa 1 m
+  });
+});
+
+// ---- Raster: Ebene mit 40° Neigung nach Osten (Höhe fällt nach Westen), Zellen 2 m ----
+function planeGrid(deg) {
+  var W = 40, H = 40, data = new Float32Array(W * H), t = Math.tan(deg * Math.PI / 180);
+  for (var r = 0; r < H; r++) for (var c = 0; c < W; c++) data[r * W + c] = 2000 + t * 2 * c;
+  return { width: W, height: H, data: data, e0: 2600000, n0: 1200080, cell: 2 };
+}
+test('Raster: Horn-Neigung eines Pixels und bilineare Höhe (Pixelmitte, Rand, außerhalb)', function () {
+  var g = planeGrid(40);
+  near(R.gridSlopeAt(g, 2600041.3, 1200040.2), 40, 0.01);
+  eq(R.gridSlopeAt(g, 2600001, 1200040), null);                    // Randpixel: kein Horn-Fenster
+  near(R.gridHeight(g, 2600001, 1200040), 2000, 1e-3);             // Mitte von Pixel 0 (1 m vom Rand)
+  near(R.gridHeight(g, 2600003, 1200040), 2000 + Math.tan(40 * Math.PI / 180) * 2, 1e-3);
+  ok(isNaN(R.gridHeight(g, 2599990, 1200040)), 'außerhalb NaN');
+  var h = new Float32Array(g.data); h[20 * 40 + 20] = NaN; var hole = Object.assign({}, g, { data: h });
+  eq(R.gridSlopeAt(hole, 2600041, 1200040), null);                 // Mitte fehlt -> null
+  eq(R.gridSlopeAt(hole, 2600043, 1200040), null);                 // Nachbar fehlt -> null
+  near(R.gridSlopeAt(hole, 2600061, 1200040), 40, 0.01);           // weit genug weg
+});
+test('Raster als Höhenquelle: ele, Quelle, bei Lücke null mit Fehlercode', async function () {
+  var g = planeGrid(30), q = R.lv95ToWgs84(2600040, 1200040), out = await R.gridElevationsAlong(g)([{ lat: q.lat, lon: q.lon }, { lat: 10, lon: 10 }]);
+  near(out[0].ele, 2000 + Math.tan(30 * Math.PI / 180) * 2 * 19.5, 0.5);   // 0,5 m Höhe entsprächen 0,9 m Lage; die Näherungsformel liegt darunter
+  eq(out[0].source, 'swissalti3d'); eq(out[0].kind, 'terrain');
+  eq(out[1].ele, null); eq(out[1].error, 'nodata');
+});
+
+// ---- Kennzahlen ----
+test('Klassen: Grenzen 30, 35, 40, 45, fehlende Werte', function () {
+  eq([29.99, 30, 34.99, 35, 40, 44.99, 45, 89].map(R.slopeBin), [0, 1, 1, 2, 3, 3, 4, 4]);
+  eq([null, NaN, undefined, 'x'].map(R.slopeBin), [null, null, null, null]);
+});
+var PAIRS = [   // ref, est
+  { ref: 20, est: 22 }, { ref: 25, est: 31 }, { ref: 31, est: 32 }, { ref: 33, est: 28 }, { ref: 36, est: 31 }, { ref: 38, est: 41 },
+  { ref: 42, est: 36 }, { ref: 47, est: 44 }, { ref: 50, est: 52 }, { ref: 10, est: 12 }, { ref: null, est: 40 }, { ref: 40, est: NaN }
+];
+test('Verwechslungsmatrix: Zeilen Referenz, Spalten Schätzung, ungültige Paare fallen heraus', function () {
+  eq(R.confusion(PAIRS), [[2, 1, 0, 0, 0], [1, 1, 0, 0, 0], [0, 1, 0, 1, 0], [0, 0, 1, 0, 0], [0, 0, 0, 1, 1]]);
+});
+test('Klassenbericht: Anteile, Fehler in Grad', function () {
+  var rep = R.classReport(PAIRS);
+  eq(rep.map(function (c) { return c.n; }), [3, 2, 2, 1, 2]);
+  eq([rep[0].same, rep[0].within1, rep[0].under, rep[0].over], [0.667, 1, 0, 0.333]);
+  eq([rep[1].same, rep[1].under], [0.5, 0.5]);                      // 31 -> 32 gleich, 33 -> 28 darunter
+  eq([rep[1].biasDeg, rep[1].maeDeg], [-2, 3]);                     // (+1 und -5) / 2 bzw. (1 + 5) / 2
+  eq([rep[3].same, rep[3].within1, rep[3].under], [0, 1, 1]);       // 42 -> 36: eine Klasse darunter
+  eq([rep[4].same, rep[4].under, rep[4].biasDeg], [0.5, 0.5, -0.5]); // 47 -> 44 darunter, 50 -> 52 gleich; Mittel (-3 + 2) / 2
+  eq(R.classReport([])[2].n, 0); eq(R.classReport([])[2].same, null);
+});
+test('Treffer ab 30°: Matrix, Recall, Präzision, Kappa, Flächenverhältnis', function () {
+  var b = R.binaryReport(PAIRS);
+  eq([b.n, b.tp, b.fp, b.fn, b.tn], [10, 6, 1, 1, 2]);              // ref ab 30: 7 Punkte (33 -> 28 verfehlt); 25 -> 31 ist ein falscher Treffer
+  eq([b.recall, b.precision, b.areaRatio], [0.857, 0.857, 1]);
+  near(b.kappa, 0.5238, 0.001); eq([b.refShare, b.estShare], [0.7, 0.7]);
+  eq(R.binaryReport([{ ref: 10, est: 10 }]).recall, null);
+  eq(R.binaryReport(PAIRS, 35).thr, 35);
+});
+test('Freigabe: bestanden nur, wenn jede Bedingung erfüllt ist; Grenzwerte zählen als erfüllt', function () {
+  var crit = { minRecall: 0.7, minPrecision: 0.7, minKappa: 0.5, minAreaRatio: 0.8, maxAreaRatio: 1.25, minWithin1: 0.9 };
+  var good = [], i;
+  for (i = 0; i < 40; i++) good.push({ ref: 36, est: 37 });
+  for (i = 0; i < 40; i++) good.push({ ref: 10, est: 11 });
+  var res = R.release(R.binaryReport(good), R.classReport(good), crit);
+  ok(res.passed, 'sollte bestehen'); eq(res.checks.length, 5);
+  var bad = good.concat(pseudoPairs());
+  var res2 = R.release(R.binaryReport(bad), R.classReport(bad), crit);
+  ok(!res2.passed && res2.checks.some(function (c) { return !c.ok; }), 'sollte durchfallen');
+  var edge = R.release({ recall: 0.7, precision: 0.7, kappa: 0.5, areaRatio: 1.25 }, [{ bin: 1, n: 10, within1: 0.9 }], crit);
+  ok(edge.passed, 'Grenzwerte erfüllt');
+  ok(!R.release({ recall: null, precision: 1, kappa: 1, areaRatio: 1 }, [], crit).passed, 'ohne Werte nie bestanden');
+  function pseudoPairs() { var o = []; for (var k = 0; k < 60; k++) o.push({ ref: 40, est: 20 }); return o; }
+});
+
+async function run() {
+  for (var i = 0; i < queue.length; i++) {
+    var t = queue[i];
+    try { await t.fn(); results.push({ name: t.name, ok: true }); }
+    catch (e) { results.push({ name: t.name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var failed = results.filter(function (r) { return !r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: results.length - failed, failed: failed, results: results });
+}
+run();
+</script>

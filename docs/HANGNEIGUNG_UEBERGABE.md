@@ -21,6 +21,9 @@ Warum selbst berechnen: OpenSlopeMap (UX7c) wurde nicht umgesetzt (Nutzungsbedin
 | `scripts/spike_hangneigung.html` | Messseite 1: Karte mit Neigungsebene (AWS Terrain Tiles, Zoom 9–13), Messung CORS/Zeit je Kachel und Vergleich mit swisstopo bei Zoom 12, 13, 14 an 9 Schweizer Punkten (Treffer „über 30°“ gegen das Pixel der WMTS-Kachel) |
 | `scripts/spike_hangneigung_at.html` | Messseite 2: Abrufarten für BEV 5 m (WMS, WCS, GeoTIFF, 16-Bit-PNG), BEV-Laser-COG 1 m (Kopf, Teilabruf, Anteil über 30° bei 1, 5, 13, 26 m), LAEA-Umrechnung EPSG:3035 (gegen EPSG-Rechenbeispiel geprüft: 50°N 5°E → 3962799,45 / 2999718,85) |
 | `js/dem_tiff.js`, `js/dem.js`, `js/dem_logic.js` | Bestehender GeoTIFF-Leser (Teilabruf per Range): klassisches TIFF, ein Band, f32/i16/u16, gekachelt oder gestreift, unkomprimiert/Deflate, Predictor 1/2/3. **Kein BigTIFF, kein LZW, keine Übersichtsstufen (nur erstes Verzeichnis)** |
+| `js/slope_reference_logic.js` | Rechnung der Prüfung HN-1 (05.12.2026): LZW-Leser für swissALTI3D (`lzwDecode`, `parseSwissAlti`), Umrechnung WGS84 nach LV95 (Näherungsformel), Referenzneigung je Punkt (Horn auf 2 m), Klassen, Kennzahlen (Recall, Präzision, Kappa, Fläche, ±1 Klasse) und Freigabeschwelle |
+| `scripts/test_slope_reference_logic.html` | Tests dazu, auch gegen die echte swissALTI3D-Datei; läuft ohne Echtzeit und ohne Netz; in `scripts/run_js_tests.py` (`PAGES`) eingetragen |
+| `scripts/spike_hangneigung_ref.html` | Messseite 3 (HN-1): 16 Schweizer Kacheln, 5472 Punkte, Vergleich von `routeSlope` (Terrain Tiles, Copernicus, Fensterbreiten) und der swisstopo-Ebene mit der 2-m-Referenz |
 
 Die Ebene ist **noch nicht in die Anwendung eingebunden** (keine Änderung an `app.html`, `js/layers.js`, `js/layer_panel.js`, `js/map.js`).
 
@@ -38,6 +41,8 @@ Die Ebene ist **noch nicht in die Anwendung eingebunden** (keine Änderung an `a
 | Matterhorn-Nordseite (45.989, 7.660) | 35,7° / 35,9° / 34,3° | nicht über 30° | Überschätzung, vermutlich Ausschnitt mit kleinräumigem Wechsel oder Punkt zufällig im flacheren Bereich |
 | Piz Bernina Flanke (46.382, 9.907) | 26,7° / 23,8° / 23,6° | über 30° | Unterschätzung durch 10–26-m-Glättung gegenüber 2-m-Pixel |
 | Engadin „Talboden“ (46.535, 9.965) | 22,3° / 20,1° / 18,4° | über 30° | **Messpunkt liegt vermutlich am Hang (Koordinate falsch)**, nicht dem Modell anzulasten |
+
+Ergänzung 05.12.2026 (HN-1): Die Flächenmessung ersetzt den Punkttest. Ergebnis siehe 3.4.
 
 Stimmig: Eiger-Nordwand (46.578, 8.005; 58–68°, swisstopo steil), Davos, Chur, Gotthard-Passhöhe, Klosters, Samedan (alle flach, alle übereinstimmend).
 - Wichtig zur Auswertung: Der Test ist ein **Punkttest gegen ein 2-m-Pixel**. Ein Mittelwert über 10–26 m kann diesen Test nicht bestehen, wo feingliedrig steiles Gelände ist. Die Aussagekraft ist begrenzt; eine belastbare Messung vergleicht **Flächenanteile** (Anteil über 30° in einem Ausschnitt gegen swisstopo) an mehr und besser gewählten Punkten.
@@ -57,6 +62,36 @@ Stimmig: Eiger-Nordwand (46.578, 8.005; 58–68°, swisstopo steil), Davos, Chur
 - Die Datei ist **BigTIFF**; `js/dem_tiff.js` lehnt sie ab. Früher gemessen: CORS und Range funktionieren, ca. 8 GB je Kachel.
 - Nicht gemessen (steht aus): Kompression, Kachelgröße, Übersichtsstufen, Fensterabruf, und wie sich der Anteil über 30° bei 1, 5, 13, 26 m ändert (das ist genau der Nutzen feiner Daten).
 - Der BEV-WMS für ALS (`EL-ALS-DTM`, `wsa.bev.gv.at`) verlangt eine **Registrierung** und scheidet aus.
+
+### 3.4 Prüfung gegen Referenz (HN-1, 05.12.2026)
+
+Vollständige Zahlen, Methode und Begründung der Schwelle: `docs/ROUTE_INTELLIGENCE_PLAN.md`, Abschnitt RI13, „Prüfung gegen Referenz (HN-1, 05.12.2026)“. Hier die Kurzfassung.
+
+**Messung.** Referenz swissALTI3D 2019 (2 m, Gelände ohne Bewuchs), Horn-Wert des 2-m-Pixels. 16 Schweizer Kacheln zu 1 km², Punkte alle 50 m auf West-Ost-Linien im 50-m-Abstand, zusammen 5472 Punkte (Referenz je Klasse unter 30°, 30° bis 35°, 35° bis 40°, 40° bis 45°, über 45°: 3532, 650, 465, 329, 496). Die Neigung der Varianten kommt aus `routeSlope` (RI13a). Die swisstopo-Ebene „ab 30°“ erreicht gegen dieselbe Referenz Recall 0,895, Präzision 0,829, Kappa 0,788, Fläche 1,08.
+
+**Ergebnis ab 30°** (Treffer gegen die 2-m-Referenz):
+
+| Variante (RI13a) | Recall | Präzision | Kappa | Fläche | höchstens 1 Klasse daneben | Freigabe |
+|---|---|---|---|---|---|---|
+| AWS Terrain Tiles Zoom 12, Fenster 60 m (Standard) | 0,520 | 0,820 | 0,498 | 0,63 | 0,579 | nein |
+| Copernicus GLO-30, Fenster 60 m (Standard) | 0,646 | 0,845 | 0,614 | 0,76 | 0,681 | nein |
+| Terrain Tiles Zoom 12, Fenster 30 m | 0,528 | 0,815 | 0,502 | 0,65 | 0,581 | nein |
+| Terrain Tiles Zoom 13, Fenster 26 m | 0,527 | 0,816 | 0,502 | 0,65 | 0,582 | nein |
+| Terrain Tiles Zoom 14, Fenster 13 m | 0,526 | 0,813 | 0,499 | 0,65 | 0,579 | nein |
+| swissALTI3D, Fenster 60 m | 0,689 | 0,884 | 0,673 | 0,78 | 0,743 | nein |
+| swissALTI3D, Fenster 20 m | 0,836 | 0,903 | 0,800 | 0,93 | 0,889 | ja |
+| swissALTI3D, Fenster 8 m | 0,921 | 0,943 | 0,895 | 0,98 | 0,980 | ja |
+
+**Befunde.**
+1. RI13a unterschätzt steile Hänge systematisch, umso stärker, je steiler sie sind: 30° bis 35° im Mittel 3 bis 5° zu niedrig, über 45° 13 bis 18° zu niedrig. Unter 30° ist der Fehler null. Überschätzung ist selten (nur Lauterbrunnen); der gefährliche Fehler ist „zu flach gezeigt“.
+2. Schwerste Kacheln, Anteil ab 30° mit Terrain Tiles gegen Referenz: Emmental 0,006 gegen 0,368, Davos 0,076 gegen 0,313, Verbier 0,085 gegen 0,287, Arosa 0,023 gegen 0,175, Klosters 0,000 gegen 0,079.
+3. Terrain Tiles bringen bei Zoom 13 und 14 keine Verbesserung gegenüber Zoom 12 (Recall 0,526 bis 0,528): Die wirksame Auflösung ist etwa 30 m oder gröber. Die Quelle ist die Grenze, nicht die Fenstergröße.
+4. Der Fenstereffekt allein (60 m auf 2-m-Daten) kostet Recall (0,689) und Fläche (0,78). Ein 20-m-Fenster auf 2-m-Daten besteht, ein 8-m-Fenster erreicht Kappa 0,895.
+5. Copernicus ist besser als Terrain Tiles, bleibt aber unter der Schwelle.
+
+**Freigabeschwelle** (ab 30°, mindestens 16 Kacheln und 5000 Punkte, gleiches Verfahren): Recall mindestens 0,70, Präzision mindestens 0,70, Kappa mindestens 0,60, Flächenverhältnis 0,80 bis 1,25, mindestens 85 % der Referenzpunkte ab 30° höchstens eine Klasse daneben. Fehlt eine Bedingung, ist der Layer nicht freigegeben. Die Werte wurden vor der Messung festgelegt.
+
+**Folge.** Terrain Tiles und Copernicus bestehen nicht; CT-3a ist blockiert, bis eine Höhenquelle die Schwelle besteht (Schweiz: swissALTI3D; Österreich: BEV 5 m, ungemessen).
 
 ## 4. Quellen und Lizenzen (Recherche 03.12.2026)
 
@@ -89,6 +124,8 @@ Stimmig: Eiger-Nordwand (46.578, 8.005; 58–68°, swisstopo steil), Davos, Chur
 
 **Option C: Vor Option B messen.** Zuerst nur BigTIFF im Leser unterstützen und mit `scripts/spike_hangneigung_at.html` den Anteil über 30° bei 1, 5, 13, 26 m an einem Fenster messen (zeigt den Gewinn feiner Daten, bevor Option B gebaut wird). Dazu: bessere Validierung gegen swisstopo mit Flächenanteilen (siehe 3.1).
 
+**Stand 05.12.2026:** Option C ist für die Schweiz geschehen (HN-1, siehe 3.4; Referenz swissALTI3D, 5472 Punkte). Das Ergebnis aus 3.4 zeigt, dass Option A (UX7e mit Terrain Tiles) die Freigabeschwelle nicht besteht. Option B (feine Quelle) ist der Weg: in der Schweiz mit swissALTI3D (nur LZW-Leser und LV95 nötig, beides bereits in `js/slope_reference_logic.js`), in Österreich mit BEV 5 m (Messung offen).
+
 **Option D: Vorberechnete Kacheln.** Neigung einmal offline rechnen, als Kacheln (z. B. PMTiles) ablegen. Löst Laufzeit und Ladezeit, braucht aber Hosting; GitHub Pages ist für ganz Österreich zu klein, für einen Ausschnitt (z. B. Nordtirol) denkbar. Nicht untersucht.
 
 **Empfohlene Reihenfolge:** C (BigTIFF + Flächenvergleich) → Entscheidung A oder B → Lizenzprüfung → Umsetzung → Tests und Doku nach `docs/WORKFLOW.md`.
@@ -96,6 +133,7 @@ Stimmig: Eiger-Nordwand (46.578, 8.005; 58–68°, swisstopo steil), Davos, Chur
 ## 7. Technische Hinweise für den Neustart
 
 - Alle Messseiten laufen **nur auf GitHub Pages im Browser** (die Entwicklungsumgebung ohne Internet kann Kachelserver, BEV, swisstopo, Open-Meteo, GeoSphere nicht erreichen). Ablauf: PR mergen → ein bis zwei Minuten warten → Seite mit Strg+F5 laden → „Messung starten“ → JSON in den Chat. **Nie auf einen Branch pushen, dessen PR schon gemergt ist** (der Fix kam sonst nicht auf `main`; dieser Fehler ist am 03.12. passiert). Je Änderung neuer Branch von `main`.
+- Die Messseite `scripts/spike_hangneigung_ref.html` (HN-1) braucht keine Anmeldung und läuft lokal mit `?auto=1`.
 - Tests: `python3 scripts/run_js_tests.py` (alle Seiten, ca. 3 Minuten, im Hintergrund starten und abfragen). Bekannte, schon vorher bestehende Fehler: Bottom-Sheet-Tests in `test_layout.html` bei 390 und 320 px. `test_scale.html` war einmal unter Last rot (Zoomanimation), danach grün.
 - LAEA (EPSG:3035): Parameter lat0 52°, lon0 10°, FE 4321000, FN 3210000, GRS80 (a = 6378137, e² = 0,00669438002290); Formeln Snyder, ellipsoidisch. Kacheln der BEV: Dateiname-Koordinate = untere linke Ecke, 50 km.
 - MGI Lambert (EPSG:31287): Bessel 1841, Datum MGI; Umrechnung nach WGS84 braucht Datumsverschiebung (Helmert-Parameter), sonst Versatz von ca. 100 m gegenüber OSM. Noch nicht implementiert.

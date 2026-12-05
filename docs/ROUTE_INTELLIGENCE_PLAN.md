@@ -613,7 +613,7 @@ Ebene 3 · Stufe 3.1. Status: Erledigt (Ende November 2026). Schicht: Datenzugri
 
 ### RI13 – Steigung entlang der Route
 
-Ebene 3 · Stufe 3.2. Status: RI13a umgesetzt, RI13b geplant. Zwei PRs: RI13a Logik, RI13b Anzeige.
+Ebene 3 · Stufe 3.2. Status: RI13a umgesetzt, HN-1 durchgeführt, RI13b geplant. Zwei PRs: RI13a Logik, RI13b Anzeige.
 
 **Ziel:** Hangneigung des Geländes je Routenabschnitt.
 
@@ -642,6 +642,69 @@ Ebene 3 · Stufe 3.2. Status: RI13a umgesetzt, RI13b geplant. Zwei PRs: RI13a Lo
 **Abhängigkeiten:** RI12.
 
 **Definition of Done:** Logik gegen synthetische Hänge getestet, Stichproben gegen eine Referenzkarte dokumentiert, Anzeige in Hell/Dunkel/Mobil, PR gemerged.
+
+**Prüfung gegen Referenz (HN-1, 05.12.2026).**
+
+**Messung.** Referenz ist swissALTI3D 2019 (swisstopo, 2 m, Gelände ohne Bewuchs). Die Referenzneigung je Punkt ist der Horn-Wert des 2-m-Pixels, so entsteht auch die swisstopo-Ebene „Hangneigung ab 30°“. 16 Kacheln zu je 1 km² (Davos, Klosters, Zermatt, Grindelwald, Andermatt, Engelberg, Arosa, Val Bever, Saas-Fee, Verbier, Samnaun, Lauterbrunnen, Corvatsch, Surenen, Prättigau, Emmental). Punkte alle 50 m auf West-Ost-Linien im 50-m-Abstand, Rand 64 m, zusammen 5472 Punkte. Die Punkte entstehen mit `routeSlope` wie bei einer Route; die Neigung kommt je Variante aus `routeSlope` mit der Höhenquelle der Variante. Klassen: unter 30°, 30° bis 35°, 35° bis 40°, 40° bis 45°, über 45°. Referenz je Klasse: 3532, 650, 465, 329 und 496 Punkte. Messseite `scripts/spike_hangneigung_ref.html` (Lauf: 05.12.2026, zweimal mit gleichem Ergebnis), Rechnung `js/slope_reference_logic.js`.
+
+**Referenz gegen swisstopo-Ebene (gleiche 5472 Punkte).** Recall 0,895, Präzision 0,829, Kappa 0,788, Fläche 1,08 (Anteil ab 30°: swisstopo 0,328, eigene Referenz 0,355). Anteil ab 30° je Kachel swisstopo gegen Referenz: Emmental 0,333 / 0,368, Davos 0,272 / 0,313, Verbier 0,225 / 0,287, Engelberg 0,675 / 0,687. Die Referenz liegt etwas über der swisstopo-Ebene (im Mittel gut 8 % mehr Fläche, die swisstopo-Ebene ist geglättet). Ein Lagefehler der Näherungsformel WGS84 nach LV95 (etwa 1 m) ist bei 2-m-Pixeln unerheblich.
+
+**Ergebnis ab 30° (Treffer gegen die 2-m-Referenz).**
+
+| Variante (RI13a) | Recall | Präzision | Kappa | Fläche (Schätzung / Referenz) | höchstens eine Klasse daneben (Referenz ab 30°) | Freigabe |
+|---|---|---|---|---|---|---|
+| AWS Terrain Tiles Zoom 12, Fenster 60 m (Standard) | 0,520 | 0,820 | 0,498 | 0,63 | 0,579 | nein |
+| Copernicus GLO-30, Fenster 60 m (Standard) | 0,646 | 0,845 | 0,614 | 0,76 | 0,681 | nein |
+| Terrain Tiles Zoom 12, Fenster 30 m | 0,528 | 0,815 | 0,502 | 0,65 | 0,581 | nein |
+| Terrain Tiles Zoom 13 (Zelle 13 m), Fenster 26 m | 0,527 | 0,816 | 0,502 | 0,65 | 0,582 | nein |
+| Terrain Tiles Zoom 14 (Zelle 6,5 m), Fenster 13 m | 0,526 | 0,813 | 0,499 | 0,65 | 0,579 | nein |
+| swissALTI3D, Fenster 60 m (Fenstereffekt allein) | 0,689 | 0,884 | 0,673 | 0,78 | 0,743 | nein |
+| swissALTI3D, Fenster 20 m | 0,836 | 0,903 | 0,800 | 0,93 | 0,889 | ja |
+| swissALTI3D, Fenster 8 m | 0,921 | 0,943 | 0,895 | 0,98 | 0,980 | ja |
+
+Ab 35° und ab 40° wird es schlechter. Terrain Tiles: Recall 0,414 und 0,370, Fläche 0,57 und 0,53. Copernicus: Recall 0,563 und 0,487, Fläche 0,73 und 0,66.
+
+**Abweichung je Klasse der Referenz** (Fehler = RI13a minus Referenz, in Grad; „gleiche“ = gleiche Klasse; „±1“ = höchstens eine Klasse daneben; Median in Klammern).
+
+| Klasse der Referenz | Terrain Tiles Z12, Fenster 60 m | Copernicus, Fenster 60 m | swissALTI3D, Fenster 60 m | swissALTI3D, Fenster 20 m |
+|---|---|---|---|---|
+| unter 30° | gleiche 93,7 %, ±1 98,0 %, Fehler 0,0° (Median 0,1°), Betrag 5,8° | 93,5 %, 97,8 %, +0,4° (0,4°), 5,0° | 95,0 %, 98,8 %, +0,1° (0,1°), 4,3° | 95,1 %, 99,2 %, +0,1° (0,1°), 3,0° |
+| 30° bis 35° | 18,8 %, 91,8 %, −5,2° (−4,9°), 8,8°; unterschätzt 60,5 % | 28,3 %, 91,7 %, −3,3° (−2,8°), 6,8°; 50,3 % | 32,5 %, 94,8 %, −3,1° (−2,4°), 5,7°; 50,2 % | 47,1 %, 97,1 %, −1,4° (−1,0°), 3,6° |
+| 35° bis 40° | 12,5 %, 38,1 %, −9,3° (−8,5°), 11,9°; 74,6 % | 21,5 %, 52,0 %, −6,3° (−5,5°), 8,9°; 63,4 % | 26,0 %, 58,3 %, −4,8° (−3,8°), 7,4° | 41,3 %, 81,5 %, −2,1° (−1,7°), 4,6° |
+| 40° bis 45° | 9,1 %, 36,8 %, −11,3° (−10,3°), 13,9°; 76,9 % | 14,3 %, 55,0 %, −7,6° (−6,5°), 10,7°; 69,9 % | 19,8 %, 60,8 %, −5,5° (−4,8°), 8,9° | 32,2 %, 81,5 %, −2,1° (−1,9°), 5,4° |
+| über 45° | 36,9 %, 46,2 %, −17,5° (−17,0°), 18,6°; 63,1 % | 42,5 %, 61,1 %, −12,8° (−12,1°), 14,6°; 57,5 % | 53,4 %, 71,4 %, −9,8° (−8,9°), 11,8° | 73,2 %, 90,1 %, −3,8° (−3,9°), 6,5° |
+
+**Befunde.**
+1. RI13a unterschätzt steile Hänge systematisch, und zwar umso stärker, je steiler sie sind. Unter 30° ist der Fehler null (Fläche der Fehlalarme 6 %). Mit den Quellen der Anwendung liegt die Schätzung für 30° bis 35° im Mittel 3 bis 5° zu niedrig, für über 45° 13 bis 18° zu niedrig.
+2. Überschätzung ist selten: Nur Lauterbrunnen liegt über der Referenz (Anteil ab 30°: 0,477 gegen 0,427 mit Terrain Tiles). Der gefährliche Fehler ist „zu flach gezeigt“.
+3. Schwerste Kacheln, Anteil ab 30° mit Terrain Tiles gegen Referenz: Emmental 0,006 gegen 0,368, Davos 0,076 gegen 0,313, Verbier 0,085 gegen 0,287, Arosa 0,023 gegen 0,175, Klosters 0,000 gegen 0,079. Mit Copernicus: Emmental 0,108, Davos 0,170, Verbier 0,120, Arosa 0,082.
+4. Die AWS Terrain Tiles bringen in der Schweiz bei Zoom 13 und 14 keine Verbesserung gegenüber Zoom 12. Zellgröße und Fensterbreite ändern das Ergebnis nicht (Recall 0,526 bis 0,528). Die wirksame Auflösung des Modells ist dort etwa 30 m oder gröber, nicht 10 m. Die Quelle ist die Grenze, nicht die Fenstergröße.
+5. Der Fenstereffekt allein (60 m auf 2-m-Daten) kostet auch bei perfekten Daten Recall (0,689) und Fläche (0,78). Ein 20-m-Fenster auf 2-m-Daten besteht die Schwelle, ein 8-m-Fenster erreicht Kappa 0,895.
+6. Copernicus (Oberflächenmodell) ist besser als Terrain Tiles, bleibt aber unter der Schwelle.
+
+**Freigabeschwelle für Kartenlayer.** Ein Layer, der Hänge ab 30° färbt, darf nur mit einer Höhenquelle und Fenstergröße erscheinen, die in der Messung (mindestens 16 Kacheln, 5000 Punkte, gleiches Verfahren, Messseite) gegen die 2-m-Referenz alle fünf Bedingungen für „ab 30°“ erfüllt:
+- Recall mindestens 0,70.
+- Präzision mindestens 0,70.
+- Kappa mindestens 0,60.
+- Flächenverhältnis (Schätzung durch Referenz) zwischen 0,80 und 1,25.
+- Für Referenzpunkte ab 30°: mindestens 85 % höchstens eine Klasse daneben.
+
+Fehlt eine Bedingung, ist der Layer nicht freigegeben. Die Werte wurden vor der Messung festgelegt (Kommentar in der Messseite) und danach nicht verändert.
+
+**Begründung.**
+- Die Karte zeigt keine Farbe für „nicht steil“. Fehlende Farbe liest sich als „kein steiles Gelände“. Der gefährliche Fehler ist deshalb das Übersehen steiler Hänge, nicht die Überschätzung. Deshalb gelten Untergrenzen für Recall und Fläche, und die Fläche hat eine Obergrenze nur gegen „zu viel Farbe“.
+- Recall und Präzision 0,70: mindestens sieben von zehn steilen Punkten werden gezeigt, mindestens sieben von zehn gezeigten Punkten sind steil.
+- Kappa 0,60 ist die untere Grenze der Stufe „erhebliche Übereinstimmung“ (Landis und Koch: 0,61 bis 0,80).
+- Fläche 0,80 bis 1,25: höchstens ein Fünftel zu wenig oder ein Viertel zu viel steile Fläche.
+- Klassen sind 5° breit: Bei 85 % der steilen Punkte höchstens eine Klasse (etwa 5°) daneben, höchstens 15 % dürfen zwei Klassen oder mehr danebenliegen.
+- Anker: Die swisstopo-Ebene erreicht gegen dieselbe Referenz Recall 0,895, Präzision 0,829, Kappa 0,788, Fläche 1,08. Die Schwelle liegt unter dem, was ein veröffentlichtes Produkt schafft. Ein 20-m-Fenster auf 2-m-Daten (Recall 0,836, Präzision 0,903, Kappa 0,800, Fläche 0,93, ±1-Klasse 0,889) besteht sie, ein 60-m-Fenster auf denselben Daten nicht. Die Schwelle trennt feine von groben Quellen und ist nicht auf einen bestimmten Wert zugeschnitten.
+
+**Folgen.**
+- CT-3a startet nicht mit den AWS Terrain Tiles und nicht mit Copernicus.
+- Gebraucht wird eine Quelle mit wirksamer Auflösung von etwa 10 m oder feiner und ein Fenster von höchstens 20 m. Für die Schweiz ist das swissALTI3D (2 m). Der vorhandene Leser `js/dem_tiff.js` kann sie nicht lesen (LZW); die Kachel ist 1 km² mit etwa 1,2 MB je Datei. Ein LZW-Leser (`lzwDecode`, `parseSwissAlti`) liegt in `js/slope_reference_logic.js`, getestet gegen die echte Datei. Für Österreich ist BEV 5 m vorgesehen; ungemessen.
+- Österreich ist nicht gemessen. AWS nennt für Österreich ein 10-m-Modell, das besser abschneiden könnte als die Schweizer Quelle. Es fehlt eine lesbare Referenz (BEV ALS 1 m ist BigTIFF, BEV 5 m liegt in MGI Lambert). Ein gleichartiger Lauf mit österreichischer Referenz ist die Voraussetzung, bevor Terrain Tiles dort freigegeben werden.
+- RI13b zeigt Klassen aus der Neigung des Geländes laut Modell und nennt die Abweichung: Mit Terrain Tiles und Copernicus sind sie Untergrenzen. Median-Fehler je Klasse der Referenz (Terrain Tiles / Copernicus): 30° bis 35° −4,9° / −2,8°, 35° bis 40° −8,5° / −5,5°, 40° bis 45° −10,3° / −6,5°, über 45° −17,0° / −12,1°. Der Methodentext (`METHOD_TEXT`) darf diese Zahlen nennen; er sagt bisher nur „eher unterschätzt“.
+- Grenzen der Messung: Punkte im 50-m-Abstand liegen dicht beieinander, die wirksame Stichprobe ist kleiner als 5472. Es gibt nur Schweizer Hochgebirgs- und Hügelkacheln aus dem Jahr 2019. Die Referenz ist nicht fehlerfrei (swisstopo-Ebene gegen Referenz Kappa 0,788).
 
 ### RI14 – Exposition entlang der Route
 
