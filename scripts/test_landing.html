@@ -110,6 +110,18 @@ async function sources() {
   ['revolution', 'smart', 'einzigartig', 'bahnbrechend', 'machine learning', 'jetzt', 'ab sofort', 'bereits heute'].forEach(function (w) {
     ok('LP4: keine Hype- oder Gegenwartsformulierung: ' + w, t.toLowerCase().indexOf(w) === -1);
   });
+  // LP-1: Die Texte nennen nur ausgelieferte Funktionen (RI1 bis RI10) und keine Befunde, die es nicht gibt
+  var own = Array.prototype.filter.call(sec.querySelectorAll('h3'), function (h) { return h.textContent.trim() === 'Heute verfügbar: deine eigene Route'; });
+  var ownText = own.length === 1 ? own[0].nextElementSibling.textContent : '';
+  ok('LP-1: Abschnitt „Heute verfügbar: deine eigene Route“ steht vor der Vision', own.length === 1 && (own[0].compareDocumentPosition(sec.querySelector('.mr-badge')) & 4) !== 0);
+  ['GPX-Datei laden', 'Karte', 'Länge', 'Höhenmetern', 'Höhenprofil', 'Schutzgebiete', 'Sperrungen', 'Lawinenlage', 'Wetter', 'speichern'].forEach(function (w) {
+    ok('LP-1: Routenfunktion genannt: ' + w, ownText.indexOf(w) !== -1);
+  });
+  ok('LP-1: Route wird nur gezeigt, nicht bewertet', /bewertet Mountain Radar nicht/.test(ownText) && !/befund|risiko|gefahr|empfehl/i.test(ownText));
+  ok('LP-1: Datenschutz der Route benannt (Datei nicht hochgeladen, nur gerundete Punkte für das Wetter)', /nicht hochgeladen/.test(ownText) && /wenige gerundete Punkte/.test(ownText));
+  ok('LP-1: GPX-Analyse ist als Ziel Befunde je Abschnitt (noch nicht ausgeliefert)', /Befunden je Abschnitt/.test(sec.querySelector('.mr-vision-grid li p').textContent));
+  ok('LP-1: Routenfunktion nur im Abschnitt Alpine Risk Intelligence (GPX, Route), nicht in Hero, Erklärung und Quellen', Array.prototype.every.call(d.querySelectorAll('.mr-hero, #lp2-was, #lp2-fuer-wen, #lp3-quellen'), function (e) { var s = e.closest('section') || e; return !/GPX|Route/.test(s.textContent); }));
+  ok('LP-1: keine Aussage über Tourenspezifisches, das die Karte nicht liefert', !/wo deine Tour verläuft|auf die du dich verlassen/.test(d.body.textContent));
   ok('LP4: keine Aktion im Abschnitt', sec.querySelectorAll('a, button').length === 0);
   ok('LP4: weiterhin genau eine Aktion im Inhalt', d.querySelectorAll('main a, main button').length === 1);
   ok('LP4: Seite ohne Skripte', d.querySelectorAll('script').length === 0);
