@@ -4,6 +4,7 @@
 
 import { pickPoints, loadRouteWeather } from './route_weather.js';
 import { summarizeWeather } from './route_weather_logic.js';
+import { setSummaryPart } from './route_summary.js';
 
 var box = null, route = null, token = 0, points = [], results = null;
 
@@ -15,6 +16,7 @@ function el(tag, cls, text) {
 }
 
 function render(state) {
+  setSummaryPart('weather', { state: state, results: results });   // dasselbe Ergebnis für die Befund-Zusammenfassung (CT-2)
   var sum = summarizeWeather(state, results);
   box.replaceChildren(el('h3', 'mr-label', 'Wetter entlang der Route'), el('p', state === 'done' ? 'mr-m-0' : 'mr-text-muted mr-text-sm mr-m-0', sum.headline));
   if (state === 'idle') sum.notes.forEach(function (t) { box.append(el('p', 'mr-text-muted mr-text-sm mr-m-0', t)); });

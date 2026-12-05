@@ -506,7 +506,7 @@ footer a { color: var(--accent); }
   .mr-floating #map { position: absolute; inset: 0; z-index: 0; height: auto; min-height: 0; }
 
   /* Linke Spalte: durchsichtiger Rahmen über der Karte, nur die Karten darin fangen Mausereignisse (die Karte bleibt dazwischen bedienbar) */
-  .mr-floating aside { position: absolute; z-index: 1; top: 0; bottom: 0; left: 0; width: calc(var(--mr-float-side-w) + 2 * var(--mr-float-gap)); padding: var(--mr-float-gap); gap: var(--mr-float-gap); border: 0; background: none; pointer-events: none; overflow-y: auto; scrollbar-width: thin; }
+  .mr-floating aside { position: absolute; z-index: 1; top: 0; bottom: var(--mr-panel-h, 0px); left: 0; width: calc(var(--mr-float-side-w) + 2 * var(--mr-float-gap)); padding: var(--mr-float-gap); gap: var(--mr-float-gap); border: 0; background: none; pointer-events: none; overflow-y: auto; scrollbar-width: thin; }
   .mr-floating aside > .mr-card, .mr-floating aside > .status { pointer-events: auto; box-shadow: var(--mr-shadow-md); }
   .mr-floating aside > .mr-card { flex: none; border-radius: var(--mr-radius-lg); }
   /* Die Liste füllt den Rest der Spalte und scrollt für sich; die Karte „Sperrungen und Hinweise“ ist nur so hoch wie nötig */
@@ -518,7 +518,7 @@ footer a { color: var(--accent); }
   .mr-floating .leaflet-top.leaflet-left { left: calc(var(--mr-float-side-w) + 2 * var(--mr-float-gap)); }
 
   /* Seitenleiste ausblenden (UX2b): Knopf als senkrechter Reiter am rechten Rand der Spalte, ausgeblendet am linken Kartenrand */
-  .mr-floating .mr-aside-toggle { display: flex; align-items: center; justify-content: center; position: absolute; z-index: 2; top: 50%; transform: translateY(-50%); left: calc(var(--mr-float-side-w) + var(--mr-float-gap)); width: 32px; height: 72px; padding: 0; border: 1px solid var(--mr-line); border-left: 0; border-radius: 0 var(--mr-radius-md) var(--mr-radius-md) 0; background: var(--mr-surface); color: var(--mr-text); box-shadow: var(--mr-shadow-md); }
+  .mr-floating .mr-aside-toggle { display: flex; align-items: center; justify-content: center; position: absolute; z-index: 2; top: calc((100% - var(--mr-panel-h, 0px)) / 2); transform: translateY(-50%); left: calc(var(--mr-float-side-w) + var(--mr-float-gap)); width: 32px; height: 72px; padding: 0; border: 1px solid var(--mr-line); border-left: 0; border-radius: 0 var(--mr-radius-md) var(--mr-radius-md) 0; background: var(--mr-surface); color: var(--mr-text); box-shadow: var(--mr-shadow-md); }
   .mr-floating .mr-aside-toggle::before { content: "‹"; font-size: 24px; line-height: 1; }
   .mr-floating .mr-aside-toggle:hover { color: var(--mr-link); }
   .mr-floating .mr-aside-toggle:focus-visible { outline: 2px solid var(--mr-link); outline-offset: 2px; }
@@ -536,9 +536,19 @@ footer a { color: var(--accent); }
   .mr-floating.mr-dock-collapsed { --mr-bar-r: calc(2 * var(--mr-float-gap) + 32px); }
   .mr-floating main > .mr-routebar { position: absolute; z-index: 2; bottom: var(--mr-float-gap); left: var(--mr-bar-l); width: 640px; max-width: calc(100% - var(--mr-bar-l) - var(--mr-bar-r)); max-height: calc(100% - 2 * var(--mr-float-gap)); padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-lg); box-shadow: var(--mr-shadow-md); }
   .mr-floating .mr-routebar__details { flex: 0 1 auto; min-height: 0; max-height: min(52vh, 460px); overflow-y: auto; overscroll-behavior: contain; padding-top: var(--mr-space-sm); border-top: 1px solid var(--mr-line); }
+  /* Vollbreiten-Panel (CT-2): mit geladener Route über die ganze Breite am unteren Rand (Klasse setzt js/route_bar.js). Oben das Höhenprofil, darunter die
+     Befund-Zusammenfassung, darunter die Blöcke als Text im Raster; die Höhe ist begrenzt, der Inhalt scrollt. js/route_bar.js meldet die Höhe als --mr-panel-h,
+     Spalte, Dock, Reiter und Quellenangabe enden darüber. */
+  .mr-floating main > .mr-routebar--wide { left: 0; right: 0; bottom: 0; width: auto; max-width: none; max-height: 55%; padding: var(--mr-space-sm) var(--mr-space-lg); border-radius: var(--mr-radius-lg) var(--mr-radius-lg) 0 0; box-shadow: var(--mr-shadow-up); }
+  .mr-floating .mr-routebar--wide .mr-routebar__details { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; gap: var(--mr-space-md) var(--mr-space-lg); max-height: min(40vh, 340px); }
+  .mr-floating .mr-routebar--wide .mr-routebar__details > * { order: 3; min-width: 0; }
+  .mr-floating .mr-routebar--wide .mr-routebar__details > div:not(.mr-routeprofile) { padding-top: var(--mr-space-md); border-top: 1px solid var(--mr-line); }
+  .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routeprofile { order: 1; grid-column: 1 / -1; }
+  .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routesummary:not([hidden]) { display: flex; order: 2; grid-column: 1 / -1; }
   .mr-floating.mr-aside-collapsed .leaflet-top.leaflet-left { left: calc(var(--mr-float-gap) + 32px); }
   .mr-floating .leaflet-top.leaflet-left .leaflet-control { margin: var(--mr-float-gap) 0 0; }
-  .mr-floating .leaflet-top.leaflet-right { bottom: var(--mr-space-xl); }
+  .mr-floating .leaflet-top.leaflet-right { bottom: calc(var(--mr-space-xl) + var(--mr-panel-h, 0px)); }
+  .mr-floating .leaflet-bottom { bottom: var(--mr-panel-h, 0px); }   /* Quellenangabe bleibt über dem Vollbreiten-Panel sichtbar (CT-2) */
   .mr-floating .kl-dock { display: flex; flex-direction: column; gap: var(--mr-float-gap); width: var(--mr-float-dock-w); max-height: calc(100% - var(--mr-float-gap)); margin: var(--mr-float-gap) var(--mr-float-gap) 0 0; pointer-events: none; }
   .mr-floating .kl-dock > * { pointer-events: auto; }
 
@@ -734,3 +744,9 @@ path.mr-route-hit { stroke: var(--mr-surface); stroke-width: 3px; stroke-dasharr
 .mr-ctx__item:hover { border-color: var(--mr-route); }
 .mr-ctx__item:focus-visible { outline: 2px solid var(--mr-route); outline-offset: 2px; }
 .mr-ctx__head { display: flex; align-items: center; gap: var(--mr-space-sm); }
+/* Befund-Zusammenfassung „Was erwartet mich?“ (CT-2): nur im Vollbreiten-Panel sichtbar (Regeln dort), sonst nicht dargestellt */
+.mr-routesummary { display: none; }
+.mr-summary__groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); align-items: start; gap: var(--mr-space-md) var(--mr-space-lg); }
+.mr-summary__group, .mr-summary__missing { min-width: 0; }
+.mr-summary__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--mr-space-xs) var(--mr-space-sm); }
+.mr-summary__km { flex: none; font-size: var(--mr-text-sm); font-weight: 600; color: var(--mr-text); white-space: nowrap; }

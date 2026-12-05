@@ -69,8 +69,35 @@ async function check(w, h, label, floating) {
   if (floating) {
     var rb3 = bar.getBoundingClientRect(), mr3 = main.getBoundingClientRect(), dock3 = d.querySelector('.kl-dock').getBoundingClientRect(), side3 = aside.getBoundingClientRect();
     var at = d.getElementById('aside-toggle').getBoundingClientRect(), dtb = d.getElementById('dock-toggle').getBoundingClientRect();
-    ok(t + 'Menü mit Details verdeckt die Reiter von Seitenleiste und Dock nicht', rb3.left >= at.right - 1 && rb3.right <= dtb.left + 1, rb3.left + '..' + rb3.right + ' / ' + at.right + ' / ' + dtb.left);
-    ok(t + 'Menü mit Details wächst nach oben, bleibt in der Karte und überlappt weder Seitenleiste noch Dock', rb3.top >= mr3.top && rb3.bottom <= mr3.bottom && rb3.left >= side3.right - 1 && rb3.right <= dock3.left + 1 && M.coveredInsets(map).bottom >= rb3.height, JSON.stringify(rb3));
+    // Vollbreiten-Panel (CT-2): ab 1200 px mit Route über die ganze Breite, Höhe begrenzt, Details scrollen
+    ok(t + 'mit Route: Menü ist ein Vollbreiten-Panel am unteren Kartenrand (ganze Breite des Kartenbereichs, Klasse mr-routebar--wide)', bar.classList.contains('mr-routebar--wide') && Math.abs(rb3.left - mr3.left) < 2 && Math.abs(rb3.right - mr3.right) < 2 && Math.abs(rb3.bottom - mr3.bottom) < 2, JSON.stringify(rb3));
+    ok(t + 'Panel wächst nach oben, bleibt in der Karte, Höhe begrenzt (höchstens 55 % der Karte), Details scrollen für sich', rb3.top >= mr3.top && rb3.height <= mr3.height * 0.56 && win.getComputedStyle(details).overflowY === 'auto' && details.scrollHeight > details.clientHeight && M.coveredInsets(map).bottom >= rb3.height, rb3.height + ' von ' + mr3.height + ', scroll ' + details.scrollHeight + '/' + details.clientHeight);
+    ok(t + 'Seitenleiste, Dock, Reiter und Quellenangabe enden über dem Panel, nichts wird verdeckt', side3.bottom <= rb3.top + 1 && dock3.bottom <= rb3.top + 1 && at.bottom <= rb3.top + 1 && dtb.bottom <= rb3.top + 1 && d.querySelector('.leaflet-control-attribution').getBoundingClientRect().bottom <= rb3.top + 1,
+      [side3.bottom, dock3.bottom, at.bottom, dtb.bottom, rb3.top].join(' / '));
+    ok(t + 'Reiter von Seitenleiste und Dock bleiben bedienbar (nicht unter dem Panel)', d.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2) === d.getElementById('aside-toggle') && d.elementFromPoint(dtb.left + dtb.width / 2, dtb.top + dtb.height / 2) === d.getElementById('dock-toggle'));
+    var rl = win.L.latLngBounds([[47.20, 11.40], [47.22, 11.42]]), mp = map.getContainer().getBoundingClientRect();
+    ok(t + 'nach dem Laden liegt die ganze Route sichtbar über dem Panel', map.latLngToContainerPoint(rl.getSouthWest()).y + mp.top <= rb3.top - 10 && map.latLngToContainerPoint(rl.getNorthEast()).y >= 0, map.latLngToContainerPoint(rl.getSouthWest()).y + mp.top + ' / ' + rb3.top);
+    // Reihenfolge von oben nach unten: Höhenprofil, Befund-Zusammenfassung, Blöcke als Text (Statistik, Entlang der Route, Lawinenlage, Wetter)
+    var prof = d.getElementById('route-profile').getBoundingClientRect(), sum = d.getElementById('route-summary'), sr = sum.getBoundingClientRect();
+    var blocks = ['route-info', 'route-context', 'route-avalanche', 'route-weather'].map(function (id) { return d.getElementById(id); }).filter(function (e) { return !e.hidden; });
+    ok(t + 'Reihenfolge oben nach unten: Höhenprofil, Befund-Zusammenfassung „Was erwartet mich?“, darunter die Blöcke', !sum.hidden && win.getComputedStyle(sum).display !== 'none' && /Was erwartet mich\?/.test(sum.querySelector('h3').textContent) && prof.bottom <= sr.top + 1 && blocks.length >= 3 && blocks.every(function (e) { return sr.bottom <= e.getBoundingClientRect().top + 1; }), [prof.bottom, sr.top, sr.bottom].join(' / '));
+    var order = blocks.map(function (e) { return e.id; }), rects = blocks.map(function (e) { return e.getBoundingClientRect(); });
+    ok(t + 'Blöcke folgen der Reihenfolge Statistik, Entlang der Route, Lawinenlage, Wetter (zeilenweise im Raster)', order.join() === ['route-info', 'route-context', 'route-avalanche', 'route-weather'].filter(function (id) { return order.indexOf(id) >= 0; }).join() && rects.every(function (r, i) { return i === 0 || r.top > rects[i - 1].top - 1 && (r.top > rects[i - 1].top + 1 || r.left > rects[i - 1].left); }), order.join());
+    // Inhalt der Zusammenfassung: eingespeiste Sperrung auf der Route, Wetter ist (noch) nicht geladen und wird genannt
+    var SRC = await win.eval("import(" + JSON.stringify(new URL('../js/route_sources.js', location.href).href) + ")");
+    SRC.setRouteSource('closures', { state: 'ready', count: 1, stand: '05.12.2026, 06:51', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[11.395, 47.205], [11.425, 47.205], [11.425, 47.215], [11.395, 47.215], [11.395, 47.205]]] } }],
+      describe: function () { return { key: 'testsperrung', title: 'Testsperrung Zaun', meta: 'Sperrung · Aktuell', popupHtml: '<p>x</p>', popupOptions: { className: 'mr-popup' } }; } });
+    await wait(600);
+    var grp = sum.querySelector('.mr-summary__group[data-source="closures"]'), item = grp && grp.querySelector('li');
+    ok(t + 'Zusammenfassung: Eintrag nennt Abschnitt in km, Quelle und Stand', item && /Testsperrung Zaun/.test(item.textContent) && /km \d/.test(item.textContent) && /Quelle: Digitize the Planet e\.V\./.test(item.textContent) && /Stand: 05\.12\.2026, 06:51/.test(item.textContent), item && item.textContent);
+    ok(t + 'Zusammenfassung: nicht geladene Quellen werden genannt (Wetter wird nur auf Knopfdruck geladen)', /Nicht berücksichtigt/.test(sum.textContent) && /Wetter: nicht geladen/.test(sum.textContent) && /ohne neue Bewertung und ohne Empfehlung/.test(sum.textContent));
+  } else {
+    // Unter 1200 px bleibt alles beim Alten: Menü in der Seitenleiste (Bottom Sheet), Reihenfolge Statistik, Profil; keine Zusammenfassung, kein Panel
+    var sum2 = d.getElementById('route-summary');
+    await wait(300);
+    var ri = d.getElementById('route-info').getBoundingClientRect(), rp = d.getElementById('route-profile').getBoundingClientRect();
+    ok(t + 'mit Route: kein Vollbreiten-Panel, Menü bleibt in der Seitenleiste', !bar.classList.contains('mr-routebar--wide') && aside.contains(bar) && !main.style.getPropertyValue('--mr-panel-h'));
+    ok(t + 'mit Route: Zusammenfassung ist nicht sichtbar, Statistik steht weiter vor dem Höhenprofil', win.getComputedStyle(sum2).display === 'none' && ri.bottom <= rp.top + 1, ri.bottom + ' / ' + rp.top);
   }
   clear.click(); await wait(300);
   ok(t + 'Route entfernen stellt den Anfangszustand wieder her', load.textContent === 'GPX laden' && clear.hidden && save.hidden && win.getComputedStyle(details).display === 'none');

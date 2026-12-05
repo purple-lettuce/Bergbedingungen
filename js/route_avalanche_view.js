@@ -12,6 +12,7 @@ import { summarizeAvalanche } from './route_avalanche_logic.js';
 import { sectionPath, sectionMiddle } from './route_context_logic.js';
 import { levelChip } from './avalanche_symbols.js';
 import { popupHtml, safeUrl } from './avalanche_popup.js';
+import { setSummaryPart } from './route_summary.js';
 
 var MAX_ZOOM = 14;   // Regionen sind groß; der Abschnitt wird nicht näher als nötig herangezoomt
 
@@ -43,6 +44,7 @@ function link(url, text) {
 }
 
 function render(state, result) {
+  setSummaryPart('avalanche', { state: state, result: result });   // dasselbe Ergebnis für die Befund-Zusammenfassung (CT-2)
   var sum = summarizeAvalanche(state, result);
   box.replaceChildren(el('h3', 'mr-label', 'Lawinenlage entlang der Route'), el('p', state === 'ready' ? 'mr-m-0' : 'mr-text-muted mr-text-sm mr-m-0', sum.headline));
   if (sum.items.length) {
