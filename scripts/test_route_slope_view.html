@@ -1,0 +1,310 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Steigung in Liste und Profil (RI13b)</title>
+<pre id="result">läuft …</pre>
+<div id="stage" style="width:640px"></div>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py --require-browser test_route_slope_view.html. Kein Netz: das Höhenmodell ist durch künstliche Gelände ersetzt.
+// Geprüft werden die Einteilung (Klassen, Abschnittsliste, Band), die Texte (Quelle, Auflösung, Hinweis zur Genauigkeit, Link zur Methode),
+// der Block in der Routenansicht (route_slope_view.js) und das Band im Höhenprofil (elevation_profile.js).
+import * as V from '../js/route_slope_view_logic.js';
+import { SLOPE_CLASSES } from '../js/slope_logic.js';
+import { routeSlope } from '../js/route_slope_logic.js';
+import { createRoute } from '../js/route_model.js';
+import { initRouteSlope, setRouteSlope } from '../js/route_slope_view.js';
+import { createProfile } from '../js/elevation_profile.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function ok(cond, msg) { if (!cond) throw new Error(msg || 'nicht erfüllt'); }
+function has(text, part) { if (String(text).indexOf(part) < 0) throw new Error('"' + part + '" fehlt in: ' + text); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+var M = 6371008.8 * Math.PI / 180, LAT0 = 47, LON0 = 11;
+function north(lat) { return (lat - LAT0) * M; }
+// Gelände, das nur von Nord abhängt: 20° bis 1000 m, 33° bis 2000 m, 38° bis 3000 m, 43° danach (Höhe aus der Summe der Steigungen)
+var BREAKS = [[1000, 20], [2000, 33], [3000, 38], [1e9, 43]];
+function terrain(n) {
+  var h = 2000, from = 0;
+  for (var i = 0; i < BREAKS.length; i++) {
+    var to = Math.min(n, BREAKS[i][0]);
+    if (to > from) h += Math.tan(BREAKS[i][1] * Math.PI / 180) * (to - from);
+    from = BREAKS[i][0];
+    if (n <= BREAKS[i][0]) break;
+  }
+  return h;
+}
+function dem(f, opts) {
+  var o = opts || {};
+  var fn = async function (points) {
+    fn.calls += points.length;
+    if (o.throws) throw new Error('Netz');
+    return points.map(function (p, i) {
+      if (o.nodata && o.nodata(p, i)) return { ele: null, source: 'copernicus', kind: 'surface' };
+      return { ele: f(north(p.lat)), source: o.source || 'copernicus', kind: 'surface' };
+    });
+  };
+  fn.calls = 0;
+  return fn;
+}
+function route(n, stepNorthM, ele) {
+  var pts = [];
+  for (var i = 0; i < n; i++) pts.push({ lat: LAT0 + i * stepNorthM / M, lon: LON0, ele: ele ? ele(i) : null, time: null });
+  var r = createRoute({ ok: true, tracks: [{ segments: [pts] }] });
+  if (!r.ok) throw new Error(r.error);
+  return r.route;
+}
+var ROUTE = route(101, 40, function (i) { return 2000 + i * 12; });   // 4 km nach Norden, mit GPX-Höhen für das Profil
+var cached = null;
+async function slopeResult() { return cached || (cached = await routeSlope(ROUTE, { elevationsAlong: dem(terrain) })); }
+
+// ---------- Einteilung ----------
+
+test('Klassen: unter 30°, 30° bis 35°, 35° bis 40°, über 40°; Grenzen wie SLOPE_CLASSES', function () {
+  eq(V.CLASSES.map(function (c) { return c.label; }), ['unter 30°', '30° bis 35°', '35° bis 40°', 'über 40°']);
+  eq(V.CLASSES.slice(1).map(function (c) { return c.min; }), SLOPE_CLASSES.slice(0, 3).map(function (c) { return c.min; }));
+  eq(V.CLASSES.slice(1).map(function (c) { return c.max; }).slice(0, 2), SLOPE_CLASSES.slice(0, 2).map(function (c) { return c.max; }));
+});
+
+test('classOf: untere Grenze gehört zur steileren Klasse, Klasse nach dem gerundeten Wert, unbekannt ist null', function () {
+  eq([0, 12.4, 29.4, 29.5, 30, 34.4, 34.6, 35, 39.4, 39.5, 40, 55, 89].map(V.classOf), [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3]);
+  eq([null, undefined, NaN, Infinity, 'x'].map(V.classOf), [null, null, null, null, null]);
+  eq(V.formatDeg(34.6), '35°'); eq(V.formatDeg(null), 'unbekannt');
+  eq(V.classLabel(null), 'unbekannt'); eq(V.classId(null), 'unknown'); eq(V.classId(2), 's35');
+});
+
+test('Zahl und Klasse passen immer zusammen: gezeigte Gradzahl und Klasse widersprechen sich nie', function () {
+  for (var d = 0; d <= 90; d += 0.05) {
+    var shown = Math.round(d), c = V.classOf(d), cl = V.CLASSES[c];
+    ok(shown >= cl.min && shown < cl.max, d + '° gezeigt als ' + shown + '° in ' + cl.label);
+  }
+});
+
+test('Abschnittsliste: Klasse der steilsten Probe, gleiche Klassen nacheinander vereint, lückenlos', async function () {
+  var res = await slopeResult(), runs = V.sectionRuns(res);
+  eq(runs.map(function (r) { return V.classLabel(r.cls); }), ['unter 30°', '30° bis 35°', '35° bis 40°', 'über 40°']);
+  // Die Steilstufen liegen bei 1, 2 und 3 km; die Probe genau darauf kann je nach Rundung im vorigen oder im nächsten Abschnitt liegen (das Fenster mischt beide Hänge)
+  runs.forEach(function (r, i) { ok(Math.abs(r.fromKm - i) <= 0.5 + 1e-9, 'Beginn von Eintrag ' + i + ': ' + r.fromKm); });
+  ok(Math.abs(runs[3].toKm - 4) < 1e-6, 'Ende der Route: ' + runs[3].toKm);
+  eq(runs.reduce(function (a, r) { return a + r.sections; }, 0), 8);
+  runs.forEach(function (r, i) { if (i) ok(Math.abs(r.fromKm - runs[i - 1].toKm) < 1e-9, 'Lücke vor Eintrag ' + i); });
+  eq(runs.reduce(function (a, r) { return a + r.n; }, 0), res.summary.n);
+  ok(Math.abs(runs[1].maxDeg - 33) < 0.1 && Math.abs(runs[2].maxDeg - 38) < 0.1 && Math.abs(runs[3].maxDeg - 43) < 0.1, 'Maxima ' + runs.map(function (r) { return r.maxDeg; }));
+});
+
+test('Klasse je Abschnitt folgt der steilsten Probe, nicht dem Mittel', function () {
+  var samples = [0, 0.1, 0.2, 0.3, 0.4].map(function (km, i) { return { km: km, slope: i === 2 ? 36 : 10 }; });
+  var res = { samples: samples, sections: [{ fromKm: 0, toKm: 0.5, n: 5, total: 5, meanDeg: 14.4, maxDeg: 36, maxKm: 0.2 }] };
+  var runs = V.sectionRuns(res);
+  eq(runs.length, 1); eq(V.classLabel(runs[0].cls), '35° bis 40°'); eq(runs[0].counts, [4, 0, 1, 0]);
+  var item = V.runItem(runs[0]);
+  has(item.lines.join(' | '), 'Steilste Probe 36° bei km 0,2'); has(item.lines.join(' | '), 'Mittel 14°'); has(item.lines.join(' | '), 'unter 30° 80 %, 35° bis 40° 20 %');
+});
+
+test('Unbekannte Werte: eigener Eintrag "unbekannt" mit Hinweis, nie als flach gezählt', function () {
+  var samples = [{ km: 0, slope: 10 }, { km: 0.1, slope: null }, { km: 0.2, slope: null }, { km: 0.3, slope: null }];
+  var secs = [{ fromKm: 0, toKm: 0.15, n: 1, total: 2, meanDeg: 10, maxDeg: 10, maxKm: 0 }, { fromKm: 0.15, toKm: 0.3, n: 0, total: 2, meanDeg: null, maxDeg: null, maxKm: null }];
+  secs[1].total = 2;
+  var runs = V.sectionRuns({ samples: samples, sections: secs });
+  eq(runs.length, 2); eq(runs[1].cls, null);
+  var item = V.runItem(runs[1]);
+  eq(item.title, 'unbekannt'); has(item.lines[0], 'nicht, dass das Gelände flach ist'); eq(item.id, 'unknown');
+  var sh = V.routeShares({ samples: samples });
+  eq(sh.map(function (s) { return s.text; }), ['100 %', '0 %', '0 %', '0 %']);   // Anteile nur an den bekannten Proben
+});
+
+test('Anteile der Strecke je Klasse: vier Klassen, Summe 100 %, sehr kleine Anteile als "<1 %"', async function () {
+  var sh = V.routeShares(await slopeResult());
+  eq(sh.map(function (s) { return s.label; }), ['unter 30°', '30° bis 35°', '35° bis 40°', 'über 40°']);
+  eq(sh.reduce(function (a, s) { return a + parseInt(s.text, 10); }, 0), 100);
+  sh.forEach(function (s) { ok(parseInt(s.text, 10) > 15 && parseInt(s.text, 10) < 35, s.label + ' ' + s.text); });
+  var many = []; for (var i = 0; i < 300; i++) many.push({ km: i / 100, slope: i === 0 ? 32 : 10 });
+  eq(V.routeShares({ samples: many })[1].text, '<1 %');
+});
+
+test('Band für das Profil: lückenlos von km 0 bis zur Länge, vier Klassen, gleiche Klassen vereint', async function () {
+  var res = await slopeResult(), bands = V.profileBands(res);
+  eq(bands[0].fromKm, 0); ok(Math.abs(bands[bands.length - 1].toKm - res.samples[res.samples.length - 1].km) < 1e-9);
+  bands.forEach(function (b, i) { if (i) { ok(Math.abs(b.fromKm - bands[i - 1].toKm) < 1e-9, 'Lücke'); ok(b.cls !== bands[i - 1].cls, 'nicht vereint'); } });
+  eq(Array.from(new Set(bands.map(function (b) { return b.cls; }))).sort(), [0, 1, 2, 3]);
+  eq(V.profileBands({ samples: [] }), []); eq(V.profileBands(null), []);
+  eq(V.profileBands({ samples: [{ km: 0, slope: null }, { km: 1, slope: null }] }), [{ fromKm: 0, toKm: 1, cls: null }]);
+});
+
+test('Positionsanzeige im Profil: Hang und Klasse an der nächsten Probe, unbekannt wird genannt', async function () {
+  var res = await slopeResult();
+  has(V.slopeReadout(res, 0.5), 'Hang 20° (unter 30°)'); has(V.slopeReadout(res, 1.5), 'Hang 33° (30° bis 35°)'); has(V.slopeReadout(res, 3.9), '(über 40°)');
+  eq(V.slopeReadout({ samples: [{ km: 0, slope: null }] }, 0), ' · Hang unbekannt'); eq(V.slopeReadout(null, 0), '');
+});
+
+// ---------- Texte ----------
+
+test('Quelle und Auflösung stehen im Text; Hinweis zur Genauigkeit nennt Untergrenzen, Messung und die Zahlen der Quelle', async function () {
+  var res = await slopeResult();
+  has(V.sourceLine(res), 'Copernicus GLO-30'); has(V.sourceLine(res), 'Raster etwa 30 m');
+  has(V.sourceLine(Object.assign({}, res, { source: 'terrain' })), 'AWS Terrain Tiles'); has(V.sourceLine(Object.assign({}, res, { source: 'mixed' })), 'Copernicus GLO-30 und AWS Terrain Tiles');
+  has(V.sourceLine({ source: null }), 'Quelle unbekannt');
+  var r = V.resolutionLine(res);
+  has(r, 'Fenster 60 m × 60 m'); has(r, 'Stützstellen 30 m'); has(r, 'alle 50 m'); has(r, 'etwa 500 m');
+  var a = V.accuracyNote('copernicus');
+  ['zu flach', 'swissALTI3D', 'Untergrenzen', '−2,8°', '−5,5°', '−6,5°', '−12,1°', 'Österreich ist nicht geprüft'].forEach(function (w) { has(a, w); });
+  var t = V.accuracyNote('terrain');
+  ['−4,9°', '−8,5°', '−10,3°', '−17,0°'].forEach(function (w) { has(t, w); }); ok(t.indexOf('−2,8°') < 0, 'Zahlen von Copernicus im Text zu Terrain Tiles');
+  has(V.accuracyNote('mixed'), '−2,8° / −4,9°');
+});
+
+test('Ansicht je Zustand: Angebot ohne Abruf, Laden, Fehler, ohne Werte, Ergebnis mit Quelle, Auflösung, Methode', async function () {
+  var idle = V.buildView('idle', null);
+  eq(idle.canCompute, true); eq(idle.items, []); has(idle.headline, 'unter 30°, 30° bis 35°, 35° bis 40° und über 40°'); has(idle.notes.join(' '), 'nicht nach Streckenverlauf'); has(idle.notes.join(' '), 'Keine Aussage über Lawinengefahr');
+  eq(V.buildView('loading', null).canCompute, false);
+  var failed = V.buildView('failed', null); eq(failed.canCompute, true); has(failed.headline, 'nicht, dass das Gelände flach ist');
+  var res = await slopeResult();
+  var none = V.buildView('done', Object.assign({}, res, { unknown: res.samples.length }));
+  eq(none.items, []); has(none.headline, 'keine Werte aus dem Höhenmodell'); has(none.headline, 'nicht, dass das Gelände flach ist');
+  var done = V.buildView('done', res);
+  eq(done.items.length, 4); eq(done.shares.length, 4); eq(done.details.length, 3); eq(done.method.url, V.METHOD_URL);
+  has(done.headline, '43°'); has(done.headline, 'über 40°'); has(done.details[0], 'Quelle:'); has(done.details[1], 'Auflösung:');
+  ok(/^https:\/\/github\.com\/.+ROUTE_INTELLIGENCE_PLAN\.md#ri13/.test(V.METHOD_URL), 'Methodenlink: ' + V.METHOD_URL);
+  var part = V.buildView('done', Object.assign({}, res, { unknown: 4 }));
+  has(part.notes.join(' '), '4 von ' + res.samples.length + ' Proben ohne Wert');
+  has(done.notes.join(' '), 'Keine Aussage über Lawinengefahr');
+});
+
+// ---------- Block in der Routenansicht ----------
+
+function mount() {
+  var stage = document.getElementById('stage'), box = document.createElement('div');
+  stage.appendChild(box);
+  return box;
+}
+
+test('Block: ohne Route verborgen; mit Route nur das Angebot, es wird nichts abgerufen', function () {
+  var box = mount(), seen = [], d = dem(terrain);
+  initRouteSlope(box, { onResult: function (r) { seen.push(r); }, elevationsAlong: d });
+  setRouteSlope(null); ok(box.hidden, 'sichtbar ohne Route');
+  setRouteSlope(ROUTE);
+  ok(!box.hidden); has(box.querySelector('h3').textContent, 'Steigung entlang der Route');
+  var btn = box.querySelector('button'); eq(btn.textContent, 'Steigung berechnen');
+  eq(d.calls, 0); has(box.textContent, 'Die Berechnung startet auf Knopfdruck'); has(box.textContent, 'nicht nach Streckenverlauf');
+  eq(box.querySelectorAll('li').length, 0);
+  setRouteSlope(null);
+});
+
+test('Block: Knopf berechnet, zeigt Klassen je Abschnitt, Anteile, Quelle, Auflösung, Genauigkeit und Methodenlink; Ergebnis geht ans Profil', async function () {
+  var box = mount(), seen = [], d = dem(terrain);
+  initRouteSlope(box, { onResult: function (r) { seen.push(r); }, elevationsAlong: d });
+  setRouteSlope(ROUTE); seen.length = 0;
+  box.querySelector('button').click();
+  has(box.textContent, 'wird aus dem Höhenmodell berechnet'); eq(box.querySelectorAll('button').length, 0);
+  for (var i = 0; i < 40 && !box.querySelector('.mr-slope__list'); i++) await wait(50);
+  var items = Array.from(box.querySelectorAll('.mr-slope__list li'));
+  eq(items.map(function (li) { return li.dataset.slopeClass; }), ['flat', 's30', 's35', 's40']);
+  eq(items.map(function (li) { return li.querySelector('.mr-saved__name').textContent; }), ['unter 30°', '30° bis 35°', '35° bis 40°', 'über 40°']);
+  items.forEach(function (li) { ok(/km \d,\d–\d,\d/.test(li.textContent), 'Abschnitt in km fehlt: ' + li.textContent); ok(/Steilste Probe \d+° bei km/.test(li.textContent) && /Mittel \d+°/.test(li.textContent)); ok(li.querySelector('.mr-slope-sw'), 'Farbfeld fehlt'); });
+  eq(box.querySelectorAll('.mr-slope__share').length, 4); has(box.querySelector('.mr-slope__shares').textContent, 'über 40°: ');
+  var txt = box.textContent;
+  has(txt, 'Quelle: Copernicus GLO-30'); has(txt, 'Auflösung: Fenster 60 m × 60 m'); has(txt, 'Untergrenzen'); has(txt, 'Keine Aussage über Lawinengefahr');
+  var a = box.querySelector('a');
+  ok(a && a.href === V.METHOD_URL && a.rel.indexOf('noopener') >= 0 && a.target === '_blank', 'Methodenlink');
+  eq(seen.length, 2); eq(seen[0], null); ok(seen[1] && seen[1].samples.length > 80, 'Ergebnis fürs Profil');
+  ok(d.calls === seen[1].samples.length * 9, 'Abrufe ' + d.calls);
+  setRouteSlope(null); eq(seen[seen.length - 1], null); ok(box.hidden && box.children.length === 0, 'nicht geleert');
+});
+
+test('Block: Fehler beim Abruf zeigt Hinweis und "Erneut versuchen"; nichts wird als flach gezeigt', async function () {
+  var box = mount(), seen = [];
+  initRouteSlope(box, { onResult: function (r) { seen.push(r); }, elevationsAlong: dem(terrain, { throws: true }) });
+  setRouteSlope(ROUTE);
+  box.querySelector('button').click();
+  for (var i = 0; i < 40 && /berechnet …/.test(box.textContent); i++) await wait(50);
+  has(box.textContent, 'konnte nicht berechnet werden'); has(box.textContent, 'nicht, dass das Gelände flach ist'); eq(box.querySelector('button').textContent, 'Erneut versuchen');
+  eq(box.querySelectorAll('.mr-slope__list').length, 0); eq(seen[seen.length - 1], null);
+  setRouteSlope(null);
+});
+
+test('Block: Proben ohne Höhenwert werden als unbekannt gezeigt, nie als flach', async function () {
+  var box = mount();
+  initRouteSlope(box, { onResult: function () {}, elevationsAlong: dem(terrain, { nodata: function (p) { var n = north(p.lat); return n > 2500 && n < 3500; } }) });
+  setRouteSlope(ROUTE);
+  box.querySelector('button').click();
+  for (var i = 0; i < 40 && !box.querySelector('.mr-slope__list'); i++) await wait(50);
+  var titles = Array.from(box.querySelectorAll('.mr-slope__list .mr-saved__name')).map(function (e) { return e.textContent; });
+  ok(titles.indexOf('unbekannt') >= 0, 'unbekannter Abschnitt fehlt: ' + titles);
+  has(box.textContent, 'ohne Wert aus dem Höhenmodell (unbekannt, nicht flach)');
+  setRouteSlope(null);
+});
+
+test('Block: eine neue Route verwirft das Ergebnis der alten, ein spätes Ergebnis der alten Route wird nicht gezeigt', async function () {
+  var box = mount(), seen = [], slow = async function (points) { await wait(200); return dem(terrain)(points); };
+  initRouteSlope(box, { onResult: function (r) { seen.push(r); }, elevationsAlong: slow });
+  setRouteSlope(ROUTE);
+  box.querySelector('button').click();
+  setRouteSlope(route(21, 40, null));
+  await wait(600);
+  eq(box.querySelectorAll('.mr-slope__list').length, 0); eq(box.querySelector('button').textContent, 'Steigung berechnen');
+  ok(seen.every(function (r) { return r == null; }), 'altes Ergebnis wurde gemeldet');
+  setRouteSlope(null);
+});
+
+// ---------- Höhenprofil ----------
+
+function profileHost() {
+  var host = document.createElement('div'); host.style.width = '600px'; document.getElementById('stage').appendChild(host); return host;
+}
+var STATS = { lengthM: 4000, ascentM: 1200, descentM: 0 };
+
+test('Profil: ohne Berechnung kein Band und keine Legende; mit Ergebnis Band mit allen vier Klassen, Legende, Quelle und Methodenlink', async function () {
+  var host = profileHost(), moves = [], p = createProfile(host, function (m) { moves.push(m); });
+  p.show(ROUTE, STATS);
+  var svg = host.querySelector('svg'); ok(svg.querySelectorAll('rect.mr-profile__band').length === 0 && host.querySelector('.mr-profile__legend').hidden, 'Band ohne Ergebnis');
+  eq(svg.getAttribute('height'), '150');
+  p.setSlope(await slopeResult());
+  var rects = Array.from(svg.querySelectorAll('rect.mr-profile__band'));
+  eq(Array.from(new Set(rects.map(function (r) { return r.getAttribute('class').split(' ').pop(); }))).sort(), ['mr-slope--flat', 'mr-slope--s30', 'mr-slope--s35', 'mr-slope--s40']);
+  eq(svg.getAttribute('height'), '162');
+  var x0 = Math.min.apply(null, rects.map(function (r) { return +r.getAttribute('x'); })), x1 = Math.max.apply(null, rects.map(function (r) { return +r.getAttribute('x') + +r.getAttribute('width'); }));
+  ok(Math.abs(x0 - 44) < 1 && Math.abs(x1 - (+svg.getAttribute('width') - 8)) < 1.5, 'Band über die ganze Zeichenfläche: ' + x0 + ' bis ' + x1);
+  var legend = host.querySelector('.mr-profile__legend'); ok(!legend.hidden, 'Legende verborgen');
+  eq(Array.from(legend.querySelectorAll('li')).map(function (li) { return li.textContent; }), ['unter 30°', '30° bis 35°', '35° bis 40°', 'über 40°', 'unbekannt']);
+  has(legend.textContent, 'Quelle: Copernicus GLO-30'); has(legend.textContent, 'Fenster 60 m × 60 m'); has(legend.textContent, 'Untergrenzen');
+  var a = legend.querySelector('a'); ok(a && a.href === V.METHOD_URL && a.rel.indexOf('noopener') >= 0, 'Methodenlink im Profil');
+  var line = svg.querySelector('path.mr-profile__line'); ok(line, 'Profillinie fehlt');
+  p.setSlope(null);
+  eq(svg.querySelectorAll('rect.mr-profile__band').length, 0); eq(svg.getAttribute('height'), '150'); ok(host.querySelector('.mr-profile__legend').hidden);
+  host.remove();
+});
+
+test('Profil: Positionsanzeige nennt den Hang an der Stelle; neue Route oder Entfernen löscht das Band', async function () {
+  var host = profileHost(), p = createProfile(host, function () {});
+  p.show(ROUTE, STATS); p.setSlope(await slopeResult());
+  var box = host.querySelector('.mr-profile'), readout = host.querySelector('.mr-profile__readout');
+  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+  has(readout.textContent, 'km 0,0'); has(readout.textContent, 'Hang 10° (unter 30°)');   // am Start liegt die Südzeile des Fensters vor dem Hang, dort ist das Modell flach
+  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+  has(readout.textContent, '(über 40°)'); has(box.getAttribute('aria-valuetext'), 'Hang 43°');
+  p.show(ROUTE, STATS);
+  eq(host.querySelectorAll('rect.mr-profile__band').length, 0); ok(host.querySelector('.mr-profile__legend').hidden, 'Legende bleibt nach neuer Route');
+  p.setSlope(await slopeResult()); p.hide();
+  ok(host.hidden && host.querySelector('.mr-profile__legend').hidden && host.querySelectorAll('rect').length === 0, 'Profil nicht geleert');
+  p.setSlope(await slopeResult());   // nach hide kein Absturz
+  host.remove();
+});
+
+test('Profil ohne Höhen in der Datei: kein Profil, Ergebnis stört nicht', async function () {
+  var host = profileHost(), p = createProfile(host, function () {});
+  p.show(route(21, 40, null), { lengthM: 800 });
+  ok(host.hidden, 'Profil sichtbar');
+  p.setSlope(await slopeResult()); ok(host.hidden, 'Profil durch Ergebnis sichtbar');
+  host.remove();
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

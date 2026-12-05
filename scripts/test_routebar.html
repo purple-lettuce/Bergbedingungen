@@ -99,7 +99,35 @@ async function check(w, h, label, floating) {
     ok(t + 'mit Route: kein Vollbreiten-Panel, Menü bleibt in der Seitenleiste', !bar.classList.contains('mr-routebar--wide') && aside.contains(bar) && !main.style.getPropertyValue('--mr-panel-h'));
     ok(t + 'mit Route: Zusammenfassung ist nicht sichtbar, Statistik steht weiter vor dem Höhenprofil', win.getComputedStyle(sum2).display === 'none' && ri.bottom <= rp.top + 1, ri.bottom + ' / ' + rp.top);
   }
+  // Steigung entlang der Route (RI13b): Block nach „Entlang der Route“, Berechnung erst auf Knopfdruck, Klassen in der Liste und als Band im Höhenprofil.
+  // Das Höhenmodell ist ersetzt (kein Netz): Terrain Tiles mit gleichmäßigem Hang, Höhe steigt je Pixel nach Norden um 20 m (etwa 38°, Klasse 35° bis 40°).
+  var slopeBox = d.getElementById('route-slope'), ctxBox = d.getElementById('route-context'), avBox = d.getElementById('route-avalanche'), profEl = d.getElementById('route-profile');
+  ok(t + 'Steigung: Block steht nach „Entlang der Route“ und vor der Lawinenlage, ohne Abruf nur mit Knopf „Steigung berechnen“ (kein Band im Profil)',
+    !slopeBox.hidden && (ctxBox.compareDocumentPosition(slopeBox) & 4) && (slopeBox.compareDocumentPosition(avBox) & 4) && slopeBox.querySelector('button') && slopeBox.querySelector('button').textContent === 'Steigung berechnen' && !profEl.querySelector('rect.mr-profile__band') && profEl.querySelector('.mr-profile__legend').hidden);
+  var DEMM = await win.eval("import(" + JSON.stringify(new URL('../js/dem.js', location.href).href) + ")");
+  var Y0 = Math.floor((1 - Math.log(Math.tan(47.21 * Math.PI / 180) + 1 / Math.cos(47.21 * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, 12) * 256);
+  DEMM.configure({ providers: { copernicus: false }, fetchImage: async function (url) {
+    var m = /\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(url), ty = +m[3], data = new Uint8ClampedArray(256 * 256 * 4);
+    for (var py = 0; py < 256; py++) {
+      var h = 1500 + 20 * (Y0 - (ty * 256 + py)) + 32768;   // Pixelzeilen zählen nach Süden, die Höhe steigt also nach Norden
+      for (var px = 0; px < 256; px++) { var i = (py * 256 + px) * 4; data[i] = Math.floor(h / 256); data[i + 1] = Math.floor(h) % 256; data[i + 2] = Math.floor((h - Math.floor(h)) * 256); data[i + 3] = 255; }
+    }
+    return { data: data, width: 256, height: 256 };
+  } });
+  slopeBox.querySelector('button').click();
+  for (var n = 0; n < 100 && !slopeBox.querySelector('.mr-slope__list'); n++) await wait(100);
+  var sItems = Array.from(slopeBox.querySelectorAll('.mr-slope__list li'));
+  ok(t + 'Steigung: Liste zeigt die Klasse je Abschnitt mit km, steilster Probe und Mittel', sItems.length >= 1 && sItems.every(function (li) { return li.dataset.slopeClass === 's35' && /35° bis 40°/.test(li.textContent) && /km \d,\d/.test(li.textContent) && /Steilste Probe (37|38)°/.test(li.textContent); }), sItems.map(function (li) { return li.textContent; }).join(' | '));
+  ok(t + 'Steigung: Quelle und Auflösung sichtbar, Methode verlinkt, Hinweis auf Untergrenzen',
+    /Quelle: AWS Terrain Tiles/.test(slopeBox.textContent) && /Auflösung: Fenster 60 m × 60 m/.test(slopeBox.textContent) && /Untergrenzen/.test(slopeBox.textContent) && /−4,9°/.test(slopeBox.textContent) && slopeBox.querySelector('a[href*="ROUTE_INTELLIGENCE_PLAN.md"]'), slopeBox.textContent.slice(0, 400));
+  var bandRects = Array.from(profEl.querySelectorAll('rect.mr-profile__band')), pleg = profEl.querySelector('.mr-profile__legend');
+  ok(t + 'Steigung: Höhenprofil zeigt das Band der Klassen, Legende mit Quelle und Methodenlink',
+    bandRects.length >= 1 && bandRects.every(function (r) { return /mr-slope--s35/.test(r.getAttribute('class')); }) && !pleg.hidden && /Quelle: AWS Terrain Tiles/.test(pleg.textContent) && pleg.querySelector('a[href*="ROUTE_INTELLIGENCE_PLAN.md"]'), bandRects.length + ' / ' + pleg.textContent.slice(0, 200));
+  var bandBox = bandRects.length ? bandRects[0].getBoundingClientRect() : null, svgBox = profEl.querySelector('svg').getBoundingClientRect();
+  ok(t + 'Steigung: Band liegt sichtbar im Profil (nicht abgeschnitten, Farbe gesetzt)', bandBox && bandBox.height > 4 && bandBox.top >= svgBox.top && bandBox.bottom < svgBox.bottom && win.getComputedStyle(bandRects[0]).fill !== 'none' && win.getComputedStyle(bandRects[0]).fill !== 'rgb(0, 0, 0)', JSON.stringify(bandBox) + ' ' + win.getComputedStyle(bandRects[0]).fill);
   clear.click(); await wait(300);
+  ok(t + 'Route entfernen: Steigungsblock verborgen und leer, kein Band', slopeBox.hidden && slopeBox.children.length === 0 && !profEl.querySelector('rect.mr-profile__band'));
+
   ok(t + 'Route entfernen stellt den Anfangszustand wieder her', load.textContent === 'GPX laden' && clear.hidden && save.hidden && win.getComputedStyle(details).display === 'none');
   f.remove();
 }

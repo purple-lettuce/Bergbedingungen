@@ -617,7 +617,7 @@ Ebene 3 · Stufe 3.1. Status: Erledigt (Ende November 2026). Schicht: Datenzugri
 
 ### RI13 – Steigung entlang der Route
 
-Ebene 3 · Stufe 3.2. Status: RI13a umgesetzt, HN-1 durchgeführt, RI13b geplant. Zwei PRs: RI13a Logik, RI13b Anzeige.
+Ebene 3 · Stufe 3.2. Status: RI13a und RI13b umgesetzt, HN-1 durchgeführt. Zwei PRs: RI13a Logik, RI13b Anzeige.
 
 **Ziel:** Hangneigung des Geländes je Routenabschnitt.
 
@@ -627,6 +627,14 @@ Ebene 3 · Stufe 3.2. Status: RI13a umgesetzt, HN-1 durchgeführt, RI13b geplant
 - Hinweis: Neigung aus einem Modell begrenzter Auflösung; keine Aussage über Lawinengefahr.
 
 **Umsetzung (RI13a):** Modul `js/route_slope_logic.js` (reine Logik, kein DOM, kein eigenes Netz), Tests `scripts/test_route_slope_logic.html`. Der Höhenabruf kommt über `opts.elevationsAlong` herein (im Betrieb `elevationsAlong` aus `js/dem.js`). Der Rechenkern `hornSlope` aus `js/slope_logic.js` (UX7d) wird unverändert wiederverwendet.
+
+**Umsetzung (RI13b):** Modul `js/route_slope_view_logic.js` (reine Logik und Texte), `js/route_slope_view.js` (Block „Steigung entlang der Route“ in der Routenansicht), Band im Höhenprofil über `setSlope` in `js/elevation_profile.js`, Tests `scripts/test_route_slope_view.html`. Regeln:
+- Vier Klassen mit den Grenzen 30, 35 und 40 Grad (unter 30°, 30° bis 35°, 35° bis 40°, über 40°). Die Klasse folgt dem auf ganze Grad gerundeten Wert; die untere Grenze gehört zur steileren Klasse.
+- Die Klasse eines Abschnitts ist die Klasse seiner steilsten Probe. Aufeinanderfolgende Abschnitte gleicher Klasse werden in der Liste vereint.
+- Anteile je Klasse beziehen sich auf die bekannten Proben. Unbekannte Proben (keine Höhe) erscheinen als „unbekannt“, nie als flach.
+- Die Berechnung läuft nur auf Knopfdruck, weil dafür DEM-Kacheln geladen werden (Datenfluss wie E1: nach Kachel, nicht nach Verlauf).
+- Genauigkeitshinweis mit den Median-Fehlern aus HN-1 je Quelle (Klasse 30° bis 35°, 35° bis 40°, 40° bis 45°, über 45°): Copernicus −2,8°, −5,5°, −6,5°, −12,1°; Terrain Tiles −4,9°, −8,5°, −10,3°, −17,0°. Die angezeigten Klassen sind Untergrenzen. Österreich ist ungeprüft.
+- Die Anzeige verlinkt die Methode auf `docs/ROUTE_INTELLIGENCE_PLAN.md#ri13--steigung-entlang-der-route` (Konstante `METHOD_URL`, GitHub-Blob auf main). Der Link funktioniert erst nach dem Merge nach main. Wird dieser Plan nach vollständiger Umsetzung gelöscht, muss die Methode in ein bleibendes Dokument (z. B. `DATENQUELLEN.md`) wandern und `METHOD_URL` angepasst werden.
 
 **Methode:**
 - **Hangneigung, nicht Wegneigung.** Die Neigung kommt aus dem Höhenmodell im Umfeld des Punktes, nicht aus der GPX-Linie. Die Wegneigung (Höhenunterschied der Linie durch ihre Länge) ist null, wenn der Weg quer am Hang entlangführt, und von den GPX-Höhen verrauscht. Die Hangneigung ist der steilste Gradient des Geländes an dieser Stelle, unabhängig von der Wegrichtung und ohne die GPX-Höhen. Die Werte gelten für das Gelände, nicht für den Weg (Test: Weg quer zum 35°-Hang hat Wegneigung 0°, Hangneigung 35°).

@@ -280,6 +280,7 @@ Alle Oberflächenwerte stehen als CSS-Variablen `--mr-*` am Anfang von `style.cs
 | `--mr-link` | `#16324F` | `#8DB4DB` | Links, Fokusrahmen, Auswahlelemente (Alias `--accent`) |
 | `--mr-success` | `#2F6B4F` | `#6FBF98` | Status „aktuell“ (Alias `--ok`) |
 | `--mr-closure` / `--mr-notice` / `--mr-upcoming` | `#C2351F` / `#B7791F` / `#3B6EA5` | `#F0705A` / `#E3A93F` / `#7FB0E3` | Warnfarben, **unverändert seit vor D2** |
+| `--mr-slope-flat` / `--mr-slope-s30` / `--mr-slope-s35` / `--mr-slope-s40` | `#C5CED6` / `#E6B800` / `#E07B00` / `#C42020` | `#4A5B6B` / `#F2C500` / `#F29A2E` / `#F0554A` | Datenfarben der Neigungsklassen (unter 30°, 30° bis 35°, 35° bis 40°, über 40°) wie die Hangneigungs-Ebene; Band im Höhenprofil und Klassenfelder der Steigung entlang der Route (RI13b); nie alleiniger Träger, die Klasse steht immer als Text daneben |
 
 Die Lawinenfarben (Gefahrenstufen, siehe Abschnitt „Lawinengefahrenstufen“), die Kartenlayer-Farben in `js/` und die festen Farben der hellen Popups gehören nicht zu den Tokens und bleiben unverändert.
 

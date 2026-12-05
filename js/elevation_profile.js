@@ -1,13 +1,17 @@
 // Höhenprofil (RI5): SVG-Diagramm Höhe über Strecke in der Routenkarte, ohne Diagrammbibliothek (E14).
 // Zeigen, Berühren oder Pfeiltasten melden die Position über onMove({ lat, lon, ele, dist }) bzw. onMove(null); die Karte zeichnet den Marker (route.js).
 // Berechnung und Skalierung stehen in profile_logic.js. Alle Texte sind feste Texte oder Zahlen, nichts aus der Datei gelangt als HTML in die Seite.
+// Steigung (RI13b): setSlope(Ergebnis von routeSlope) zeichnet ein Band der Neigungsklassen über dem Diagramm, ergänzt die Positionsanzeige um den Hang an der
+// Stelle und zeigt darunter Legende, Quelle, Fenster und den Link zur Methode. Einteilung und Texte: route_slope_view_logic.js.
 
 import { pointAtKm } from './geo.js';
 import { profileSeries, makeScale, profilePaths, stepPosition, positionText, profileSummary } from './profile_logic.js';
+import { profileBands, slopeReadout, classId, legendItems, legendText, METHOD_URL, METHOD_LINK_TEXT } from './route_slope_view_logic.js';
 
 var NS = 'http://www.w3.org/2000/svg';
 var HEIGHT = 150;
 var MARGIN = { left: 44, right: 8, top: 8, bottom: 20 };
+var BAND_H = 8, BAND_GAP = 4;   // Band der Geländeneigung (RI13b) über dem Diagramm
 
 function el(name, attrs, parent) {
   var n = document.createElementNS(NS, name);
@@ -18,7 +22,8 @@ function el(name, attrs, parent) {
 
 export function createProfile(host, onMove) {
   var route = null, stats = null, series = null, scale = null, pos = null, width = 0;
-  var box, svg, readout, summary, cursor = null, dot = null;
+  var slope = null, bands = null;   // Ergebnis von routeSlope (RI13b) und das Band daraus; null, solange nicht berechnet
+  var box, svg, readout, summary, legend, cursor = null, dot = null;
 
   host.hidden = true;
   box = document.createElement('div');
@@ -37,7 +42,37 @@ export function createProfile(host, onMove) {
   summary.id = 'route-profile-summary';
   summary.className = 'mr-text-muted mr-text-sm mr-m-0';
   box.setAttribute('aria-describedby', summary.id);
-  host.append(box, readout, summary);
+  legend = document.createElement('div');
+  legend.className = 'mr-stack mr-gap-xs mr-profile__legend';
+  legend.hidden = true;
+  host.append(box, readout, summary, legend);
+
+  // Legende zum Band: Klassen mit Farbfeld, darunter Quelle, Fenster und Link zur Methode
+  function renderLegend() {
+    legend.replaceChildren();
+    legend.hidden = !bands;
+    if (!bands) return;
+    var list = document.createElement('ul');
+    list.className = 'mr-slope__shares';
+    legendItems().forEach(function (it) {
+      var li = document.createElement('li'), sw = document.createElement('span'), tx = document.createElement('span');
+      li.className = 'mr-slope__share';
+      sw.className = 'mr-slope-sw mr-slope--' + it.id;
+      tx.className = 'mr-text-sm';
+      tx.textContent = it.label;
+      li.append(sw, tx);
+      list.append(li);
+    });
+    var note = document.createElement('p'), a = document.createElement('a');
+    note.className = 'mr-text-muted mr-text-sm mr-m-0';
+    note.textContent = legendText(slope) + ' ';
+    a.href = METHOD_URL;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = METHOD_LINK_TEXT;
+    note.append(a);
+    legend.append(list, note);
+  }
 
   function emit() {
     if (pos == null) { onMove(null); return; }
@@ -55,9 +90,10 @@ export function createProfile(host, onMove) {
     var p = pointAtKm(route.points, pos / 1000), x = scale.x(pos);
     cursor = el('line', { class: 'mr-profile__cursor', x1: x, x2: x, y1: scale.plot.y0, y2: scale.plot.y1 }, svg);
     if (p.ele != null) dot = el('circle', { class: 'mr-profile__dot', cx: x, cy: scale.y(p.ele), r: 4 }, svg);
-    readout.textContent = positionText(p);
+    var text = positionText(p) + (slope ? slopeReadout(slope, pos / 1000) : '');
+    readout.textContent = text;
     box.setAttribute('aria-valuenow', Math.round(pos));
-    box.setAttribute('aria-valuetext', positionText(p));
+    box.setAttribute('aria-valuetext', text);
   }
 
   function render() {
@@ -66,12 +102,19 @@ export function createProfile(host, onMove) {
     if (w < 120) return;   // verborgen oder noch ohne Breite
     width = w;
     svg.replaceChildren();
-    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + HEIGHT);
+    var extra = bands ? BAND_H + BAND_GAP : 0, h = HEIGHT + extra;
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     svg.setAttribute('width', w);
-    svg.setAttribute('height', HEIGHT);
-    scale = makeScale({ lengthM: series.lengthM, minEle: series.minEle, maxEle: series.maxEle, width: w, height: HEIGHT,
-      left: MARGIN.left, right: MARGIN.right, top: MARGIN.top, bottom: MARGIN.bottom });
+    svg.setAttribute('height', h);
+    scale = makeScale({ lengthM: series.lengthM, minEle: series.minEle, maxEle: series.maxEle, width: w, height: h,
+      left: MARGIN.left, right: MARGIN.right, top: MARGIN.top + extra, bottom: MARGIN.bottom });
     var pl = scale.plot;
+    if (bands) {
+      bands.forEach(function (b) {
+        var x0 = scale.x(Math.min(b.fromKm * 1000, series.lengthM)), x1 = scale.x(Math.min(b.toKm * 1000, series.lengthM));
+        el('rect', { class: 'mr-profile__band mr-slope--' + classId(b.cls), x: x0, y: MARGIN.top, width: Math.max(x1 - x0, 1), height: BAND_H }, svg);
+      });
+    }
     scale.yTicks.forEach(function (t) {
       var y = scale.y(t);
       el('line', { class: 'mr-profile__grid', x1: pl.x0, x2: pl.x1, y1: y, y2: y }, svg);
@@ -130,7 +173,8 @@ export function createProfile(host, onMove) {
   return {
     // Zeigt das Profil für die Route; ohne mindestens zwei Höhenwerte bleibt der Bereich verborgen (keine Fehlermeldung nötig, die Statistik nennt es).
     show: function (r, s) {
-      route = r; stats = s; series = profileSeries(r); pos = null; scale = null; width = 0;
+      route = r; stats = s; series = profileSeries(r); pos = null; scale = null; width = 0; slope = null; bands = null;
+      renderLegend();
       host.hidden = !series;
       if (!series) return;
       box.setAttribute('aria-valuemin', 0);
@@ -139,6 +183,16 @@ export function createProfile(host, onMove) {
       render();
       updateCursor();
     },
-    hide: function () { route = null; stats = null; series = null; scale = null; pos = null; host.hidden = true; svg.replaceChildren(); onMove(null); }
+    // Klassen der Geländeneigung (Ergebnis von routeSlope, RI13b) als Band über dem Profil und in der Positionsanzeige; null entfernt sie wieder.
+    setSlope: function (res) {
+      slope = res && res.samples && res.samples.length ? res : null;
+      bands = slope ? profileBands(slope) : null;
+      renderLegend();
+      if (!series) return;
+      width = 0;   // Größe neu bestimmen, das Band ändert die Höhe
+      render();
+      updateCursor();
+    },
+    hide: function () { route = null; stats = null; series = null; scale = null; pos = null; slope = null; bands = null; renderLegend(); host.hidden = true; svg.replaceChildren(); onMove(null); }
   };
 }

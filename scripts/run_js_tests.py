@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Führt die JavaScript-Tests (scripts/test_*.html: Lawinenlage, Schutzgebiete, Datenstatus-Leiste, Layout, Bottom Sheet, globale Suche, Landing Page, GPX-Parser, Routenmodell, Route laden, Routenstatistik, Höhenprofil, Routenverwaltung, Routenschnitt, Route entlang, Lawinenlage entlang, Lawinentexte, Wetter entlang, Wettertexte, Steigung entlang) in einem Headless-Browser aus.
+"""Führt die JavaScript-Tests (scripts/test_*.html: Lawinenlage, Schutzgebiete, Datenstatus-Leiste, Layout, Bottom Sheet, globale Suche, Landing Page, GPX-Parser, Routenmodell, Route laden, Routenstatistik, Höhenprofil, Routenverwaltung, Routenschnitt, Route entlang, Lawinenlage entlang, Lawinentexte, Wetter entlang, Wettertexte, Steigung entlang, Steigung Anzeige) in einem Headless-Browser aus.
 
 Gebraucht wird Chrome, Chromium oder Edge. Ohne Browser endet das Skript mit Hinweis (Exit 0), mit
 --require-browser mit Fehler. Aufruf: python3 scripts/run_js_tests.py [--require-browser] [test_seite.html ...] (ohne Seiten: alle aus PAGES)
@@ -55,6 +55,7 @@ PAGES = [
     "test_slope_reference_logic.html",
     "test_route_summary_logic.html",
     "test_slope_sun_logic.html",
+    "test_route_slope_view.html",
 ]
 REALTIME_PAGES = {"test_routebar.html", "test_route_store.html", "test_route_overlay.html", "test_route_avalanche.html", "test_route_weather.html", "test_dem_tiff.html", "test_dem.html"}   # brauchen echte Zeit (IndexedDB läuft in einem eigenen Thread); laufen über scripts/cdp_client.py
 CANDIDATES = [

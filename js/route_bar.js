@@ -1,11 +1,11 @@
 // Routenmenü (UX3a, UX3b): Eine Karte mit den Routenknöpfen (GPX laden, andere GPX laden, Route entfernen, auf diesem Gerät speichern)
-// und darunter allen Routenblöcken (Statistik, Höhenprofil, „Entlang der Route“, Lawinenlage, Wetter, „Meine Routen“) als Abschnitte.
+// und darunter allen Routenblöcken (Statistik, Höhenprofil, „Entlang der Route“, Steigung, Lawinenlage, Wetter, „Meine Routen“) als Abschnitte.
 // Im Layout mit schwebenden Karten (ab 1200 px) liegt sie am unteren Kartenrand und wächst nach oben; darunter bleibt sie in der
 // Seitenleiste (klassisch: Spalte, mobil: Bottom Sheet). Das Modul verschiebt nur das Element und klappt die Details ein und aus;
 // Ids und Logik der Blöcke (js/route*.js) bleiben unverändert. Der belegte Streifen steht in coveredInsets (js/layout.js).
 // Vollbreiten-Panel (CT-2): Ab 1200 px und mit geladener Route (Knopf „Route entfernen“ sichtbar) trägt das Menü die Klasse `mr-routebar--wide`
 // und liegt über die ganze Breite am unteren Rand. Oben steht das Höhenprofil, darunter die Befund-Zusammenfassung (js/route_summary.js), darunter die
-// Blöcke als Text (Reihenfolge und Raster: style.css). Die Höhe meldet das Modul als `--mr-panel-h` an `main`; Seitenleiste, Dock, Reiter und Quellenangabe
+// Blöcke als Text (Reihenfolge und Raster: style.css; der Block „Steigung entlang der Route“, RI13b, steht nach „Entlang der Route“). Die Höhe meldet das Modul als `--mr-panel-h` an `main`; Seitenleiste, Dock, Reiter und Quellenangabe
 // enden darüber. Unter 1200 px bleibt alles beim Alten (die Zusammenfassung ist dort nicht sichtbar).
 
 import { isFloating, onFloatingChange, refreshPopupLayout } from './layout.js';
