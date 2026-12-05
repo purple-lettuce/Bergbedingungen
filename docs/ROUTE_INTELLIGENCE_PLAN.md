@@ -718,6 +718,8 @@ Fehlt eine Bedingung, ist der Layer nicht freigegeben. Die Werte wurden vor der 
 - RI13b zeigt Klassen aus der Neigung des Geländes laut Modell und nennt die Abweichung: Mit Terrain Tiles und Copernicus sind sie Untergrenzen. Median-Fehler je Klasse der Referenz (Terrain Tiles / Copernicus): 30° bis 35° −4,9° / −2,8°, 35° bis 40° −8,5° / −5,5°, 40° bis 45° −10,3° / −6,5°, über 45° −17,0° / −12,1°. Der Methodentext (`METHOD_TEXT`) darf diese Zahlen nennen; er sagt bisher nur „eher unterschätzt“.
 - Grenzen der Messung: Punkte im 50-m-Abstand liegen dicht beieinander, die wirksame Stichprobe ist kleiner als 5472. Es gibt nur Schweizer Hochgebirgs- und Hügelkacheln aus dem Jahr 2019. Die Referenz ist nicht fehlerfrei (swisstopo-Ebene gegen Referenz Kappa 0,788).
 
+Der Kartenlayer Hangneigung Schweiz (CT-3a) nutzt dasselbe Verfahren wie die bestandene Variante 'swissALTI3D, Fenster 20 m' (Horn, 3x3-Stützstellen im Abstand 10 m, LV95) und dieselben Klassen wie RI13b; Österreich folgt erst nach einer Messung mit BEV 5 m.
+
 ### RI14 – Exposition entlang der Route
 
 Ebene 3 · Stufe 3.2. Status: RI14a umgesetzt (Logik), RI14b Anzeige offen. Zwei PRs: RI14a Logik, RI14b Anzeige.

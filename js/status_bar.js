@@ -12,6 +12,8 @@ var SOURCES = [
   { id: 'route', name: 'Route', state: 'none', text: '' },
   // Sonne und Schatten (js/route_sun_view.js, RI15j): verborgen, bis auf einer Route berechnet wird.
   { id: 'sun', name: 'Sonne und Schatten', state: 'none', text: '' },
+  // Hangneigung als Kartenlayer (js/slope_layer.js, CT-3a): verborgen, solange der Layer ausgeschaltet ist.
+  { id: 'slope', name: 'Hangneigung', state: 'none', text: '' },
   // Höhenmodell (js/dem.js): verborgen, bis die erste Höhe angefragt wurde.
   { id: 'dem', name: 'Höhenmodell', state: 'none', text: '' }
 ];

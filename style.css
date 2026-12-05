@@ -760,6 +760,11 @@ rect.mr-slope--s35, span.mr-slope--s35 { fill: var(--mr-slope-s35); background: 
 rect.mr-slope--s40, span.mr-slope--s40 { fill: var(--mr-slope-s40); background: var(--mr-slope-s40); }
 .mr-slope-sw { flex: none; width: 14px; height: 10px; border-radius: 2px; box-shadow: 0 0 0 1px var(--mr-line); }
 span.mr-slope-sw.mr-slope--unknown { background: none; border: 1px dashed var(--mr-text-muted); box-shadow: none; }
+/* Kartenlayer Hangneigung (CT-3a): Farbfeld „nicht eingefärbt“ in der Legende, Hinweis auf der Karte (links oben unter dem Maßstab, nur mit eingeschaltetem Layer; rechts liegen Bedienfeld und Legende) */
+span.mr-slope-sw.mr-slope-sw--clear { background: none; border: 1px dashed var(--mr-text-muted); box-shadow: none; }
+.mr-slope-legend .pa-list li { padding: var(--mr-space-xs) 0; }
+.mr-slope-note { display: flex; flex-direction: column; gap: var(--mr-space-xs); width: min(260px, calc(100vw - 32px)); box-shadow: var(--mr-shadow-sm); line-height: 1.35; }
+.mr-slope-note__status { color: var(--mr-text); font-weight: 600; }
 .mr-slope__shares { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--mr-space-xs) var(--mr-space-md); }
 .mr-slope__share { display: flex; align-items: center; gap: var(--mr-space-xs); }
 /* Sonne und Schatten (RI15j): Band im Höhenprofil, Farbfelder in Legende und Liste, Zeitwahl. Eigene Palette in Blautönen von hell (Sonne) nach dunkel (Schatten, Nacht),

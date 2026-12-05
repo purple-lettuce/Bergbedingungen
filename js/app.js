@@ -8,6 +8,8 @@ import { initAvalanche } from './avalanche.js';
 import { loadData, render, scheduleRender, closuresSearchSource } from './closures.js';
 import { initClosuresFilter } from './closures_filter.js';
 import { initClosuresLegend } from './closures_legend.js';
+import { initSlopeLegend } from './slope_legend.js';
+import { legends } from './layers.js';
 import { initLayout } from './layout.js';
 import { initSheet } from './sheet.js';
 import { initSearch } from './search.js';
@@ -46,6 +48,7 @@ initPointInfo(map, loadWeather);   // Klick auf die Karte: Wetterkarte und Punkt
 
 initClosuresFilter();
 initClosuresLegend();
+initSlopeLegend(legends.slope);
 
 loadProtectedAreas();
 

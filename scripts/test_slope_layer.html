@@ -1,0 +1,479 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Kartenlayer Hangneigung (CT-3a)</title>
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="../style.css">
+<pre id="result">läuft …</pre>
+<div id="map" style="width:900px;height:600px"></div>
+<div id="frames"></div>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py --require-browser test_slope_layer.html. Kein Netz: Höhenquelle und Kachelliste sind durch künstliche Raster und
+// eine nachgebaute Antwort ersetzt (Abruf, Kachelliste, Raster, Klassen, Farben, Zustände, Leaflet-Layer, Bedienfeld und Legende in der echten Anwendung app.html).
+import * as S from '../js/slope_layer_logic.js';
+import { createLoader } from '../js/slope_layer_data.js';
+import { createSlopeLayer } from '../js/slope_layer.js';
+import { buildSlopeLegend } from '../js/slope_legend.js';
+import * as V from '../js/route_slope_view_logic.js';
+import { stencilPoints } from '../js/route_slope_logic.js';
+import { hornSlope } from '../js/slope_logic.js';
+import { gridElevationsAlong, gridHeight, lv95ToWgs84, wgs84ToLv95 } from '../js/slope_reference_logic.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function near(a, b, tol) { if (a == null || !(Math.abs(a - b) <= tol)) throw new Error('erwartet ' + b + ' ± ' + tol + ', erhalten ' + a); }
+function ok(c, msg) { if (!c) throw new Error(msg || 'Bedingung verletzt'); }
+function has(text, part) { if (String(text).indexOf(part) < 0) throw new Error('"' + part + '" fehlt in: ' + text); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function txt(e) { return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; }
+
+var E0 = 2780000, N0 = 1186000;   // Ecke von vier Kacheln (Davos)
+
+// ---- künstliche Raster: 500 × 500 Zellen zu 2 m, Höhe als Funktion von (E, N) in LV95 ----
+function makeGrid(key, height) {
+  var p = key.split('-').map(Number), e0 = p[0] * 1000, n0 = (p[1] + 1) * 1000, data = new Float32Array(500 * 500);
+  for (var r = 0; r < 500; r++) for (var c = 0; c < 500; c++) data[r * 500 + c] = height(e0 + (c + 0.5) * 2, n0 - (r + 0.5) * 2);
+  return { width: 500, height: 500, data: data, e0: e0, n0: n0, cell: 2 };
+}
+function ramp(deg, axis) { var t = Math.tan(deg * Math.PI / 180); return function (e, n) { return 1500 + t * (axis === 'n' ? n - N0 : e - E0); }; }
+function gridsFor(keys, height, skip) { return keys.filter(function (k) { return k !== skip; }).map(function (k) { return makeGrid(k, height); }); }
+function tileAt(lat, lon, z) { var t = S.tileXY(lat, lon, z); return { z: z, x: t.x, y: t.y }; }
+// Kachel Zoom 16 an der Ecke E0/N0: berührt vier 1-km-Kacheln
+var corner = lv95ToWgs84(E0, N0), CT = tileAt(corner.lat, corner.lon, 16);
+
+// ---------------------------------------------------------------- Kachelgeometrie und Plan
+test('Kachelgeometrie: Davos liegt in seiner Kachel, Bildpunktmitten liegen innerhalb, Plan nennt die Kacheln der Quelle', function () {
+  var t = tileAt(46.80, 9.83, 14), b = S.tileBounds(t.z, t.x, t.y);
+  ok(b.south <= 46.80 && 46.80 <= b.north && b.west <= 9.83 && 9.83 <= b.east, 'Punkt nicht in der Kachel');
+  var ax = S.tileAxes(t.z, t.x, t.y, 128);
+  ok(ax.lats[0] < b.north && ax.lats[127] > b.south && ax.lats[0] > ax.lats[127] && ax.lons[0] > b.west && ax.lons[127] < b.east, 'Achsen');
+  var plan = S.planTile(t.z, t.x, t.y), q = wgs84ToLv95(46.80, 9.83);
+  ok(plan.inBounds && plan.keys.indexOf(S.keyOf(q.e, q.n)) >= 0 && plan.keys.length >= 4 && plan.keys.length <= 9, plan.keys.join(','));
+  var p4 = S.planTile(CT.z, CT.x, CT.y);
+  eq(p4.keys.slice().sort(), ['2779-1185', '2779-1186', '2780-1185', '2780-1186']);
+  eq(S.keyOf(2600000, 1200000), '2600-1200');
+});
+test('Geltungsbereich: außerhalb des Schweizer Rechtecks gibt es keine Kacheln und keine Anfrage (Innsbruck, München, Mailand)', function () {
+  [[47.27, 11.40], [48.14, 11.58], [45.46, 9.19]].forEach(function (p) {
+    var t = tileAt(p[0], p[1], 15), plan = S.planTile(t.z, t.x, t.y);
+    ok(!plan.inBounds && plan.keys.length === 0, 'außerhalb erwartet: ' + p.join(','));
+  });
+  ok(S.intersectsSwiss({ south: 46.7, north: 46.9, west: 9.7, east: 9.9 }) && !S.intersectsSwiss({ south: 47.2, north: 47.3, west: 11.3, east: 11.5 }));
+  eq([S.MIN_ZOOM, S.STEP_M, S.WINDOW_M], [15, 10, 20]);   // Fenster 20 m wie in HN-1 geprüft
+});
+
+// ---------------------------------------------------------------- Kachelliste
+function feature(id, assets) { return { id: id, collection: 'ch.swisstopo.swissalti3d', type: 'Feature', assets: assets }; }
+function tileHref(year, key, res) { return 'https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_' + year + '_' + key + '/swissalti3d_' + year + '_' + key + '_' + res + '_2056_5728.tif'; }
+function stacItem(year, key, extra) {
+  var a = {};
+  a['swissalti3d_' + year + '_' + key + '_0.5_2056_5728.tif'] = { href: tileHref(year, key, '0.5') };
+  a['swissalti3d_' + year + '_' + key + '_2_2056_5728.tif'] = { href: (extra && extra.href) || tileHref(year, key, '2') };
+  a['swissalti3d_' + year + '_' + key + '_2_2056_5728.xyz.zip'] = { href: tileHref(year, key, '2') + '.zip' };
+  return feature('swissalti3d_' + year + '_' + key, a);
+}
+test('Kachelliste: nur der 2-m-Abruf unter data.geo.admin.ch zählt, fremde Adressen und Namen werden ignoriert, nächste Seite nur unter data.geo.admin.ch', function () {
+  var page = S.parseStacPage({
+    features: [
+      stacItem(2019, '2780-1186'),
+      stacItem(2020, '2781-1186', { href: 'https://evil.example/x_2_2056_5728.tif' }),
+      stacItem(2020, '2782-1186', { href: 'http://data.geo.admin.ch/ch.swisstopo.swissalti3d/a_2_2056_5728.tif' }),
+      stacItem(2019, '2783-1186', { href: 'https://data.geo.admin.ch/ch.swisstopo.swissalti3d/../../secret_2_2056_5728.tif' }),
+      feature('<img src=x onerror=alert(1)>', { 'a_2_2056_5728.tif': { href: tileHref(2019, '2784-1186', '2') } }),
+      feature('swissalti3d_2019_2785-1186', { 'x_0.5_2056_5728.tif': { href: tileHref(2019, '2785-1186', '0.5') } }),
+      null, 'text'
+    ],
+    links: [{ rel: 'next', href: 'https://evil.example/next' }, { rel: 'self', href: 'https://data.geo.admin.ch/api/stac/v0.9/self' }]
+  });
+  eq(page.items.map(function (i) { return i.key; }), ['2780-1186']);
+  eq(page.next, null);
+  eq(S.parseStacPage({ features: [], links: [{ rel: 'next', href: 'https://data.geo.admin.ch/api/stac/v0.9/collections/x/items?cursor=1' }] }).next, 'https://data.geo.admin.ch/api/stac/v0.9/collections/x/items?cursor=1');
+  eq(S.parseStacPage(null), { items: [], next: null }); eq(S.parseStacPage({ features: 'x' }).items, []);
+});
+test('Kachelliste: je Kachel gilt die neueste Ausgabe; Abfrage je Block (5 km) mit Rechteck in der Schweiz', function () {
+  var best = S.newestByKey([{ key: 'a', year: 2019, href: 'h19' }, { key: 'a', year: 2022, href: 'h22' }, { key: 'b', year: 2019, href: 'hb' }]);
+  eq([best.a.href, best.b.href], ['h22', 'hb']);
+  eq(S.blockOfKey('2780-1186'), { e: 556, n: 237 }); eq(S.blockId({ e: 556, n: 237 }), '556-237');
+  var url = S.stacBlockUrl({ e: 556, n: 237 });
+  ok(url.indexOf(S.STAC_ITEMS_URL + '?bbox=') === 0 && /&limit=100$/.test(url), url);
+  var b = /bbox=([-\d.]+),([-\d.]+),([-\d.]+),([-\d.]+)/.exec(url).slice(1).map(Number);   // west, süd, ost, nord
+  ok(b[0] > 9.7 && b[2] < 9.95 && b[1] > 46.7 && b[3] < 46.95 && b[2] - b[0] < 0.1, url);
+  ok(S.isValidGrid(makeGrid('2780-1186', ramp(30))) && !S.isValidGrid({ width: 500, height: 500, cell: 0.5, e0: 0, n0: 0, data: new Float32Array(1) }) && !S.isValidGrid(null));
+});
+
+// ---------------------------------------------------------------- Raster und Klassen
+test('Raster: das Mosaik aus vier Kacheln hat an den Nähten keine Lücke und keinen Sprung (Ebene mit 37°)', function () {
+  var h = ramp(37), plan = S.planTile(CT.z, CT.x, CT.y), g = S.assembleRegion(gridsFor(plan.keys, h), plan.box, S.REGION_MARGIN_M), seams = 0, n = 0;
+  for (var e = E0 - 20; e <= E0 + 20; e += 3.7) for (var nn = N0 - 20; nn <= N0 + 20; nn += 3.3) {
+    var v = gridHeight(g, e, nn); n++;
+    if (!isFinite(v) || Math.abs(v - h(e, nn)) > 0.01) seams++;
+  }
+  ok(n > 100); eq(seams, 0);
+});
+test('Klassen: Ebenen mit 20°, 29,4°, 29,6°, 33°, 37°, 42° und 60° ergeben unter 30°, unter 30°, 30° bis 35°, 30° bis 35°, 35° bis 40°, über 40°, über 40° (Rundung wie RI13b), ohne Naht über vier Kacheln', function () {
+  var plan = S.planTile(CT.z, CT.x, CT.y), box = plan.box, expect = [[20, 0], [29.4, 0], [29.6, 1], [33, 1], [37, 2], [42, 3], [60, 3]];
+  expect.forEach(function (x) {
+    var region = S.assembleRegion(gridsFor(plan.keys, ramp(x[0])), box, S.REGION_MARGIN_M), res = S.slopeClasses(region, CT.z, CT.x, CT.y, 64, S.STEP_M);
+    ok(res.any, 'keine Werte bei ' + x[0]);
+    var bad = 0; res.classes.forEach(function (c) { if (c !== x[1]) bad++; });
+    if (bad) throw new Error(x[0] + '°: ' + bad + ' von ' + res.classes.length + ' Bildpunkten nicht in Klasse ' + x[1]);
+  });
+  var rn = S.assembleRegion(gridsFor(plan.keys, ramp(37, 'n')), box, S.REGION_MARGIN_M), resN = S.slopeClasses(rn, CT.z, CT.x, CT.y, 32, S.STEP_M);
+  ok(resN.classes.every(function (c) { return c === 2; }), 'Nord-Rampe 37°');
+});
+test('Klassen: eine fehlende Kachel ergibt „keine Daten“ (nie flach), der Rest bleibt unverändert; ganz ohne Kacheln ist nichts da', function () {
+  var plan = S.planTile(CT.z, CT.x, CT.y), keys = plan.keys;
+  var region = S.assembleRegion(gridsFor(keys, ramp(37), '2780-1186'), plan.box, S.REGION_MARGIN_M), res = S.slopeClasses(region, CT.z, CT.x, CT.y, 64, S.STEP_M);
+  var n2 = 0, nn = 0, other = 0; res.classes.forEach(function (c) { if (c === 2) n2++; else if (c === S.NO_DATA) nn++; else other++; });
+  ok(n2 > 0 && nn > 0 && other === 0, 'Klasse 2: ' + n2 + ', ohne Daten: ' + nn + ', sonst: ' + other);
+  var empty = S.slopeClasses(S.assembleRegion([], plan.box, S.REGION_MARGIN_M), CT.z, CT.x, CT.y, 16, S.STEP_M);
+  ok(!empty.any && empty.classes.every(function (c) { return c === S.NO_DATA; }));
+});
+test('Verfahren wie HN-1: Neigung am Punkt gleich der Rechnung mit stencilPoints (Fenster 20 m) und gridElevationsAlong auf gekrümmtem Gelände (Abweichung unter 0,3°)', async function () {
+  var h = function (e, n) { return 2000 + 0.7 * (e - E0) + 0.0003 * (e - E0) * (n - N0) + 0.0002 * (n - N0) * (n - N0); };
+  var keys = ['2779-1185', '2779-1186', '2780-1185', '2780-1186'], region = S.assembleRegion(gridsFor(keys, h), { minE: E0 - 400, maxE: E0 + 400, minN: N0 - 400, maxN: N0 + 400 }, 20);
+  var checked = 0;
+  for (var i = 0; i < 5; i++) {
+    var e = E0 - 250 + i * 120, n = N0 + 180 - i * 90, ll = lv95ToWgs84(e, n), cells = await gridElevationsAlong(region)(stencilPoints(ll.lat, ll.lon, 10));
+    var hn1 = hornSlope(cells.map(function (c) { return c.ele; }), 10), mine = S.slopeAt(region, e, n, 10);
+    near(mine, hn1, 0.3); ok(mine > 30 && mine < 45, 'Neigung ' + mine); checked++;
+  }
+  eq(checked, 5);
+});
+
+// ---------------------------------------------------------------- Farben, Klassen der Legende, Zustände
+test('Farben: Werte aus den Designwerten (Hell und Dunkel), ungültige Werte fallen auf die hellen zurück, unter 30° und ohne Daten durchsichtig', function () {
+  eq(S.parseHex('#E6B800'), [230, 184, 0]); eq(S.parseHex(' #f2c500 '), [242, 197, 0]); eq(S.parseHex('red'), null); eq(S.parseHex('#12'), null); eq(S.parseHex(null), null);
+  var light = S.classColors(function (n) { return { '--mr-slope-s30': '#E6B800', '--mr-slope-s35': '#E07B00', '--mr-slope-s40': '#C42020' }[n]; });
+  eq(light, [null, [230, 184, 0], [224, 123, 0], [196, 32, 32]]);
+  var dark = S.classColors(function (n) { return { '--mr-slope-s30': '#F2C500', '--mr-slope-s35': '#F29A2E', '--mr-slope-s40': '#F0554A' }[n]; });
+  eq(dark, [null, [242, 197, 0], [242, 154, 46], [240, 85, 74]]);
+  eq(S.classColors(function () { return 'kaputt'; }), [null, [230, 184, 0], [224, 123, 0], [196, 32, 32]]);
+  eq(S.classColors(null).length, 4);
+  var rgba = S.colorize(new Uint8Array([0, 1, 2, 3, S.NO_DATA]), dark);
+  eq(Array.from(rgba), [0, 0, 0, 0, 242, 197, 0, 255, 242, 154, 46, 255, 240, 85, 74, 255, 0, 0, 0, 0]);
+});
+test('Legende: vier Klassen aus RI13b in gleicher Reihenfolge, „unter 30°“ ausdrücklich nicht eingefärbt', function () {
+  var items = S.legendItems();
+  eq(items.map(function (i) { return i.id; }), V.CLASSES.map(function (c) { return c.id; }));
+  eq(items.map(function (i) { return i.label; }), ['unter 30° (nicht eingefärbt)', '30° bis 35°', '35° bis 40°', 'über 40°']);
+  eq(items.map(function (i) { return i.colored; }), [false, true, true, true]);
+});
+test('Zustände: außerhalb der Schweiz, Zoomstufe, Laden, Fehler, teilweise außerhalb, in Ordnung; jede Meldung nennt, was zu tun ist oder warum nichts erscheint', function () {
+  var base = { zoom: 15, inBounds: true, pending: 0, errors: 0, withData: 3, noData: 0 };
+  function st(o) { return S.viewStatus(Object.assign({}, base, o)); }
+  eq(st({}), { id: 'ok', text: '' });
+  var out = st({ inBounds: false });
+  eq(out.id, 'outside'); has(out.text, 'Außerhalb der Schweiz'); has(out.text, 'swissALTI3D'); has(out.text, 'nur die Schweiz');
+  eq(st({ inBounds: false, zoom: 8 }).id, 'outside');                         // Geltungsbereich vor Zoomstufe
+  var z = st({ zoom: 12 }); eq(z.id, 'zoom'); has(z.text, 'Zoomstufe 15');
+  eq(st({ pending: 2 }).id, 'loading'); has(st({ pending: 2 }).text, 'geladen');
+  eq(st({ errors: 1 }).id, 'error'); has(st({ errors: 1 }).text, 'nicht abrufbar');
+  eq(st({ withData: 0, noData: 4 }).id, 'outside');
+  var part = st({ noData: 1 }); eq(part.id, 'partial'); has(part.text, 'außerhalb der Schweiz'); has(part.text, 'nur die Schweiz');
+  eq(S.statusEntry('ok').state, 'ok'); has(S.statusEntry('ok').text, 'swissALTI3D'); has(S.statusEntry('ok').text, 'Fenster 20 m');
+  eq(S.statusEntry('error').state, 'error'); eq(S.statusEntry('loading').state, 'loading'); eq(S.statusEntry('outside').state, 'limited'); eq(S.statusEntry('zoom').state, 'limited');
+});
+test('Texte: Modellhinweis nennt Quelle swisstopo swissALTI3D und Fenster 20 m, Geltungsbereich Schweiz, Layername und Quellenangabe', function () {
+  has(S.MODEL_SHORT, 'swisstopo swissALTI3D'); has(S.MODEL_SHORT, 'Fenster 20 m'); has(S.MODEL_SHORT, 'Lawinengefahr');
+  has(S.SCOPE_NOTE, 'nur in der Schweiz'); has(S.SCOPE_NOTE, 'nur die Schweiz');
+  eq(S.LAYER_NAME, 'Hangneigung Schweiz'); has(S.LAYER_DETAIL, '·'); has(S.LAYER_DETAIL, 'swisstopo');
+  ok(/swisstopo swissALTI3D/.test(S.ATTRIBUTION) && /Open Government Data/.test(S.ATTRIBUTION) && /rel="noopener"/.test(S.ATTRIBUTION));
+  ok(S.LEGEND_NOTES.some(function (t) { return /84 %/.test(t) && /HN-1/.test(t); }), 'Prüfergebnis HN-1 in der Legende');
+  ok(S.LEGEND_NOTES.some(function (t) { return /data\.geo\.admin\.ch/.test(t) && /übermittelt/.test(t); }), 'Hinweis zum Abruf');
+});
+
+// ---------------------------------------------------------------- Abruf (ohne Netz)
+function buildTiff(e0, n0, height) {
+  var W = 500, H = 500, TW = 256, TH = 256, across = 2, down = 2, tiles = [];
+  for (var t = 0; t < across * down; t++) {
+    var vals = new Float32Array(TW * TH), tx = (t % across) * TW, ty = Math.floor(t / across) * TH;
+    for (var r = 0; r < TH; r++) for (var c = 0; c < TW; c++) vals[r * TW + c] = tx + c < W && ty + r < H ? height(e0 + (tx + c + 0.5) * 2, n0 - (ty + r + 0.5) * 2) : -9999;
+    tiles.push(new Uint8Array(vals.buffer));
+  }
+  var entries = [], extraBase = 8 + 2 + 16 * 12 + 4, ext = [];
+  function extPos(bytes) { var at = extraBase + ext.reduce(function (a, b) { return a + b.length; }, 0); ext.push(bytes); return at; }
+  function e(tag, type, count, v) { entries.push({ tag: tag, type: type, count: count, v: v }); }
+  function f64(a) { var b = new Uint8Array(8 * a.length), dv = new DataView(b.buffer); a.forEach(function (x, i) { dv.setFloat64(8 * i, x, true); }); return b; }
+  function u32(a) { var b = new Uint8Array(4 * a.length), dv = new DataView(b.buffer); a.forEach(function (x, i) { dv.setUint32(4 * i, x, true); }); return b; }
+  var scale = extPos(f64([2, 2, 0])), tie = extPos(f64([0, 0, 0, e0, n0, 0])), nd = extPos(new Uint8Array([45, 57, 57, 57, 57, 0]));
+  var offsAt = extPos(new Uint8Array(16)), countsAt = extPos(new Uint8Array(16));
+  var total = extraBase + ext.reduce(function (a, b) { return a + b.length; }, 0), offs = [], counts = [], at = total;
+  tiles.forEach(function (tb) { offs.push(at); counts.push(tb.length); at += tb.length; });
+  ext[3] = u32(offs); ext[4] = u32(counts);
+  e(256, 3, 1, W); e(257, 3, 1, H); e(258, 3, 1, 32); e(259, 3, 1, 1); e(262, 3, 1, 1); e(277, 3, 1, 1); e(284, 3, 1, 1); e(317, 3, 1, 1);
+  e(322, 3, 1, TW); e(323, 3, 1, TH); e(324, 4, 4, offsAt); e(325, 4, 4, countsAt); e(339, 3, 1, 3); e(33550, 12, 3, scale); e(33922, 12, 6, tie); e(42113, 2, 6, nd);
+  var size = total + tiles.reduce(function (a, b) { return a + b.length; }, 0), buf = new ArrayBuffer(size), dv = new DataView(buf), u8 = new Uint8Array(buf);
+  dv.setUint16(0, 0x4949, true); dv.setUint16(2, 42, true); dv.setUint32(4, 8, true); dv.setUint16(8, entries.length, true);
+  entries.forEach(function (en, i) {
+    var p = 10 + i * 12; dv.setUint16(p, en.tag, true); dv.setUint16(p + 2, en.type, true); dv.setUint32(p + 4, en.count, true);
+    if (en.type === 3 && en.count === 1) dv.setUint16(p + 8, en.v, true); else dv.setUint32(p + 8, en.v, true);
+  });
+  var pos = extraBase; ext.forEach(function (b) { u8.set(b, pos); pos += b.length; });
+  at = total; tiles.forEach(function (tb) { u8.set(tb, at); at += tb.length; });
+  return buf;
+}
+// Nachgebauter Server: Kachelliste je Block (alle Einträge unabhängig vom Rechteck) und Kacheln aus ramp(37); calls hält alle Adressen, fail(url) kann Fehler erzwingen.
+function fakeServer(opts) {
+  var o = opts || {}, calls = [];
+  var features = (o.items || [{ year: 2019, key: '2780-1186' }, { year: 2019, key: '2781-1186' }]).map(function (i) { return stacItem(i.year, i.key, i); });
+  return {
+    calls: calls,
+    fetch: async function (url) {
+      calls.push(url);
+      if (o.fail && o.fail(url)) return { ok: false, status: 503, json: async function () { return {}; }, arrayBuffer: async function () { return new ArrayBuffer(0); } };
+      if (url.indexOf('/api/stac/') > 0) return { ok: true, status: 200, json: async function () { return { features: features, links: [] }; } };
+      var m = /swissalti3d_\d{4}_(\d{4})-(\d{4})_2_2056/.exec(url);
+      return { ok: true, status: 200, arrayBuffer: async function () { return buildTiff(Number(m[1]) * 1000, (Number(m[2]) + 1) * 1000, ramp(37)); } };
+    }
+  };
+}
+test('Abruf: eine Kachelliste je 5-km-Block, Kachel wird geladen, entpackt und zwischengespeichert; zweiter Zugriff ohne Anfrage', async function () {
+  var srv = fakeServer(), ld = createLoader({ fetch: srv.fetch });
+  var r = await ld.getGrids(['2780-1186']);
+  eq([r.grids.length, r.missing, r.errors], [1, 0, 0]);
+  eq([r.grids[0].width, r.grids[0].cell, r.grids[0].e0, r.grids[0].n0], [500, 2, 2780000, 1187000]);
+  near(r.grids[0].data[0], ramp(37)(2780001, 1186999), 0.01);
+  var r2 = await ld.getGrids(['2780-1186', '2781-1186']);
+  eq([r2.grids.length, r2.missing, r2.errors], [2, 0, 0]);
+  eq([ld.stats.stacRequests, ld.stats.tileRequests], [1, 2]);       // Block 556-237 nur einmal, jede Kachel einmal
+  await ld.getGrids(['2780-1186', '2781-1186']);
+  eq([ld.stats.stacRequests, ld.stats.tileRequests], [1, 2]);
+  ok(srv.calls.every(function (u) { return u.indexOf('https://data.geo.admin.ch/') === 0; }), 'nur data.geo.admin.ch: ' + srv.calls.join(' '));
+});
+test('Abruf: Kachel ohne Eintrag in der Kachelliste ist „keine Daten“, ein Fehler dagegen „Fehler“ und wird nicht gemerkt (nächster Versuch lädt neu)', async function () {
+  var broken = true, srv = fakeServer({ items: [{ year: 2019, key: '2780-1186' }], fail: function (u) { return broken && /_2_2056/.test(u); } }), ld = createLoader({ fetch: srv.fetch });
+  var r = await ld.getGrids(['2780-1186', '2781-1186']);
+  eq([r.grids.length, r.missing, r.errors], [0, 1, 1]);
+  broken = false;
+  var r2 = await ld.getGrids(['2780-1186', '2781-1186']);
+  eq([r2.grids.length, r2.missing, r2.errors], [1, 1, 0]);
+  var down = fakeServer({ fail: function (u) { return /\/api\/stac\//.test(u); } }), ld2 = createLoader({ fetch: down.fetch });
+  var r3 = await ld2.getGrids(['2780-1186', '2781-1186']);
+  eq([r3.grids.length, r3.errors], [0, 2]);
+  var again = await ld2.getGrids(['2780-1186']); eq(again.errors, 1);
+  eq(down.calls.length, 2);                                                  // die zweite Abfrage wurde wiederholt, nicht aus dem Speicher beantwortet
+});
+test('Abruf: fremde Adresse in der Kachelliste wird nie abgerufen; beschädigte oder falsche Kachel ergibt Fehler, nicht flaches Gelände', async function () {
+  var srv = fakeServer({ items: [{ year: 2019, key: '2780-1186', href: 'https://evil.example/swissalti3d_2019_2780-1186_2_2056_5728.tif' }] }), ld = createLoader({ fetch: srv.fetch });
+  var r = await ld.getGrids(['2780-1186']);
+  eq([r.grids.length, r.missing, r.errors], [0, 1, 0]);
+  ok(srv.calls.every(function (u) { return u.indexOf('evil') < 0; }));
+  var bad = createLoader({ fetch: async function (u) { return u.indexOf('/api/stac/') > 0 ? { ok: true, json: async function () { return { features: [stacItem(2019, '2780-1186')], links: [] }; } } : { ok: true, arrayBuffer: async function () { return new ArrayBuffer(64); } }; } });
+  eq((await bad.getGrids(['2780-1186'])).errors, 1);
+});
+test('Abruf: Zwischenspeicher mit Obergrenze (älteste Kachel fällt zuerst heraus)', async function () {
+  var srv = fakeServer({ items: [{ year: 2019, key: '2780-1186' }, { year: 2019, key: '2781-1186' }, { year: 2019, key: '2782-1186' }] }), ld = createLoader({ fetch: srv.fetch, maxGrids: 2 });
+  await ld.getGrids(['2780-1186']); await ld.getGrids(['2781-1186']); await ld.getGrids(['2782-1186']);
+  eq(ld.stats.tileRequests, 3);
+  await ld.getGrids(['2782-1186']); eq(ld.stats.tileRequests, 3);
+  await ld.getGrids(['2780-1186']); eq(ld.stats.tileRequests, 4);            // fiel heraus
+});
+test('Abruf: neueste Ausgabe je Kachel wird geladen', async function () {
+  var srv = fakeServer({ items: [{ year: 2019, key: '2780-1186' }, { year: 2022, key: '2780-1186' }] }), ld = createLoader({ fetch: srv.fetch });
+  await ld.getGrids(['2780-1186']);
+  ok(srv.calls.some(function (u) { return /swissalti3d_2022_2780-1186_2_2056/.test(u); }) && !srv.calls.some(function (u) { return /swissalti3d_2019_2780-1186_2_2056/.test(u); }), srv.calls.join(' '));
+});
+
+// ---------------------------------------------------------------- Leaflet-Layer
+var map = L.map('map', { zoomControl: false, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
+map.setView([46.80, 9.83], 15, { animate: false });
+L.gridLayer({ maxZoom: 18 }).addTo(map);   // wie die Basiskarte der Anwendung (Mindestzoom 0): sonst bestimmt allein der Layer die Zoomgrenzen der Karte
+function rampLoader(deg, covered) {
+  var cache = {}, loader = { calls: 0, getGrids: async function (keys) {
+    loader.calls++;
+    var out = { grids: [], missing: 0, errors: 0 };
+    keys.forEach(function (k) { if (covered && !covered(k)) { out.missing++; return; } out.grids.push(cache[k] || (cache[k] = makeGrid(k, ramp(deg)))); });
+    return out;
+  } };
+  return loader;
+}
+function pixel(canvas, x, y) { var d = canvas.getContext('2d').getImageData(x, y, 1, 1).data; return [d[0], d[1], d[2], d[3]]; }
+function tileCanvases(layer) { return Object.keys(layer._tiles).map(function (k) { return layer._tiles[k].el; }); }
+function opaque(canvas) { var d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data, n = 0; for (var i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }
+async function settle(layer) { for (var i = 0; i < 100 && (layer.getCounts().pending > 0 || !layer._noTilesToLoad()); i++) await wait(50); await wait(50); }
+
+test('Layer: in der Schweiz ab Zoomstufe 15 gefärbt (Klasse 35° bis 40° in der Farbe des Designwerts), Hinweis auf der Karte mit Modellhinweis, Quellenangabe, Durchsichtigkeit', async function () {
+  var loader = rampLoader(37), layer = createSlopeLayer({ loader: loader });
+  eq(layer.options.minZoom, 15); eq(layer.options.maxZoom, undefined);   // keine Obergrenze: der Layer darf die größte Zoomstufe der Karte (Topokarte 17) nicht anheben
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  var tiles = tileCanvases(layer);
+  ok(tiles.length >= 4, 'Kacheln: ' + tiles.length);
+  var pxs = tiles.map(function (c) { return pixel(c, 64, 64); });
+  ok(pxs.every(function (p) { return p[0] === 224 && p[1] === 123 && p[2] === 0 && p[3] === 255; }), JSON.stringify(pxs[0]));
+  eq(layer.getStatus().id, 'ok'); eq(layer.getCounts().withData, tiles.length);
+  var note = document.querySelector('.mr-slope-note');
+  ok(note && map.getContainer().contains(note), 'Hinweis fehlt'); has(txt(note), 'swisstopo swissALTI3D'); has(txt(note), 'Fenster 20 m');
+  ok(note.querySelector('.mr-slope-note__status').hidden, 'in Ordnung: keine Statuszeile');
+  has(txt(document.querySelector('.leaflet-control-attribution')), 'swissALTI3D');
+  eq(layer.options.opacity, 0.7);
+  layer.remove();
+  ok(!document.querySelector('.mr-slope-note'), 'Hinweis bleibt nach dem Ausschalten stehen');
+  eq(layer.getCounts().pending + layer.getCounts().withData, 0);
+});
+test('Layer: Farben folgen den Designwerten (Dunkel simuliert über --mr-slope-s35), nach Wechsel von Hell und Dunkel zeichnet der Layer neu', async function () {
+  var layer = createSlopeLayer({ loader: rampLoader(37) });
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  document.documentElement.style.setProperty('--mr-slope-s35', '#123456');
+  layer.redraw(); await settle(layer);
+  eq(pixel(tileCanvases(layer)[0], 30, 30), [18, 52, 86, 255]);
+  document.documentElement.style.removeProperty('--mr-slope-s35');
+  layer.remove();
+});
+test('Layer: außerhalb der Schweiz kein Inhalt, keine Anfrage, Hinweis nennt, dass die Quelle nur die Schweiz abdeckt', async function () {
+  var loader = rampLoader(37), layer = createSlopeLayer({ loader: loader });
+  map.setView([47.27, 11.40], 15, { animate: false });      // Innsbruck
+  layer.addTo(map); await settle(layer);
+  eq(layer.getStatus().id, 'outside'); eq(loader.calls, 0);
+  ok(tileCanvases(layer).every(function (c) { return opaque(c) === 0; }), 'Inhalt außerhalb');
+  var line = document.querySelector('.mr-slope-note__status');
+  ok(line && !line.hidden, 'Statuszeile sichtbar'); has(txt(line), 'Außerhalb der Schweiz'); has(txt(line), 'nur die Schweiz'); has(txt(document.querySelector('.mr-slope-note')), 'Fenster 20 m');
+  map.setView([46.80, 9.83], 15, { animate: false }); await settle(layer);   // zurück in die Schweiz: Hinweis verschwindet
+  eq(layer.getStatus().id, 'ok'); ok(document.querySelector('.mr-slope-note__status').hidden);
+  layer.remove();
+});
+test('Layer: unter Zoomstufe 15 keine Kacheln und kein Abruf, Hinweis nennt die Zoomstufe', async function () {
+  var loader = rampLoader(37), layer = createSlopeLayer({ loader: loader });
+  map.setView([46.80, 9.83], 12, { animate: false });
+  layer.addTo(map); await wait(200);
+  eq(Object.keys(layer._tiles).length, 0); eq(loader.calls, 0); eq(layer.getStatus().id, 'zoom');
+  has(txt(document.querySelector('.mr-slope-note__status')), 'Zoomstufe 15');
+  map.setZoom(15, { animate: false }); await settle(layer);
+  eq(layer.getStatus().id, 'ok'); ok(Object.keys(layer._tiles).length > 0);
+  layer.remove();
+});
+test('Layer: Ausschnitt teils außerhalb (Kacheln ohne Daten neben Kacheln mit Daten) ergibt den Hinweis „teilweise außerhalb“', async function () {
+  var layer = createSlopeLayer({ loader: rampLoader(37, function (k) { return Number(k.split('-')[0]) <= 2779; }) });   // Daten nur westlich von E 2 780 000
+  map.setView([corner.lat, corner.lon], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  var c = layer.getCounts();
+  ok(c.withData > 0 && c.noData > 0, JSON.stringify(c)); eq(layer.getStatus().id, 'partial');
+  has(txt(document.querySelector('.mr-slope-note__status')), 'nur die Schweiz');
+  layer.remove();
+});
+test('Layer: Abruffehler zeigt „Höhendaten nicht abrufbar“ statt eines leeren oder flachen Layers', async function () {
+  var layer = createSlopeLayer({ loader: { getGrids: async function (keys) { return { grids: [], missing: 0, errors: keys.length }; } } });
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await settle(layer);
+  eq(layer.getStatus().id, 'error'); has(txt(document.querySelector('.mr-slope-note__status')), 'nicht abrufbar');
+  ok(tileCanvases(layer).every(function (c) { return opaque(c) === 0; }));
+  layer.remove();
+});
+test('Layer: während des Ladens meldet der Hinweis „werden geladen“, danach verschwindet die Zeile', async function () {
+  var release, gate = new Promise(function (r) { release = r; }), inner = rampLoader(37);
+  var layer = createSlopeLayer({ loader: { getGrids: async function (k) { await gate; return inner.getGrids(k); } } });
+  map.setView([46.80, 9.83], 15, { animate: false });
+  layer.addTo(map); await wait(100);
+  eq(layer.getStatus().id, 'loading'); has(txt(document.querySelector('.mr-slope-note__status')), 'geladen');
+  release(); await settle(layer);
+  eq(layer.getStatus().id, 'ok'); ok(document.querySelector('.mr-slope-note__status').hidden);
+  layer.remove();
+});
+
+// ---------------------------------------------------------------- Texte aus Daten und Quellcode
+test('Sicherheit: kein innerHTML im Layer, im Abruf, in der Legende und in der Logik; Hinweise und Legende nur mit festen Texten (keine fremden Elemente)', async function () {
+  for (var f of ['slope_layer.js', 'slope_layer_data.js', 'slope_layer_logic.js', 'slope_legend.js']) {
+    var src = await (await fetch('../js/' + f)).text();
+    ok(!/innerHTML|insertAdjacentHTML|document\.write|outerHTML/.test(src.replace(/^\s*\/\/.*$/gm, '')), f + ' nutzt HTML-Einfügen');
+  }
+  var legend = buildSlopeLegend(false), compact = buildSlopeLegend(true);
+  [legend, compact].forEach(function (root) { ok(!root.querySelector('script, img, iframe, style'), 'fremdes Element'); });
+  var a = legend.querySelector('a'); ok(a && a.href === S.SOURCE_URL && a.rel === 'noopener' && a.target === '_blank');
+  eq(Array.from(legend.querySelectorAll('li')).map(function (li) { return li.dataset.slopeClass; }), ['flat', 's30', 's35', 's40']);
+  eq(Array.from(compact.querySelectorAll('li')).length, 4);
+  has(txt(legend), 'swisstopo swissALTI3D'); has(txt(legend), 'Fenster 20 m'); has(txt(legend), 'Gilt nur in der Schweiz'); has(txt(compact), 'nur Schweiz');
+});
+
+// ---------------------------------------------------------------- Bedienfeld "Karten & Layer" in der echten Anwendung
+function openFrame(w, h) {
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
+    f.src = '../app.html';
+    f.addEventListener('load', function () { wait(2000).then(function () { resolve(f); }); });
+    document.getElementById('frames').appendChild(f);
+  });
+}
+async function appCheck(w, h, mobile) {
+  var f = await openFrame(w, h), win = f.contentWindow, d = f.contentDocument, tag = (mobile ? 'Mobil ' : 'Desktop ') + w + ': ';
+  function t(name, fn) { return (async function () { try { await fn(); results.push({ name: tag + name, ok: true }); } catch (e) { results.push({ name: tag + name, ok: false, error: String(e && e.message || e) }); } })(); }
+  var Ly = await win.eval("import(" + JSON.stringify(new URL('../js/layers.js', location.href).href) + ")");
+  var Mp = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")");
+  var amap = Mp.map, layer = Ly.slopeLayer;
+  if (mobile) d.querySelector('.kl-head').click();   // Bedienfeld öffnen (mobil ein Sheet)
+  var row = Array.from(d.querySelectorAll('.kl-layer')).filter(function (c) { return txt(c.querySelector('.kl-name')) === 'Hangneigung Schweiz'; })[0];
+
+  await t('Layer „Hangneigung Schweiz“ steht im Bedienfeld, zweite Zeile nennt Inhalt, Schweiz und Quelle, zunächst aus', async function () {
+    ok(row, 'Layerzeile fehlt'); has(txt(row.querySelector('.kl-detail')), 'nur Schweiz'); has(txt(row.querySelector('.kl-detail')), 'swisstopo');
+    ok(row.querySelector('input[role=switch]') && !row.querySelector('input').checked && !amap.hasLayer(layer));
+    has(txt(d.querySelector('.kl-summary')), 'von 6');
+  });
+  await t('Legende „Legende Hangneigung Schweiz“: Klassen aus RI13b, Modellhinweis (Quelle, Fenster 20 m), Geltungsbereich, Quelle verlinkt, Farbfelder aus den Designwerten', async function () {
+    var sec = Array.from(d.querySelectorAll('.kl-sec')).filter(function (s) { return txt(s.querySelector('.kl-h')) === 'Legende Hangneigung Schweiz'; })[0];
+    ok(sec, 'Abschnitt fehlt');
+    var items = Array.from(sec.querySelectorAll('li[data-slope-class]'));
+    eq(items.map(function (li) { return txt(li); }), ['unter 30° (nicht eingefärbt)', '30° bis 35°', '35° bis 40°', 'über 40°']);
+    var text = txt(sec); has(text, 'swisstopo swissALTI3D'); has(text, 'Fenster 20 m'); has(text, 'nur in der Schweiz'); has(text, 'Lawinengefahr');
+    ok(sec.querySelector('a[href="' + S.SOURCE_URL + '"]'), 'Quellenlink');
+    // Die Farbfelder tragen die Designwerte: im Dunkel gelten andere Werte, hier simuliert
+    var sw = items[1].querySelector('.mr-slope-sw');
+    d.documentElement.style.setProperty('--mr-slope-s30', '#F2C500');
+    eq(win.getComputedStyle(sw).backgroundColor, 'rgb(242, 197, 0)');
+    d.documentElement.style.removeProperty('--mr-slope-s30');
+    eq(win.getComputedStyle(items[0].querySelector('.mr-slope-sw')).borderStyle, 'dashed');   // unter 30°: Feld ohne Füllung
+  });
+  await t('Einschalten: Layer auf der Karte, Hinweis auf der Karte (außerhalb der Schweiz: nennt den Geltungsbereich), Statusleiste „Hangneigung“, Legendenkarte, Quellenangabe', async function () {
+    amap.setView([47.7, 12.5], 10, { animate: false });                  // Chiemgau: außerhalb
+    var input = row.querySelector('input'); input.click(); await wait(400);
+    ok(amap.hasLayer(layer) && input.checked, 'Layer nicht eingeschaltet');
+    var note = d.querySelector('.mr-slope-note'); ok(note, 'Hinweis fehlt');
+    has(txt(note.querySelector('.mr-slope-note__status')), 'Außerhalb der Schweiz'); has(txt(note.querySelector('.mr-slope-note__status')), 'nur die Schweiz');
+    has(txt(note), 'swisstopo swissALTI3D'); has(txt(note), 'Fenster 20 m');
+    var item = Array.from(d.querySelectorAll('.mr-statusbar__item')).filter(function (li) { return /Hangneigung/.test(li.textContent); })[0];
+    ok(item && !item.hidden && /nur Schweiz/.test(item.textContent), 'Statusleiste');
+    var card = Array.from(d.querySelectorAll('.kl-card-sec:not([hidden]) .kl-card-title')).map(txt);
+    ok(card.indexOf('Hangneigung Schweiz') >= 0, 'Legendenkarte: ' + card.join('|'));
+    has(txt(d.querySelector('.leaflet-control-attribution')), 'swissALTI3D');
+  });
+  await t('In der Schweiz unter Zoomstufe 15: Hinweis nennt die Zoomstufe, es wird nichts abgerufen', async function () {
+    amap.setView([46.80, 9.83], 12, { animate: false }); await wait(300);
+    eq(layer.getStatus().id, 'zoom'); has(txt(d.querySelector('.mr-slope-note__status')), 'Zoomstufe 15');
+    eq(Object.keys(layer._tiles).length, 0);
+  });
+  await t('Hinweis auf der Karte nutzt Fläche und Textfarbe der Karten (Designwerte, Hell und Dunkel) und liegt im sichtbaren Bild', async function () {
+    var note = d.querySelector('.mr-slope-note'), card = d.querySelector('.kl-card') || d.querySelector('.mr-card');
+    var cs = win.getComputedStyle(note), cc = win.getComputedStyle(card);
+    eq(cs.backgroundColor, cc.backgroundColor); eq(cs.color, cc.color);
+    var r = note.getBoundingClientRect(); ok(r.width > 100 && r.right <= w + 1 && r.bottom <= h + 1 && r.left >= 0, 'Hinweis im Bild: ' + JSON.stringify(r));
+  });
+  if (mobile) await t('Touch-Ziele: Schalter des Layers und Legendenabschnitt mindestens 44 px hoch', async function () {
+    var sh = row.querySelector('.mr-switch').getBoundingClientRect().height;
+    ok(sh >= 44, 'Schalter ' + sh);
+    var tog = Array.from(d.querySelectorAll('.kl-sec .kl-toggle')).filter(function (b) { return /Legende Hangneigung/.test(b.textContent); })[0];
+    ok(tog.getBoundingClientRect().height >= 44, 'Legendenknopf ' + tog.getBoundingClientRect().height);
+  });
+  await t('Ausschalten: Layer, Hinweis und Eintrag der Statusleiste verschwinden', async function () {
+    var input = row.querySelector('input'); input.click(); await wait(300);
+    ok(!amap.hasLayer(layer) && !d.querySelector('.mr-slope-note'));
+    var item = Array.from(d.querySelectorAll('.mr-statusbar__item')).filter(function (li) { return /Hangneigung/.test(li.textContent); })[0];
+    ok(item && item.hidden, 'Statusleiste verborgen');
+  });
+  f.remove();
+}
+
+async function run() {
+  for (var i = 0; i < queue.length; i++) {
+    var t = queue[i];
+    try { await t.fn(); results.push({ name: t.name, ok: true }); }
+    catch (e) { results.push({ name: t.name, ok: false, error: String(e && e.message || e) }); }
+  }
+  await appCheck(1440, 900, false);
+  await appCheck(390, 800, true);
+  var failed = results.filter(function (r) { return !r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: results.length - failed, failed: failed, results: results });
+}
+run();
+</script>

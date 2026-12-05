@@ -24,8 +24,13 @@ Warum selbst berechnen: OpenSlopeMap (UX7c) wurde nicht umgesetzt (Nutzungsbedin
 | `js/slope_reference_logic.js` | Rechnung der Prüfung HN-1 (05.12.2026): LZW-Leser für swissALTI3D (`lzwDecode`, `parseSwissAlti`), Umrechnung WGS84 nach LV95 (Näherungsformel), Referenzneigung je Punkt (Horn auf 2 m), Klassen, Kennzahlen (Recall, Präzision, Kappa, Fläche, ±1 Klasse) und Freigabeschwelle |
 | `scripts/test_slope_reference_logic.html` | Tests dazu, auch gegen die echte swissALTI3D-Datei; läuft ohne Echtzeit und ohne Netz; in `scripts/run_js_tests.py` (`PAGES`) eingetragen |
 | `scripts/spike_hangneigung_ref.html` | Messseite 3 (HN-1): 16 Schweizer Kacheln, 5472 Punkte, Vergleich von `routeSlope` (Terrain Tiles, Copernicus, Fensterbreiten) und der swisstopo-Ebene mit der 2-m-Referenz |
+| `js/slope_layer_logic.js` | Layer Hangneigung Schweiz (CT-3a, 05.12.2026): Logik (Fenster 20 m mit 3x3-Stützstellen im Abstand 10 m, Horn, LV95, Klassen wie RI13b, Geltungsbereich, Mindestzoom 15) |
+| `js/slope_layer_data.js` | Layer Hangneigung Schweiz: Datenabruf (STAC-Kachelliste je 5-km-Block, 2-m-Kacheln von data.geo.admin.ch, Zwischenspeicher im Arbeitsspeicher) |
+| `js/slope_layer.js` | Layer Hangneigung Schweiz: Kartenebene, Hinweise, Registrierung über `js/layers.js` |
+| `js/slope_legend.js` | Legende des Layers Hangneigung Schweiz (Klassen, Modellhinweis, Quellenangabe) |
+| `scripts/test_slope_layer.html` | 38 Tests zum Layer Hangneigung Schweiz; in `scripts/run_js_tests.py` (`PAGES`) eingetragen |
 
-Die Ebene ist **noch nicht in die Anwendung eingebunden** (keine Änderung an `app.html`, `js/layers.js`, `js/layer_panel.js`, `js/map.js`).
+Seit CT-3a (05.12.2026) ist der Layer 'Hangneigung Schweiz' eingebunden (js/slope_layer_logic.js, js/slope_layer_data.js, js/slope_layer.js, js/slope_legend.js, Registrierung in js/layers.js). Quelle swissALTI3D 2 m, Fenster 20 m (3x3-Stützstellen im Abstand 10 m, Horn, LV95), nur Schweiz, ab Zoomstufe 15; Österreich (BEV 5 m) ist offen.
 
 ## 3. Messergebnisse (alle am 03.12.2026, im Browser auf GitHub Pages)
 
@@ -93,6 +98,21 @@ Vollständige Zahlen, Methode und Begründung der Schwelle: `docs/ROUTE_INTELLIG
 
 **Folge.** Terrain Tiles und Copernicus bestehen nicht; CT-3a ist blockiert, bis eine Höhenquelle die Schwelle besteht (Schweiz: swissALTI3D; Österreich: BEV 5 m, ungemessen).
 
+### 3.5 Messung CT-3a (05.12.2026)
+
+Der Layer wurde bei Zoom 15 mit der swisstopo-Ebene 'Hangneigung ab 30°' (WMTS) bildpunktweise verglichen (Kacheln des Layers gegen WMTS-Kacheln).
+
+| Ausschnitt | Kacheln | Recall | Präzision | Anteil ab 30° (Layer gegen swisstopo) |
+|---|---|---|---|---|
+| Davos (46,80 N, 9,83 O) | 28 | 0,958 | 0,909 | 0,334 gegen 0,317 |
+| Grindelwald/Eiger (46,58 N, 8,00 O) | 18 | 0,974 | 0,956 | 0,596 gegen 0,585 |
+
+Das bestätigt Koordinaten und Ausrichtung.
+
+**Ladeaufwand.** Zoom 14 am Desktop etwa 100 Kacheln und 24 s, Zoom 15 etwa 30 Kacheln und 9 bis 10 s, mobil Zoom 15 etwa 12 Kacheln und 6 s; deshalb gilt Mindestzoom 15.
+
+**Grenzen.** Gelände ohne Bewuchs; Rinnen unter etwa 20 m Breite können fehlen; steile Hänge eher zu flach (HN-1: Recall 0,84); Abfragen außerhalb des Sichtbereichs werden nicht abgebrochen; Klassen wie in RI13b nach auf ganze Grad gerundetem Wert (HN-1 maß ohne Rundung).
+
 ## 4. Quellen und Lizenzen (Recherche 03.12.2026)
 
 | Quelle | Auflösung, Zugang | Lizenz / Pflicht | Bemerkung |
@@ -124,7 +144,7 @@ Vollständige Zahlen, Methode und Begründung der Schwelle: `docs/ROUTE_INTELLIG
 
 **Option C: Vor Option B messen.** Zuerst nur BigTIFF im Leser unterstützen und mit `scripts/spike_hangneigung_at.html` den Anteil über 30° bei 1, 5, 13, 26 m an einem Fenster messen (zeigt den Gewinn feiner Daten, bevor Option B gebaut wird). Dazu: bessere Validierung gegen swisstopo mit Flächenanteilen (siehe 3.1).
 
-**Stand 05.12.2026:** Option C ist für die Schweiz geschehen (HN-1, siehe 3.4; Referenz swissALTI3D, 5472 Punkte). Das Ergebnis aus 3.4 zeigt, dass Option A (UX7e mit Terrain Tiles) die Freigabeschwelle nicht besteht. Option B (feine Quelle) ist der Weg: in der Schweiz mit swissALTI3D (nur LZW-Leser und LV95 nötig, beides bereits in `js/slope_reference_logic.js`), in Österreich mit BEV 5 m (Messung offen).
+**Stand 05.12.2026:** Option C ist für die Schweiz geschehen (HN-1, siehe 3.4; Referenz swissALTI3D, 5472 Punkte). Das Ergebnis aus 3.4 zeigt, dass Option A (UX7e mit Terrain Tiles) die Freigabeschwelle nicht besteht. Option B (feine Quelle) ist der Weg: in der Schweiz mit swissALTI3D (nur LZW-Leser und LV95 nötig, beides bereits in `js/slope_reference_logic.js`), in Österreich mit BEV 5 m (Messung offen). Für die Schweiz ist Option B mit CT-3a erledigt (Layer 'Hangneigung Schweiz', siehe 3.5); Österreich bleibt offen.
 
 **Option D: Vorberechnete Kacheln.** Neigung einmal offline rechnen, als Kacheln (z. B. PMTiles) ablegen. Löst Laufzeit und Ladezeit, braucht aber Hosting; GitHub Pages ist für ganz Österreich zu klein, für einen Ausschnitt (z. B. Nordtirol) denkbar. Nicht untersucht.
 
