@@ -1,7 +1,8 @@
 // Reine Logik zu "Entlang der Route" (RI8, kein DOM, kein Leaflet): Abschnitte je Quelle zu Einträgen zusammenfassen und die Texte
 // bilden. Die Quellen (Schutzgebiete, Sperrungen und Hinweise) melden sich über route_sources.js; der Schnitt selbst liegt in route_overlay.js.
 // Sprache bleibt neutral ("berührt"): keine Bewertung, keine Empfehlung. "Keine Überschneidung" wird nur gesagt, wenn alle Quellen
-// geladen sind, und nennt immer, dass sich die Aussage nur auf die geladenen Daten bezieht.
+// geladen sind. Anzahlen stehen nur bei Treffern auf der Route; der Gesamtbestand mit Datenstand steht allein in der Zeile
+// "Datenbestand gesamt" (damit die Gesamtzahl des Datenbestands nicht wie ein Treffer gelesen wird).
 
 import { pointAtKm } from './geo.js';
 
@@ -62,16 +63,16 @@ export function sourceProblem(src, state) {
   return src.label + ': werden noch geladen, hier noch nicht geprüft.';
 }
 
-// Datenstand einer Quelle für den Hinweis unter der Liste. info = { count, stand } aus der Quelle.
+// Gesamtbestand und Datenstand einer Quelle für die Zeile "Datenbestand gesamt". info = { count, stand } aus der Quelle.
 export function standText(src, info) {
   var n = info && info.count != null ? plural(info.count, src.id === 'closures' ? 'Eintrag' : 'Gebiet', src.id === 'closures' ? 'Einträge' : 'Gebiete') : '';
   var stand = info && info.stand ? 'Stand ' + info.stand : 'ohne Zeitangabe in der Datei';
-  return src.label + ': ' + [n, stand].filter(Boolean).join(', ');
+  return src.label + ' (' + [n, stand].filter(Boolean).join(', ') + ')';
 }
 
 // Zusammenfassung. results: { [quellenId]: { state: 'pending' | 'ready' | 'failed', entries, info } }.
-// Ergebnis { headline, notes: [Text], complete }: headline nennt die Anzahl oder "keine Überschneidung"; notes sind Hinweise
-// (nicht geprüfte Quellen, Datenstand, Grenze der Aussage).
+// Ergebnis { headline, notes: [Text], complete }: headline nennt die Treffer (Anzahl nur bei Treffern) oder "Keine Überschneidung mit der
+// Route."; notes sind Hinweise (nicht geprüfte Quellen, "Datenbestand gesamt" mit Anzahl und Stand, Grenze der Aussage).
 export function summarize(results) {
   var parts = [], notes = [], complete = true, total = 0;
   SOURCES.forEach(function (src) {
@@ -84,12 +85,14 @@ export function summarize(results) {
   });
   var headline;
   if (total) headline = 'Die Route berührt ' + parts.join(' und ') + '.';
-  else if (complete) headline = 'In den geladenen Daten keine Überschneidung.';
+  else if (complete) headline = 'Keine Überschneidung mit der Route.';
   else headline = 'Noch nicht vollständig geprüft.';
+  var stands = [];
   SOURCES.forEach(function (src) {
     var r = results[src.id];
-    if (r && r.state === 'ready') notes.push(standText(src, r.info));
+    if (r && r.state === 'ready') stands.push(standText(src, r.info));
   });
+  if (stands.length) notes.push('Datenbestand gesamt: ' + stands.join('; ') + '.');
   if (complete) notes.push('Das ist keine Aussage über Risiken oder Einschränkungen, die in diesen Daten fehlen. Aktuelle Lage bei Hütte, Gemeinde oder Behörde prüfen.');
   return { headline: headline, notes: notes, complete: complete };
 }

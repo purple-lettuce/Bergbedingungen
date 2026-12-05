@@ -65,9 +65,27 @@ test('summarize: Treffer, keine Überschneidung nur bei vollständigen Daten', f
   var one = C.summarize({ protectedAreas: ready(1), closures: ready(0) });
   eq(one.headline, 'Die Route berührt 1 Schutzgebiet.');
   var none = C.summarize({ protectedAreas: ready(0), closures: ready(0) });
-  eq(none.headline, 'In den geladenen Daten keine Überschneidung.');
+  eq(none.headline, 'Keine Überschneidung mit der Route.');
   eq(none.notes.some(function (n) { return /keine Aussage über Risiken/.test(n); }), true);
-  eq(none.notes.some(function (n) { return /^Schutzgebiete: 5 Gebiete, ohne Zeitangabe/.test(n); }), true);
+});
+
+test('summarize: Anzahl nur bei Treffern, Gesamtbestand und Stand nur in der Zeile "Datenbestand gesamt"', function () {
+  var data = function (n, count, stand) { return { state: 'ready', entries: new Array(n).fill({}), info: { count: count, stand: stand } }; };
+  var none = C.summarize({ protectedAreas: data(0, 2551, ''), closures: data(0, 1239, '15.11.2026, 07:41') });
+  eq(none.headline, 'Keine Überschneidung mit der Route.');
+  eq(/\d/.test(none.headline), false);                                     // keine Zahl ohne Treffer
+  eq(none.notes.filter(function (n) { return /Datenbestand gesamt/.test(n); }),
+    ['Datenbestand gesamt: Schutzgebiete (2.551 Gebiete, ohne Zeitangabe in der Datei); Sperrungen und Hinweise (1.239 Einträge, Stand 15.11.2026, 07:41).']);
+  eq(none.notes.filter(function (n) { return /2\.551|1\.239|Stand/.test(n); }).length, 1);   // Gesamtzahl und Stand nur in dieser einen Zeile
+  var hit = C.summarize({ protectedAreas: data(2, 2551, ''), closures: data(1, 1239, '15.11.2026') });
+  eq(hit.headline, 'Die Route berührt 2 Schutzgebiete und 1 Sperrung oder Hinweis.');   // Treffer, nicht der Bestand
+  eq(/2\.551|1\.239/.test(hit.headline), false);
+  eq(hit.notes.filter(function (n) { return /2\.551/.test(n); }).length, 1);
+  eq(hit.notes.some(function (n) { return /^Datenbestand gesamt: /.test(n); }), true);
+  var partial = C.summarize({ protectedAreas: data(0, 2551, ''), closures: { state: 'failed', entries: [] } });
+  eq(partial.headline, 'Noch nicht vollständig geprüft.');
+  eq(partial.notes[1], 'Datenbestand gesamt: Schutzgebiete (2.551 Gebiete, ohne Zeitangabe in der Datei).');   // nur die geladene Quelle
+  eq(C.summarize({}).notes.some(function (n) { return /Datenbestand gesamt/.test(n); }), false);
 });
 
 test('summarize: nie "keine Überschneidung", solange eine Quelle fehlt (laden oder gescheitert)', function () {
@@ -87,9 +105,9 @@ test('summarize: nie "keine Überschneidung", solange eine Quelle fehlt (laden o
 });
 
 test('standText: Anzahl und Stand, ohne erfundene Zeit', function () {
-  eq(C.standText(SRC.closures, { count: 1239, stand: '15.11.2026, 07:41' }), 'Sperrungen und Hinweise: 1.239 Einträge, Stand 15.11.2026, 07:41');
-  eq(C.standText(SRC.protectedAreas, { count: 1, stand: '' }), 'Schutzgebiete: 1 Gebiet, ohne Zeitangabe in der Datei');
-  eq(C.standText(SRC.protectedAreas, null), 'Schutzgebiete: ohne Zeitangabe in der Datei');
+  eq(C.standText(SRC.closures, { count: 1239, stand: '15.11.2026, 07:41' }), 'Sperrungen und Hinweise (1.239 Einträge, Stand 15.11.2026, 07:41)');
+  eq(C.standText(SRC.protectedAreas, { count: 1, stand: '' }), 'Schutzgebiete (1 Gebiet, ohne Zeitangabe in der Datei)');
+  eq(C.standText(SRC.protectedAreas, null), 'Schutzgebiete (ohne Zeitangabe in der Datei)');
 });
 
 test('sectionPath und sectionMiddle: Anfang, Zwischenpunkte, Ende', function () {
