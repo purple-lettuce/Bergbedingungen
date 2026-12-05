@@ -1,0 +1,218 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Exposition entlang der Route (RI14a)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py. Reine Rechnung; das Höhenmodell ist durch künstliche Gelände ersetzt, kein Netz.
+import * as A from '../js/route_aspect_logic.js';
+import { createRoute } from '../js/route_model.js';
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function near(a, b, tol) { if (a == null || !(Math.abs(a - b) <= tol)) throw new Error('erwartet ' + b + ' ± ' + tol + ', erhalten ' + a); }
+
+var M = 6371008.8 * Math.PI / 180, LAT0 = 47, LON0 = 11;
+function north(lat) { return (lat - LAT0) * M; }
+function east(lat, lon) { return (lon - LON0) * M * Math.cos(LAT0 * Math.PI / 180); }
+// Gelände als Funktion (Nord, Ost in Metern) -> Höhe; Ersatz für dem.elevationsAlong (zählt die Abrufe)
+function dem(f, opts) {
+  var o = opts || {};
+  var fn = async function (points) {
+    fn.calls += points.length;
+    return points.map(function (p, i) {
+      var h = f(north(p.lat), east(p.lat, p.lon));
+      if (o.fail && o.fail(p, i)) return { ele: null, error: 'tile-unavailable' };
+      if (o.nodata && o.nodata(p, i)) return { ele: null, source: 'copernicus', kind: 'surface' };
+      return { ele: h, source: o.source ? o.source(p, i) : 'copernicus', kind: 'surface' };
+    });
+  };
+  fn.calls = 0;
+  return fn;
+}
+function tilt(deg, bearingDeg) {   // Ebene, steigt mit dem Winkel deg in Richtung bearingDeg (0 = Nord, 90 = Ost); sie fällt also nach bearingDeg + 180 ab
+  var t = Math.tan(deg * Math.PI / 180), b = bearingDeg * Math.PI / 180;
+  return function (n, e) { return 2000 + t * (n * Math.cos(b) + e * Math.sin(b)); };
+}
+function route(n, startLat, startLon, stepNorthM, stepEastM) {
+  var pts = [];
+  for (var i = 0; i < n; i++) {
+    var lat = startLat + i * stepNorthM / M, lon = startLon + i * stepEastM / (M * Math.cos(startLat * Math.PI / 180));
+    pts.push({ lat: lat, lon: lon, ele: null, time: null });
+  }
+  var r = createRoute({ ok: true, tracks: [{ segments: [pts] }] });
+  if (!r.ok) throw new Error(r.error);
+  return r.route;
+}
+// neun Höhen eines Fensters (Nord oben) aus einem Gelände f(Nord, Ost), Schritt cell
+function window9(f, cell) {
+  var h = [];
+  for (var r = -1; r <= 1; r++) for (var c = -1; c <= 1; c++) h.push(f(-r * cell, c * cell));
+  return h;
+}
+
+test('sectorOf: acht Sektoren zu 45°, Nord über die Null hinweg, Grenze gehört zum Sektor im Uhrzeigersinn', function () {
+  var mids = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  mids.forEach(function (id, i) { eq(A.sectorOf(45 * i), id); eq(A.sectorOf(45 * i + 22.4), id); eq(A.sectorOf(45 * i - 22.4), id); });
+  eq([A.sectorOf(337.5), A.sectorOf(359.9), A.sectorOf(0), A.sectorOf(22.4), A.sectorOf(22.5), A.sectorOf(67.4), A.sectorOf(67.5)], ['N', 'N', 'N', 'N', 'NE', 'NE', 'E']);
+  eq([A.sectorOf(337.4), A.sectorOf(180), A.sectorOf(270), A.sectorOf(360), A.sectorOf(720), A.sectorOf(-90), A.sectorOf(-22.6)], ['NW', 'S', 'W', 'N', 'N', 'W', 'NW']);
+  eq([A.sectorOf(null), A.sectorOf(NaN), A.sectorOf(undefined), A.sectorOf('90')], [null, null, null, null]);
+  eq(A.SECTORS.length, 8);
+});
+
+test('hornAspect: Azimut der Falllinie, Hang fällt nach bearing + 180 ab (Süd-Hang ist ein Hang, der nach Norden ansteigt: Anstieg nach Norden = Exposition Süd)', function () {
+  // Anstieg nach Norden: das Gelände fällt nach Süden ab
+  near(A.hornAspect(window9(tilt(30, 0), 30), 30), 180, 0.01);
+  near(A.hornAspect(window9(tilt(30, 180), 30), 30), 0, 0.01);
+  near(A.hornAspect(window9(tilt(30, 90), 30), 30), 270, 0.01);
+  near(A.hornAspect(window9(tilt(30, 270), 30), 30), 90, 0.01);
+  near(A.hornAspect(window9(tilt(30, 45), 30), 30), 225, 0.01);
+  near(A.hornAspect(window9(tilt(30, 135), 30), 30), 315, 0.01);
+  near(A.hornAspect(window9(tilt(30, 200), 30), 30), 20, 0.01);
+  var a = A.hornAspect(window9(tilt(30, 181), 30), 30);
+  if (!(a >= 0 && a < 360)) throw new Error('Azimut außerhalb 0 bis 360: ' + a);
+  eq(A.hornAspect(window9(function () { return 1500; }, 30), 30), 0);   // völlig eben: kein Gradient, Azimut ohne Bedeutung
+  eq([A.hornAspect([1, 2, 3, 4, 5, 6, 7, 8, null], 30), A.hornAspect([1, 2, 3], 30), A.hornAspect([1, 2, 3, 4, 5, 6, 7, 8, NaN], 30)], [null, null, null]);
+});
+
+test('terrainAspect: acht Sektoren aus Hängen, die in jede Himmelsrichtung abfallen', function () {
+  var expected = { 180: 'N', 225: 'NE', 270: 'E', 315: 'SE', 0: 'S', 45: 'SW', 90: 'W', 135: 'NW' };   // Anstiegsrichtung -> Abfallrichtung
+  Object.keys(expected).forEach(function (bearing) {
+    var t = A.terrainAspect(window9(tilt(30, Number(bearing)), 30), 30);
+    eq([t.sector, t.flat], [expected[bearing], false]);
+    near(t.slope, 30, 0.05);
+  });
+  // Sektorgrenzen (Nord ist 337,5° bis unter 22,5°); die Hänge fallen nach Azimut bearing + 180 ab
+  eq(A.terrainAspect(window9(tilt(30, 180 + 22), 30), 30).sector, 'N');    // fällt nach 22° ab: Nord
+  eq(A.terrainAspect(window9(tilt(30, 180 + 23), 30), 30).sector, 'NE');   // 23°: Nordost
+  eq(A.terrainAspect(window9(tilt(30, 180 - 22), 30), 30).sector, 'N');    // 338°: Nord
+  eq(A.terrainAspect(window9(tilt(30, 180 - 23), 30), 30).sector, 'NW');   // 337°: Nordwest
+});
+
+test('terrainAspect: flaches Gelände ergibt "flach" statt eines Sektors, Grenze bei 5° (genau 5° ist geneigt), eigene Grenze über flatDeg', function () {
+  var flat = A.terrainAspect(window9(function () { return 2500; }, 30), 30);
+  eq([flat.sector, flat.flat, flat.slope], [null, true, 0]);
+  var gentle = A.terrainAspect(window9(tilt(3, 0), 30), 30);
+  eq([gentle.sector, gentle.flat], [null, true]); near(gentle.azimuthDeg, 180, 0.01);   // Azimut bleibt als Zahl erhalten
+  var just = A.terrainAspect(window9(tilt(4.9, 0), 30), 30), over = A.terrainAspect(window9(tilt(5.1, 0), 30), 30);
+  eq([just.flat, just.sector, over.flat, over.sector], [true, null, false, 'S']);
+  eq(A.terrainAspect(window9(tilt(5, 0), 30), 30, 5.0001).flat, true);
+  eq(A.terrainAspect(window9(tilt(5, 0), 30), 30, 4.9999).flat, false);
+  eq(A.terrainAspect(window9(tilt(10, 0), 30), 30, 12).flat, true);
+  eq(A.terrainAspect(window9(tilt(0.5, 0), 30), 30, 0).flat, false);   // flatDeg 0: alles mit Neigung hat eine Richtung
+  eq(A.FLAT_DEG, 5); eq(A.FLAT, 'flach');
+});
+
+test('terrainAspect: fehlende Höhe ergibt unbekannt (alles null, nicht flach)', function () {
+  var h = window9(tilt(30, 0), 30); h[3] = null;
+  eq(A.terrainAspect(h, 30), { slope: null, azimuthDeg: null, sector: null, flat: false });
+});
+
+test('Hang in jede Himmelsrichtung entlang einer Route: jede Probe hat die erwartete Exposition und den Azimut, unabhängig von der Wegrichtung', async function () {
+  var cases = [[0, 'S', 180], [45, 'SW', 225], [90, 'W', 270], [135, 'NW', 315], [180, 'N', 0], [225, 'NE', 45], [270, 'E', 90], [315, 'SE', 135]];
+  for (var c of cases) for (var dir of [[1, 0], [0, 1], [-0.7, 0.7]]) {
+    var res = await A.routeAspect(route(30, LAT0, LON0, dir[0] * 40, dir[1] * 40), { elevationsAlong: dem(tilt(30, c[0])) });
+    if (res.samples.length < 20) throw new Error('zu wenige Proben');
+    res.samples.forEach(function (s) { eq([s.sector, s.flat], [c[1], false]); near(s.azimuthDeg, c[2], 0.05); near(s.slope, 30, 0.05); });
+    eq([res.summary.dominant, res.summary.counts[c[1]], res.summary.flat, res.summary.n], [c[1], res.samples.length, 0, res.samples.length]);
+    eq(res.summary.dominantShare, 1);
+  }
+});
+
+test('Flaches Gelände entlang der Route: jede Probe "flach", Abschnitt und Gesamtergebnis vorherrschend "flach", Azimut trotzdem vorhanden', async function () {
+  var res = await A.routeAspect(route(21, LAT0, LON0, 50, 0), { elevationsAlong: dem(tilt(2, 90)) });
+  res.samples.forEach(function (s) { eq([s.sector, s.flat], [null, true]); near(s.azimuthDeg, 270, 0.05); });
+  eq([res.summary.dominant, res.summary.flat, res.summary.n, res.summary.dominantShare], ['flach', res.samples.length, res.samples.length, 1]);
+  res.sections.forEach(function (s) { eq([s.dominant, s.flat, s.n], ['flach', s.total, s.total]); eq(s.counts.N + s.counts.NE + s.counts.E + s.counts.SE + s.counts.S + s.counts.SW + s.counts.W + s.counts.NW, 0); });
+  var dead = await A.routeAspect(route(11, LAT0, LON0, 50, 0), { elevationsAlong: dem(function () { return 1800; }) });
+  eq([dead.summary.dominant, dead.summary.flat], ['flach', dead.samples.length]);
+});
+
+test('flatDeg als Option: bei 12° Grenze ist ein 10°-Hang flach, bei 5° Grenze nicht', async function () {
+  var r = route(11, LAT0, LON0, 50, 0), f = tilt(10, 0);
+  var a = await A.routeAspect(r, { elevationsAlong: dem(f) }), b = await A.routeAspect(r, { elevationsAlong: dem(f), flatDeg: 12 });
+  eq([a.summary.dominant, a.flatDeg, b.summary.dominant, b.flatDeg], ['S', 5, 'flach', 12]);
+});
+
+test('Wechsel der Exposition entlang der Route: Abschnitte zählen die Sektoren, vorherrschend ist der häufigste', async function () {
+  // Bis 500 m Nord Hang nach Süden (Anstieg nach Norden), danach nach Osten; die Probe bei 500 m und ihr Fenster liegen an der Kante und fallen aus den Abschnitten heraus
+  var f = function (n, e) { return n < 500 ? tilt(30, 0)(n, e) : tilt(30, 270)(n, e); };
+  var res = await A.routeAspect(route(21, LAT0, LON0, 50, 0), { elevationsAlong: dem(f), sections: [{ fromKm: 0, toKm: 0.46 }, { fromKm: 0.54, toKm: 1.05 }] });
+  var first = res.sections[0], second = res.sections[1];
+  eq([first.dominant, first.counts.S, first.n, first.total], ['S', 10, 10, 10]);
+  eq([second.dominant, second.counts.E, second.n, second.total], ['E', 11, 11, 11]);   // Proben bei 550 bis 1000 m und das Ziel
+  eq(res.samples.length, 22);
+});
+
+test('Gleichstand: der erste Sektor der Reihenfolge N bis NW ist vorherrschend; "flach" nur, wenn es strikt häufiger ist als jeder Sektor', function () {
+  function sam(km, sector, flat, az) { return { km: km, sector: sector, flat: flat, azimuthDeg: az }; }
+  var tie = A.sectionAspects([sam(0, 'S', false, 180), sam(0.1, 'E', false, 90), sam(0.2, 'E', false, 90), sam(0.3, 'S', false, 180)], [{ fromKm: 0, toKm: 0.4 }])[0];
+  eq([tie.dominant, tie.counts.E, tie.counts.S, tie.dominantShare], ['E', 2, 2, 0.5]);
+  var flatTie = A.sectionAspects([sam(0, null, true, 10), sam(0.1, 'N', false, 0), sam(0.2, null, true, 10), sam(0.3, 'N', false, 0)], [{ fromKm: 0, toKm: 0.4 }])[0];
+  eq([flatTie.dominant, flatTie.flat, flatTie.counts.N], ['N', 2, 2]);
+  var flatWins = A.sectionAspects([sam(0, null, true, 10), sam(0.1, 'N', false, 0), sam(0.2, null, true, 10)], [{ fromKm: 0, toKm: 0.4 }])[0];
+  eq([flatWins.dominant, flatWins.flat, flatWins.counts.N, flatWins.n], ['flach', 2, 1, 3]);
+});
+
+test('sectionAspects: Grenze gehört zum folgenden Abschnitt, das Ziel zum letzten; unbekannte Proben zählen nur in total', function () {
+  var az = [0, 90, 180, null, 270, 0, 0];
+  var samples = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6].map(function (km, i) {
+    var a = az[i], sec = A.sectorOf(a);
+    return { km: km, sector: sec, flat: false, azimuthDeg: a };
+  });
+  var sec = A.sectionAspects(samples, [{ fromKm: 0, toKm: 0.3 }, { fromKm: 0.3, toKm: 0.6 }]);
+  eq([sec[0].n, sec[0].total, sec[0].dominant, sec[0].counts.N, sec[0].counts.E, sec[0].counts.S], [3, 3, 'N', 1, 1, 1]);
+  eq([sec[1].n, sec[1].total, sec[1].dominant, sec[1].counts.W, sec[1].counts.N, sec[1].dominantShare], [3, 4, 'N', 1, 2, 2 / 3]);
+  eq(sec[0].fromKm, 0); eq(sec[1].toKm, 0.6);
+});
+
+test('Unbekannte Höhen: eine fehlende Stützstelle macht die Probe unbekannt (null, nie "flach"), Abschnitte rechnen nur mit bekannten Proben', async function () {
+  var r = route(21, LAT0, LON0, 50, 0);   // 1000 m, zwei Abschnitte zu 500 m
+  var res = await A.routeAspect(r, { elevationsAlong: dem(tilt(35, 0), { nodata: function (p, i) { var s = Math.floor(i / 9); return (s >= 4 && s <= 6 && i % 9 === 0) || (s >= 12 && s <= 20); } }) });
+  eq(res.unknown, 12);
+  res.samples.forEach(function (s) {
+    if (s.azimuthDeg == null) eq([s.sector, s.flat, s.slope, s.error], [null, false, null, 'nodata']);
+    else eq([s.sector, s.flat], ['S', false]);
+  });
+  eq([res.sections.length, res.sections[0].n, res.sections[0].total, res.sections[1].n, res.sections[1].total], [2, 8, 11, 2, 11]);
+  eq([res.sections[0].dominant, res.sections[1].dominant, res.summary.n, res.summary.total, res.summary.flat], ['S', 'S', 10, 22, 0]);
+});
+
+test('Abschnitt und Route ohne bekannte Probe: vorherrschend null (nicht "flach"); Fehlercode des Höhenmodells steht an der Probe', async function () {
+  var res = await A.routeAspect(route(11, LAT0, LON0, 50, 0), { elevationsAlong: dem(tilt(35, 0), { fail: function () { return true; } }) });
+  eq(res.samples.length, 12); eq(res.samples.every(function (s) { return s.sector == null && s.flat === false && s.azimuthDeg == null && s.error === 'tile-unavailable' && s.source == null; }), true);
+  eq([res.summary.dominant, res.summary.dominantShare, res.summary.n, res.summary.flat, res.source, res.kind, res.unknown], [null, null, 0, 0, null, null, 12]);
+  res.sections.forEach(function (s) { eq([s.dominant, s.dominantShare, s.n, s.flat], [null, null, 0, 0]); });
+});
+
+test('Quelle: einheitlich oder gemischt; Abrufe: 9 je Probe; Fenster und Probenabstand wie bei der Neigung', async function () {
+  var r = route(11, LAT0, LON0, 50, 0), d = dem(tilt(25, 0));
+  var one = await A.routeAspect(r, { elevationsAlong: d });
+  var mix = await A.routeAspect(r, { elevationsAlong: dem(tilt(25, 0), { source: function (p, i) { return i === 20 ? 'terrain' : 'copernicus'; } }) });
+  eq([one.source, one.kind, mix.source, mix.samples[2].source, mix.samples[1].source], ['copernicus', 'surface', 'mixed', 'mixed', 'copernicus']);
+  eq([d.calls, one.samples.length * 9, one.stepM, one.sampleM, one.windowM], [one.samples.length * 9, d.calls, 30, 50, 60]);
+});
+
+test('Ein einzelner Punkt und eine Route ohne Punkte: kein Absturz, ein Wert beziehungsweise keiner', async function () {
+  var one = route(1, LAT0, LON0, 0, 0), res = await A.routeAspect(one, { elevationsAlong: dem(tilt(33, 0)) });
+  eq(res.samples.length, 1); eq(res.samples[0].sector, 'S'); eq(res.sections.length, 1); eq(res.summary.dominant, 'S');
+  var none = await A.routeAspect({ points: [] }, { elevationsAlong: dem(tilt(33, 0)) });
+  eq([none.samples.length, none.summary.dominant, none.unknown], [0, null, 0]);
+});
+
+test('Ohne Höhenabruf wird ein Fehler geworfen; Methodentext nennt Falllinie-Richtung, Sektoren, flach, Fenster und Grenzen', async function () {
+  var threw = false;
+  try { await A.routeAspect(route(2, LAT0, LON0, 50, 0), {}); } catch (e) { threw = true; }
+  eq(threw, true);
+  ['abfällt', 'acht Sektoren', '45°', 'flach', '5°', '60 m', 'GPX', 'Lawinengefahr'].forEach(function (w) { if (A.METHOD_TEXT.indexOf(w) < 0) throw new Error('Methodentext ohne ' + w); });
+  eq(typeof A.routeAspect(route(2, LAT0, LON0, 50, 0), { elevationsAlong: dem(tilt(10, 0)) }).then, 'function');
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>
