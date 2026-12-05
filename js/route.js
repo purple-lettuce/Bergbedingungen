@@ -21,6 +21,9 @@ import { initRouteContext, setRouteContext } from './route_context.js';
 import { initRouteAvalanche, setRouteAvalanche } from './route_avalanche_view.js';
 import { initRouteWeather, setRouteWeather } from './route_weather_view.js';
 import { initRouteSlope, setRouteSlope } from './route_slope_view.js';
+import { initRouteSun, setRouteSun } from './route_sun_view.js';
+import { sunStatus } from './route_sun_view_logic.js';
+import { sectionPath } from './route_context_logic.js';
 import { initRouteSummary, setSummaryRoute } from './route_summary.js';
 
 var DISPLAY_TOLERANCE_M = 3;   // Vereinfachung der Linie für die Darstellung; die Route selbst bleibt unverändert
@@ -29,7 +32,7 @@ var REFIT_DELAY_MS = 400;   // so lange braucht das Routenmenü, bis es als Voll
 
 var route = null, stats = null, title = '', loading = false, registered = false;
 var gpxText = '', savedId = null;   // Originaltext der geöffneten Route; Kennung im Speicher (null = nicht gespeichert)
-var btnLoad, btnClear, btnSave, fileInput, info, profile, saved, posMarker = null;
+var btnLoad, btnClear, btnSave, fileInput, info, profile, saved, posMarker = null, sunMark = null;
 
 // Ebene und Legende werden erst beim ersten Laden im Bedienfeld angemeldet: ohne Route bleibt die Oberfläche unverändert.
 function register() {
@@ -59,9 +62,21 @@ function showPosition(p) {
   map.panInside([p.lat, p.lon], { paddingTopLeft: [24 + ins.left, 24 + ins.top], paddingBottomRight: [24 + ins.right, 24 + ins.bottom], animate: false });
 }
 
+// Abschnitt aus "Sonne und Schatten" auf der Karte markieren und zeigen (null = Markierung entfernen). Sie liegt in der Routenebene und verschwindet mit ihr.
+function showSection(sec) {
+  if (sunMark) { routeLayer.removeLayer(sunMark); sunMark = null; }
+  if (!sec || !route) return;
+  var path = sectionPath(route, sec.fromKm, sec.toKm);
+  if (path.length < 2) return;
+  sunMark = L.polyline(path, { className: 'mr-route-sunmark', interactive: false, lineCap: 'round' }).addTo(routeLayer);
+  revealMap();   // mobil gibt das Bottom Sheet die Karte frei, bevor die Ränder berechnet werden
+  fitPadded(map, L.latLngBounds(path), MAX_ZOOM);
+}
+
 function draw() {
   routeLayer.clearLayers();
   posMarker = null;
+  sunMark = null;
   var lines = displayLines(route, DISPLAY_TOLERANCE_M);
   var opts = { interactive: true, lineCap: 'round', lineJoin: 'round' };
   lines.forEach(function (line) {
@@ -154,6 +169,7 @@ async function load(readText, fileName, meta) {
     setSummaryRoute(route);   // zuerst: die Blöcke melden ihre Ergebnisse an die Befund-Zusammenfassung (CT-2)
     setRouteContext(route);   // nach draw(): clearLayers entfernt die Hervorhebung der Abschnitte
     setRouteSlope(route);
+    setRouteSun(route);
     setRouteAvalanche(route);
     setRouteWeather(route);
     profile.show(route, stats);
@@ -220,6 +236,7 @@ function clearRoute() {
   setSummaryRoute(null);
   setRouteContext(null);
   setRouteSlope(null);
+  setRouteSun(null);
   setRouteAvalanche(null);
   setRouteWeather(null);
   map.closePopup();
@@ -237,6 +254,11 @@ export function initRoute() {
   info = document.getElementById('route-info');
   initRouteContext(document.getElementById('route-context'));
   initRouteSlope(document.getElementById('route-slope'), { onResult: function (res) { profile.setSlope(res); } });   // Ergebnis geht auch ans Höhenprofil (RI13b)
+  initRouteSun(document.getElementById('route-sun'), {   // Band im Höhenprofil, Datenstatus-Leiste und Markierung auf der Karte (RI15j)
+    onResult: function (res) { profile.setSun(res); },
+    onStatus: function (state, res) { var st = sunStatus(state, res); setSourceStatus('sun', st.state, st.text); },
+    onSection: showSection
+  });
   initRouteSummary(document.getElementById('route-summary'));
   initRouteAvalanche(document.getElementById('route-avalanche'));
   initRouteWeather(document.getElementById('route-weather'));

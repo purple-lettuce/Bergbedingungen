@@ -1,0 +1,474 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Sonne und Schatten in Liste und Profil (RI15j)</title>
+<link rel="stylesheet" href="../style.css">
+<pre id="result">läuft …</pre>
+<div id="stage" style="width:640px"></div>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py --require-browser test_route_sun_view.html. Kein Netz: das Höhenmodell ist durch ein künstliches Gelände ersetzt.
+// Geprüft werden die Einteilung (Zustände, Abschnittsliste, Band, Anteile), die Texte (Hinweis wörtlich wie im Plan, Zeitzone, Methodenlink), die Palette
+// (eigene Farben, Abstand zu Lawinen-, Neigungs- und Routenfarben, Hell und Dunkel), der Block in der Routenansicht (route_sun_view.js) und das Band im Höhenprofil (elevation_profile.js).
+import * as V from '../js/route_sun_view_logic.js';
+import { sunFromAspect } from '../js/route_sun_logic.js';
+import { routeAspect } from '../js/route_aspect_logic.js';
+import { routeSlope } from '../js/route_slope_logic.js';
+import { createRoute } from '../js/route_model.js';
+import { initRouteSun, setRouteSun } from '../js/route_sun_view.js';
+import { createProfile } from '../js/elevation_profile.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function ok(cond, msg) { if (!cond) throw new Error(msg || 'nicht erfüllt'); }
+function has(text, part) { if (String(text).indexOf(part) < 0) throw new Error('"' + part + '" fehlt in: ' + text); }
+function lacks(text, part) { if (String(text).indexOf(part) >= 0) throw new Error('"' + part + '" steht in: ' + text); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+var HINT_PLAN = 'Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
+
+var M = 6371008.8 * Math.PI / 180, LAT0 = 47, LON0 = 11;
+function north(lat) { return (lat - LAT0) * M; }
+// Gelände, das nur von Nord abhängt: bis 2000 m steigt es nach Norden mit 25° (Südhang), danach fällt es mit 25° (Nordhang)
+function terrain(n) {
+  var t = Math.tan(25 * Math.PI / 180);
+  return 2000 + (n <= 2000 ? t * n : t * 2000 - t * (n - 2000));
+}
+function dem(f, opts) {
+  var o = opts || {};
+  var fn = async function (points) {
+    fn.calls += points.length;
+    if (o.throws) throw new Error('Netz');
+    return points.map(function (p, i) {
+      if (o.nodata && o.nodata(p, i)) return { ele: null, source: 'copernicus', kind: 'surface' };
+      return { ele: f(north(p.lat)), source: o.source || 'copernicus', kind: 'surface' };
+    });
+  };
+  fn.calls = 0;
+  return fn;
+}
+function route(n, stepNorthM, ele) {
+  var pts = [];
+  for (var i = 0; i < n; i++) pts.push({ lat: LAT0 + i * stepNorthM / M, lon: LON0, ele: ele ? ele(i) : null, time: null });
+  var r = createRoute({ ok: true, tracks: [{ segments: [pts] }] });
+  if (!r.ok) throw new Error(r.error);
+  return r.route;
+}
+var ROUTE = route(101, 40, function (i) { return 2000 + i * 12; });   // 4 km nach Norden
+var NOW = Date.UTC(2026, 11, 21, 8, 0);   // 21.12.2026, Standardzeit in Wien
+var aspectCache = null;
+async function aspect() { return aspectCache || (aspectCache = await routeAspect(ROUTE, { elevationsAlong: dem(terrain) })); }
+async function sunResult(q) { return sunFromAspect(await aspect(), q || { date: '2026-12-21', time: '12:00' }); }
+
+// ---------- Hinweis und Texte ----------
+
+test('Hinweis steht wörtlich so im Routenplan (RI15j) und in der Anzeige', async function () {
+  eq(V.HINT, HINT_PLAN);
+  var plan = await (await fetch('../docs/ROUTE_INTELLIGENCE_PLAN.md')).text();
+  has(plan, '„' + HINT_PLAN + '“');
+});
+
+test('Hinweis nennt Sonnenstand und Gelände, keine Bewölkung, keine umliegenden Berge, keine Wetterprognose, keine Eignung', function () {
+  ['Sonnenstand und Gelände', 'ohne Bewölkung', 'ohne Beschattung durch umliegende Berge', 'keine Wetterprognose', 'keine Eignung'].forEach(function (w) { has(V.HINT, w); });
+});
+
+test('Datum und Dauer: deutsche Schreibweise, Dauer auf 5 Minuten gerundet, unbekannt ist unbekannt', function () {
+  eq(V.formatDate('2026-12-04'), '04.12.2026'); eq(V.formatDate('x'), 'x');
+  eq([0, 2, 3, 40, 60, 62, 63, 310, 360, 361].map(V.formatDuration), ['0 min', '0 min', '5 min', '40 min', '1 h', '1 h', '1 h 5 min', '5 h 10 min', '6 h', '6 h']);
+  eq(V.formatDuration(null), 'unbekannt'); eq(V.formatDuration(NaN), 'unbekannt');
+});
+
+test('Zeitzone: Voreinstellung Wien wird genannt, mit Abstand zu UTC und Standard- oder Sommerzeit', function () {
+  var win = V.timeZoneFor({ date: '2026-12-21', mode: 'time', time: '12:00' }), sum = V.timeZoneFor({ date: '2026-07-01', mode: 'time', time: '12:00' });
+  eq([win.id, win.source, win.offsetText, win.dst], ['Europe/Vienna', 'default', 'UTC+01:00', false]); eq([sum.offsetText, sum.dst], ['UTC+02:00', true]);
+  has(V.timeZoneText(win), 'Ortszeit Europe/Vienna (UTC+01:00, Standardzeit), Voreinstellung'); has(V.timeZoneText(sum), 'UTC+02:00, Sommerzeit'); has(V.timeZoneText(sum), 'Alle Uhrzeiten gelten in dieser Zeitzone');
+  has(V.timeZoneText(null), 'Europe/Vienna');
+  eq(V.timeZoneFor({ date: '', mode: 'time', time: '12:00' }), null);
+  var given = V.timeZoneFor({ date: '2026-12-21', mode: 'time', time: '12:00' }, 'UTC'); eq(given.source, 'given'); lacks(V.timeZoneText(given), 'Voreinstellung');
+});
+
+test('Zeitumstellung: Lücke und doppelte Ortszeit werden benannt', function () {
+  has(V.localStatusNote('gap'), 'gibt es am gewählten Tag wegen der Zeitumstellung nicht'); has(V.localStatusNote('ambiguous'), 'zweimal');
+  eq(V.localStatusNote('ok'), '');
+});
+
+test('Voreinstellung der Eingabe: heutiges Datum in der Zeitzone, 12:00; Anfrage für Uhrzeit oder Zeitfenster', function () {
+  eq(V.defaultInput(NOW), { date: '2026-12-21', mode: 'time', time: '12:00', from: '09:00', to: '15:00' });
+  eq(V.defaultInput(Date.UTC(2026, 11, 21, 23, 30)).date, '2026-12-22');   // 00:30 Ortszeit am Folgetag
+  eq(V.toQuery({ date: '2026-12-21', mode: 'time', time: '10:15', from: '09:00', to: '15:00' }), { date: '2026-12-21', time: '10:15' });
+  eq(V.toQuery({ date: '2026-12-21', mode: 'window', time: '10:15', from: '09:00', to: '15:00' }, 'UTC'), { date: '2026-12-21', from: '09:00', to: '15:00', timeZone: 'UTC' });
+  eq(V.whenText({ kind: 'instant', date: '2026-12-21', time: '12:00' }), 'am 21.12.2026 um 12:00');
+  eq(V.whenText({ kind: 'window', date: '2026-12-21', from: '09:00', to: '15:00' }), 'am 21.12.2026 von 09:00 bis 15:00');
+});
+
+// ---------- Palette ----------
+
+function parseHex(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
+function lin(c) { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+function lab(h) {
+  var c = parseHex(h).map(lin), X = (c[0] * .4124 + c[1] * .3576 + c[2] * .1805) / .95047, Y = c[0] * .2126 + c[1] * .7152 + c[2] * .0722, Z = (c[0] * .0193 + c[1] * .1192 + c[2] * .9505) / 1.08883;
+  function f(t) { return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116; }
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+}
+function dE(a, b) { var x = lab(a), y = lab(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); }
+function lum(h) { var c = parseHex(h).map(lin); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+function contrast(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+function tokens(block) { var out = {}; block.replace(/--mr-([a-z0-9-]+):\s*(#[0-9A-Fa-f]{6})/g, function (m, k, v) { out[k] = v.toUpperCase(); }); return out; }
+
+test('Palette: eigene Farben für Sonne, gemischt, Schatten und Nacht, in Hell und Dunkel, deutlich verschieden von Lawinen-, Neigungs- und Routenfarben', async function () {
+  var css = await (await fetch('../style.css')).text(), cut = css.indexOf('@media (prefers-color-scheme: dark)');
+  var light = tokens(css.slice(0, cut)), dark = tokens(css.slice(cut, css.indexOf('* { box-sizing', cut)));
+  var avalanche = ['#CCFF66', '#FFFF00', '#FF9900', '#FF0000'];   // Gefahrenstufen 1 bis 4 (js/avalanche_symbols.js)
+  [['hell', light, '#FFFFFF'], ['dunkel', Object.assign({}, light, dark), '#16212C']].forEach(function (set) {
+    var name = set[0], t = set[1], surface = set[2];
+    var mine = ['sun', 'mixed', 'shade', 'night'].map(function (k) { ok(t['sunshade-' + k], 'Token --mr-sunshade-' + k + ' fehlt (' + name + ')'); return [k, t['sunshade-' + k]]; });
+    var foreign = [['flat', t['slope-flat']], ['s30', t['slope-s30']], ['s35', t['slope-s35']], ['s40', t['slope-s40']], ['route', t.route]].concat(avalanche.map(function (c, i) { return ['lawine' + (i + 1), c]; }));
+    mine.forEach(function (m) {
+      foreign.forEach(function (f) { ok(dE(m[1], f[1]) >= 20, name + ': ' + m[0] + ' ' + m[1] + ' zu nah an ' + f[0] + ' ' + f[1] + ' (' + dE(m[1], f[1]).toFixed(1) + ')'); });
+      mine.forEach(function (n) { if (m[0] < n[0]) ok(dE(m[1], n[1]) >= 20, name + ': ' + m[0] + ' und ' + n[0] + ' zu ähnlich (' + dE(m[1], n[1]).toFixed(1) + ')'); });
+    });
+  });
+  ok(dark['sunshade-sun'] && dark['sunshade-night'] && dark['sunshade-sun'] !== light['sunshade-sun'], 'Dunkelwerte fehlen');
+});
+
+test('Palette: Helligkeit ordnet die Zustände (sonnig heller als gemischt, gemischt heller als schattig, schattig heller als Nacht), Hell und Dunkel', async function () {
+  var css = await (await fetch('../style.css')).text(), cut = css.indexOf('@media (prefers-color-scheme: dark)');
+  [tokens(css.slice(0, cut)), tokens(css.slice(cut, css.indexOf('* { box-sizing', cut)))].forEach(function (t, i) {
+    ok(lum(t['sunshade-sun']) > lum(t['sunshade-mixed']) && lum(t['sunshade-mixed']) > lum(t['sunshade-shade']) && lum(t['sunshade-shade']) > lum(t['sunshade-night']), 'Reihenfolge ' + (i ? 'dunkel' : 'hell'));
+  });
+});
+
+test('Palette: Felder, die sich von der Fläche kaum abheben (sehr hell oder sehr dunkel), haben eine Umrandung in Nebentextfarbe (mindestens 4,5 : 1)', async function () {
+  var css = await (await fetch('../style.css')).text();
+  has(css, 'rect.mr-sunshade--sun, rect.mr-sunshade--night { stroke: var(--mr-text-muted)'); has(css, 'span.mr-sunshade-sw { box-shadow: 0 0 0 1px var(--mr-text-muted)');
+  ok(contrast('#566574', '#FFFFFF') >= 4.5 && contrast('#9AA9B6', '#16212C') >= 4.5, 'Umrandung zu schwach');
+});
+
+// ---------- Einteilung ----------
+
+test('Zustände: Namen und Kennungen, unbekannte Zustände werden zu "unbekannt"', function () {
+  eq(V.STATES.map(function (s) { return s.label; }), ['sonnig', 'gemischt', 'schattig', 'Nacht', 'unbekannt']);
+  eq([V.stateLabel('shade'), V.stateLabel('x'), V.stateId('night'), V.stateId(undefined)], ['schattig', 'unbekannt', 'night', 'unknown']);
+});
+
+test('Abschnittsliste: Südhang sonnig, Nordhang schattig am 21.12. um 12:00; gleiche Zustände vereint, lückenlos', async function () {
+  var res = await sunResult(), runs = V.sectionRuns(res);
+  ok(res.ok, res.error); ok(runs.length >= 2, 'Läufe: ' + runs.map(function (r) { return r.state; }));
+  eq(runs[0].state, 'sun'); eq(runs[runs.length - 1].state, 'shade');
+  runs.forEach(function (r, i) { if (i) ok(Math.abs(r.fromKm - runs[i - 1].toKm) < 1e-9, 'Lücke vor Eintrag ' + i); });
+  ok(Math.abs(runs[runs.length - 1].toKm - 4) < 1e-6, 'Ende: ' + runs[runs.length - 1].toKm);
+  eq(runs.reduce(function (a, r) { return a + r.sections.length; }, 0), res.sections.length);
+  var items = V.sectionItems(res, res.query);
+  eq(items[0].title, 'sonnig'); eq(items[items.length - 1].title, 'schattig'); eq(items[0].id, 'sun');
+  has(items[0].range, 'km 0,0–'); has(items[0].lines.join(' | '), 'Erste Besonnung'); has(items[0].lines.join(' | '), 'letzte Besonnung'); has(items[0].lines.join(' | '), 'besonnt');
+  has(items[items.length - 1].lines.join(' | '), 'nie besonnt');
+});
+
+test('Eintrag ohne Daten: "Kein Wert aus dem Höhenmodell", nie als schattig; ohne Werte keine Dauer', function () {
+  var sec = { fromKm: 0, toKm: 0.5, state: 'unknown', dayClass: null, durationMinutes: null, firstLight: null, lastLight: null };
+  var item = V.runItem({ state: 'unknown', dayClass: null, fromKm: 0, toKm: 0.5, sections: [sec] }, { kind: 'instant' });
+  eq(item.title, 'unbekannt'); has(item.lines[0], 'Kein Wert aus dem Höhenmodell'); has(item.lines[0], 'nicht, dass dort Sonne oder Schatten herrscht'); eq(item.lines.length, 1);
+});
+
+test('Zeitfenster: Eintrag nennt die im Fenster besonnte Zeit', async function () {
+  var res = await sunResult({ date: '2026-12-21', from: '09:00', to: '15:00' });
+  ok(res.ok, res.error);
+  var items = V.sectionItems(res, res.query), txt = items.map(function (i) { return i.lines.join(' | '); }).join(' || ');
+  has(txt, 'Im Zeitfenster besonnt:'); has(txt, 'mit Sonne über dem Horizont');
+  has(V.buildView('done', res).headline, 'Am 21.12.2026 von 09:00 bis 15:00:');
+});
+
+test('Anteile je Zustand: Kilometer und Prozent, Summe 100 %, kleine Anteile als "<1 %"', async function () {
+  var res = await sunResult(), sh = V.stateShares(res);
+  eq(sh.map(function (s) { return s.key; }), ['sun', 'mixed', 'shade', 'night', 'unknown']);
+  eq(sh.reduce(function (a, s) { return a + parseInt(s.text.replace(/.*\((<?\d+) %\)/, '$1').replace('<', ''), 10); }, 0) >= 99, true);
+  ok(Math.abs(sh.reduce(function (a, s) { return a + s.km; }, 0) - 4) < 1e-6, 'Summe der km');
+  has(sh[0].text, ' km ('); eq(sh[3].count, 0); eq(sh[3].text, '0,0 km (0 %)');
+  var tiny = V.stateShares({ ok: true, summary: { lengthKm: 100, km: { sun: 0.1, mixed: 0, shade: 99.9, night: 0, unknown: 0 } }, sections: [] });
+  eq(tiny[0].text, '0,1 km (<1 %)'); eq(tiny[2].text, '99,9 km (100 %)');
+});
+
+test('Tag: Sonnenauf- und -untergang in Ortszeit, Polartag und Polarnacht werden benannt', async function () {
+  var res = await sunResult();
+  ok(/^Sonne über dem Horizont von 0[78]:\d\d bis 1[67]:\d\d \(Mitte der Route, Ortszeit\)\.$/.test(V.dayText(res)), V.dayText(res));
+  has(V.dayText({ ok: true, day: { state: 'polarDay' } }), 'Polartag'); has(V.dayText({ ok: true, day: { state: 'polarNight' } }), 'Polarnacht'); eq(V.dayText(null), '');
+});
+
+test('Ansicht je Zustand: Angebot ohne Abruf, Laden, Fehler, ohne Werte, Eingabefehler, Ergebnis mit Hinweisen', async function () {
+  var idle = V.buildView('idle', null);
+  eq(idle.canCompute, true); eq(idle.items, []); has(idle.headline, 'Die Berechnung startet auf Knopfdruck'); has(idle.notes.join(' '), 'nicht nach Streckenverlauf'); has(idle.notes.join(' '), 'ohne neuen Abruf');
+  eq(V.buildView('loading', null).canCompute, false);
+  var failed = V.buildView('failed', null); eq(failed.canCompute, true); has(failed.headline, 'nicht berechnet werden');
+  var res = await sunResult();
+  var none = V.buildView('done', Object.assign({}, res, { summary: Object.assign({}, res.summary, { km: { sun: 0, mixed: 0, shade: 0, night: 0, unknown: 4 } }) }));
+  eq(none.items, []); has(none.headline, 'keine Werte aus dem Höhenmodell'); has(none.headline, 'nicht, dass dort Sonne oder Schatten herrscht');
+  var bad = V.buildView('done', sunFromAspect(await aspect(), { date: 'x', time: '12:00' })); has(bad.headline, 'Datum fehlt oder ist ungültig'); eq(bad.items, []);
+  var done = V.buildView('done', res);
+  has(done.headline, 'Am 21.12.2026 um 12:00:'); has(done.headline, 'km sonnig'); has(done.headline, 'km schattig'); eq(done.method.url, V.METHOD_URL);
+  has(done.notes.join(' '), 'keine Gehzeitprognose'); has(done.details.join(' '), 'Besonnung ohne Bewölkung und ohne Fernschatten'); has(done.details.join(' '), 'Startwerte');
+  ok(/^https:\/\/github\.com\/.+ROUTE_INTELLIGENCE_PLAN\.md#ri15i/.test(V.METHOD_URL), 'Methodenlink: ' + V.METHOD_URL);
+  var gap = V.buildView('done', await sunResult({ date: '2026-03-29', time: '02:30' })); has(gap.notes.join(' '), 'Zeitumstellung');
+});
+
+test('Datenstatus: Laden, Fehler, vollständig, teilweise ohne Werte, ohne Werte, ohne Ergebnis verborgen', async function () {
+  eq(V.sunStatus('loading', null), { state: 'loading', text: 'wird berechnet …' });
+  eq(V.sunStatus('failed', null).state, 'error'); has(V.sunStatus('failed', null).text, 'Höhenmodell nicht erreichbar');
+  var res = await sunResult(), st = V.sunStatus('done', res);
+  eq(st.state, 'ok'); has(st.text, 'berechnet am 21.12.2026 um 12:00'); has(st.text, 'ohne Bewölkung und Fernschatten');
+  var part = Object.assign({}, res, { summary: Object.assign({}, res.summary, { km: { sun: 1, mixed: 0, shade: 1, night: 0, unknown: 2 }, lengthKm: 4 }) });
+  eq(V.sunStatus('done', part).state, 'limited'); has(V.sunStatus('done', part).text, '50 % der Strecke ohne Wert');
+  eq(V.sunStatus('done', Object.assign({}, res, { summary: Object.assign({}, res.summary, { km: { sun: 0, mixed: 0, shade: 0, night: 0, unknown: 4 }, lengthKm: 4 }) })).state, 'unavailable');
+  eq(V.sunStatus('idle', null), { state: 'none', text: '' });
+});
+
+test('Band für das Profil: lückenlos von km 0 bis zur Länge, gleiche Zustände vereint; Positionsanzeige nennt den Abschnitt', async function () {
+  var res = await sunResult(), bands = V.profileBands(res);
+  eq(bands[0].fromKm, 0); ok(Math.abs(bands[bands.length - 1].toKm - 4) < 1e-6);
+  bands.forEach(function (b, i) { if (i) { ok(Math.abs(b.fromKm - bands[i - 1].toKm) < 1e-9, 'Lücke'); ok(b.state !== bands[i - 1].state, 'nicht vereint'); } });
+  eq(V.profileBands(null), []); eq(V.profileBands({ ok: false }), []);
+  var r1 = V.sunReadout(res, 0.7), r2 = V.sunReadout(res, 3.9);
+  has(r1, ' · Sonne: sonnig am 21.12.2026 um 12:00 (km 0,5–1,0'); has(r1, 'besonnt'); has(r2, 'Sonne: schattig'); has(r2, '(km 3,5–4,0');
+  eq(V.sunReadout(null, 1), ''); eq(V.sunReadout(res, 4), V.sunReadout(res, 3.99));   // das Ende der Route gehört zum letzten Abschnitt
+  has(V.sunReadout({ ok: true, query: { kind: 'instant', date: '2026-12-21', time: '12:00' }, sections: [{ fromKm: 0, toKm: 1, state: 'unknown' }] }, 0.5), 'Sonne: unbekannt');
+});
+
+test('Legende: fünf Zustände, Datum, Ortszeit mit Abstand und der Hinweis wörtlich', async function () {
+  eq(V.legendItems().map(function (i) { return i.label; }), ['sonnig', 'gemischt', 'schattig', 'Nacht', 'unbekannt']);
+  var t = V.legendText(await sunResult());
+  has(t, 'Band über dem Profil: berechnete Besonnung am 21.12.2026 um 12:00 (Ortszeit Europe/Vienna, UTC+01:00)'); has(t, HINT_PLAN);
+});
+
+// ---------- Block in der Routenansicht ----------
+
+function mount() {
+  var stage = document.getElementById('stage'), box = document.createElement('div');
+  stage.appendChild(box);
+  return box;
+}
+function setField(box, name, value) {
+  var inp = box.querySelector('input[data-field="' + name + '"]');
+  inp.value = value;
+  inp.dispatchEvent(new Event('change', { bubbles: true }));
+}
+async function done(box) { for (var i = 0; i < 60 && !box.querySelector('.mr-sun__list'); i++) await wait(50); }
+
+test('Block: ohne Route verborgen; mit Route Zeitwahl, Zeitzone, Hinweis und Angebot, es wird nichts abgerufen', function () {
+  var box = mount(), d = dem(terrain);
+  initRouteSun(box, { elevationsAlong: d, now: function () { return NOW; } });
+  setRouteSun(null); ok(box.hidden, 'sichtbar ohne Route');
+  setRouteSun(ROUTE);
+  ok(!box.hidden); eq(box.querySelector('h3').textContent, 'Sonne und Schatten');
+  eq(box.querySelector('input[data-field="date"]').value, '2026-12-21'); eq(box.querySelector('input[data-field="time"]').value, '12:00');
+  eq(box.querySelector('input[data-field="date"]').type, 'date'); eq(box.querySelector('input[data-field="time"]').type, 'time');
+  eq(Array.from(box.querySelectorAll('input[type=radio]')).map(function (r) { return r.parentNode.textContent; }), ['Uhrzeit', 'Zeitfenster']);
+  ok(box.querySelector('input[data-field="from"]').closest('label').hidden && box.querySelector('input[data-field="to"]').closest('label').hidden, 'Fensterfelder sichtbar');
+  has(box.querySelector('[data-role=timezone]').textContent, 'Ortszeit Europe/Vienna (UTC+01:00, Standardzeit), Voreinstellung');
+  eq(box.querySelector('[data-role=hint]').textContent, HINT_PLAN);   // dauerhaft sichtbar, schon vor der Berechnung
+  eq(box.querySelector('[data-role=compute]').textContent, 'Sonne und Schatten berechnen');
+  eq(d.calls, 0); eq(box.querySelectorAll('li').length, 0);
+  setRouteSun(null);
+});
+
+test('Block: Knopf berechnet, zeigt Abschnitte, Anteile, Hinweis, Zeitzone und Methodenlink; Ergebnis geht ans Profil und an die Statusleiste', async function () {
+  var box = mount(), seen = [], stat = [], d = dem(terrain);
+  initRouteSun(box, { onResult: function (r) { seen.push(r); }, onStatus: function (s, r) { stat.push(s + (r && r.ok ? ':ok' : '')); }, elevationsAlong: d, now: function () { return NOW; } });
+  setRouteSun(ROUTE); seen.length = 0; stat.length = 0;
+  box.querySelector('[data-role=compute]').click();
+  has(box.textContent, 'werden aus dem Höhenmodell berechnet'); eq(box.querySelector('[data-role=compute]'), null);
+  await done(box);
+  var items = Array.from(box.querySelectorAll('.mr-sun__list > li'));
+  ok(items.length >= 2, 'Einträge: ' + items.length);
+  eq(items[0].dataset.sunState, 'sun'); eq(items[items.length - 1].dataset.sunState, 'shade');
+  items.forEach(function (li) { ok(/km \d,\d–\d,\d/.test(li.textContent), 'Abschnitt in km fehlt: ' + li.textContent); ok(li.querySelector('.mr-sunshade-sw'), 'Farbfeld fehlt'); });
+  eq(box.querySelectorAll('.mr-slope__share').length, 3);   // sonnig, gemischt, schattig (Nacht und unbekannt nur, wenn sie vorkommen)
+  has(box.querySelector('.mr-slope__shares').textContent, 'schattig: ');
+  var txt = box.textContent;
+  has(txt, 'Am 21.12.2026 um 12:00:'); has(txt, 'Sonne über dem Horizont von'); has(txt, 'Ortszeit Europe/Vienna'); has(txt, HINT_PLAN); has(txt, 'keine Gehzeitprognose');
+  var a = box.querySelector('a');
+  ok(a && a.href === V.METHOD_URL && a.rel.indexOf('noopener') >= 0 && a.target === '_blank', 'Methodenlink');
+  eq(seen.length, 2); eq(seen[0], null); ok(seen[1] && seen[1].ok && seen[1].sections.length === 8, 'Ergebnis fürs Profil');
+  eq(stat, ['loading', 'done:ok']);
+  ok(d.calls > 0, 'Höhenabruf');
+  setRouteSun(null); eq(seen[seen.length - 1], null); ok(box.hidden && box.children.length === 0, 'nicht geleert');
+});
+
+test('Block: neues Datum und neue Uhrzeit rechnen sofort neu, ohne neuen Abruf; Sommerzeit, Zeitfenster, Zeitumstellung', async function () {
+  var box = mount(), seen = [], d = dem(terrain);
+  initRouteSun(box, { onResult: function (r) { seen.push(r); }, elevationsAlong: d, now: function () { return NOW; } });
+  setRouteSun(ROUTE);
+  box.querySelector('[data-role=compute]').click(); await done(box);
+  var calls = d.calls, first = box.querySelector('.mr-sun__list').textContent;
+  setField(box, 'time', '18:00');   // nach Sonnenuntergang (Standardzeit): Nacht
+  has(box.textContent, 'Am 21.12.2026 um 18:00:'); has(box.textContent, 'km Nacht'); ok(box.querySelector('[data-sun-state=night]'), 'Nacht fehlt');
+  setField(box, 'time', '12:00'); setField(box, 'date', '2026-07-01');
+  has(box.querySelector('[data-role=timezone]').textContent, 'UTC+02:00, Sommerzeit'); has(box.textContent, 'Am 01.07.2026 um 12:00:');
+  var radio = box.querySelector('input[type=radio][value=window]'); radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true }));
+  ok(!box.querySelector('input[data-field="from"]').closest('label').hidden && box.querySelector('input[data-field="time"]').closest('label').hidden, 'Fensterfelder');
+  has(box.textContent, 'Am 01.07.2026 von 09:00 bis 15:00:'); has(box.textContent, 'Im Zeitfenster besonnt:');
+  radio = box.querySelector('input[type=radio][value=time]'); radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true }));
+  setField(box, 'date', '2026-03-29'); setField(box, 'time', '02:30');
+  has(box.textContent, 'wegen der Zeitumstellung nicht');
+  eq(d.calls, calls); ok(seen.length >= 5 && seen.every(function (r) { return r == null || r.ok; }), 'Ergebnisse');
+  ok(first !== box.querySelector('.mr-sun__list').textContent, 'Liste unverändert');
+  setRouteSun(null);
+});
+
+test('Block: ungültige Eingabe zeigt den Fehler, ohne Abruf und ohne Band; danach geht es weiter', async function () {
+  var box = mount(), seen = [], d = dem(terrain);
+  initRouteSun(box, { onResult: function (r) { seen.push(r); }, elevationsAlong: d, now: function () { return NOW; } });
+  setRouteSun(ROUTE);
+  setField(box, 'date', '');
+  box.querySelector('[data-role=compute]').click();
+  has(box.textContent, 'Datum fehlt oder ist ungültig'); eq(d.calls, 0); ok(box.querySelector('[data-role=compute]'), 'Knopf fehlt');
+  setField(box, 'date', '2026-12-21');
+  lacks(box.textContent, 'Datum fehlt oder ist ungültig');
+  box.querySelector('[data-role=compute]').click(); await done(box);
+  ok(box.querySelector('.mr-sun__list'), 'Liste fehlt');
+  setField(box, 'date', '');   // nach der Berechnung: Fehler, Band verschwindet
+  has(box.textContent, 'Datum fehlt oder ist ungültig'); eq(box.querySelectorAll('.mr-sun__list').length, 0); eq(seen[seen.length - 1], null);
+  setField(box, 'date', '2026-12-21'); ok(box.querySelector('.mr-sun__list'), 'Liste kommt nicht zurück');
+  setRouteSun(null);
+});
+
+test('Block: Schalter für das Band im Profil und Knopf "Auf der Karte zeigen" melden an die Anwendung', async function () {
+  var box = mount(), seen = [], sections = [], d = dem(terrain);
+  initRouteSun(box, { onResult: function (r) { seen.push(r); }, onSection: function (s) { sections.push(s); }, elevationsAlong: d, now: function () { return NOW; } });
+  setRouteSun(ROUTE);
+  box.querySelector('[data-role=compute]').click(); await done(box);
+  var sw = box.querySelector('input[data-role=band]'); ok(sw && sw.checked && sw.getAttribute('role') === 'switch', 'Schalter');
+  has(sw.closest('label').textContent, 'Band im Höhenprofil zeigen');
+  ok(seen[seen.length - 1] && seen[seen.length - 1].ok, 'Band an');
+  sw.checked = false; sw.dispatchEvent(new Event('change', { bubbles: true })); eq(seen[seen.length - 1], null);
+  setField(box, 'time', '11:00'); eq(seen[seen.length - 1], null); ok(!box.querySelector('input[data-role=band]').checked, 'Schalter bleibt aus');
+  var cb = box.querySelector('input[data-role=band]'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); ok(seen[seen.length - 1] && seen[seen.length - 1].ok, 'Band wieder an');
+  var btn = box.querySelector('.mr-sun__list li button'); eq(btn.textContent, 'Auf der Karte zeigen'); has(btn.getAttribute('aria-label'), 'auf der Karte zeigen');
+  sections.length = 0; btn.click();
+  eq(sections.length, 1); ok(sections[0].fromKm === 0 && sections[0].toKm > 0 && sections[0].state, 'Abschnitt: ' + JSON.stringify(sections[0]));
+  setRouteSun(null);
+});
+
+test('Block: Fehler beim Abruf zeigt Hinweis und "Erneut versuchen", meldet Fehler und kein Band; nichts wird als schattig gezeigt', async function () {
+  var box = mount(), seen = [], stat = [];
+  initRouteSun(box, { onResult: function (r) { seen.push(r); }, onStatus: function (s) { stat.push(s); }, elevationsAlong: dem(terrain, { throws: true }), now: function () { return NOW; } });
+  setRouteSun(ROUTE); stat.length = 0;
+  box.querySelector('[data-role=compute]').click();
+  for (var i = 0; i < 40 && /berechnet …|werden aus dem/.test(box.textContent) && !/nicht berechnet werden/.test(box.textContent); i++) await wait(50);
+  has(box.textContent, 'konnten nicht berechnet werden'); has(box.textContent, 'nicht, dass die Route im Schatten oder in der Sonne liegt'); eq(box.querySelector('[data-role=compute]').textContent, 'Erneut versuchen');
+  eq(box.querySelectorAll('.mr-sun__list').length, 0); eq(seen[seen.length - 1], null); eq(stat, ['loading', 'failed']);
+  has(box.querySelector('[data-role=hint]').textContent, 'ohne Bewölkung');   // der Hinweis bleibt
+  setRouteSun(null);
+});
+
+test('Block: Proben ohne Höhenwert werden als unbekannt gezeigt, nie als schattig', async function () {
+  var box = mount(), stat = [];
+  initRouteSun(box, { onStatus: function (s, r) { stat.push(s); box.dataset.status = JSON.stringify(r && r.summary ? r.summary.km : null); }, elevationsAlong: dem(terrain, { nodata: function (p) { var n = north(p.lat); return n > 1500 && n < 3500; } }), now: function () { return NOW; } });
+  setRouteSun(ROUTE);
+  box.querySelector('[data-role=compute]').click(); await done(box);
+  var titles = Array.from(box.querySelectorAll('.mr-sun__list .mr-saved__name')).map(function (e) { return e.textContent; });
+  ok(titles.indexOf('unbekannt') >= 0, 'unbekannter Abschnitt fehlt: ' + titles);
+  has(box.textContent, 'unbekannt:');   // Anteil in der Legende
+  ok(box.querySelector('.mr-sun__list [data-sun-state=unknown]').textContent.indexOf('Kein Wert aus dem Höhenmodell') >= 0, 'Hinweis fehlt');
+  setRouteSun(null);
+});
+
+test('Block: eine neue Route verwirft das Ergebnis der alten, ein spätes Ergebnis der alten Route wird nicht gezeigt', async function () {
+  var box = mount(), seen = [], slow = async function (points) { await wait(200); return dem(terrain)(points); };
+  initRouteSun(box, { onResult: function (r) { seen.push(r); }, elevationsAlong: slow, now: function () { return NOW; } });
+  setRouteSun(ROUTE);
+  box.querySelector('[data-role=compute]').click();
+  setRouteSun(route(21, 40, null));
+  await wait(700);
+  eq(box.querySelectorAll('.mr-sun__list').length, 0); eq(box.querySelector('[data-role=compute]').textContent, 'Sonne und Schatten berechnen');
+  ok(seen.every(function (r) { return r == null; }), 'altes Ergebnis wurde gemeldet');
+  setRouteSun(null);
+});
+
+// ---------- Höhenprofil ----------
+
+function profileHost() {
+  var host = document.createElement('div'); host.style.width = '600px'; document.getElementById('stage').appendChild(host); return host;
+}
+var STATS = { lengthM: 4000, ascentM: 1200, descentM: 0 };
+
+test('Profil: ohne Ergebnis kein Band und keine Legende; mit Ergebnis Band mit Zuständen, Legende, Hinweis wörtlich und Methodenlink', async function () {
+  var host = profileHost(), p = createProfile(host, function () {});
+  p.show(ROUTE, STATS);
+  var svg = host.querySelector('svg'), leg = host.querySelector('.mr-profile__legend--sun');
+  ok(svg.querySelectorAll('rect.mr-profile__band').length === 0 && leg.hidden, 'Band ohne Ergebnis'); eq(svg.getAttribute('height'), '150');
+  p.setSun(await sunResult());
+  var rects = Array.from(svg.querySelectorAll('rect.mr-profile__band'));
+  eq(Array.from(new Set(rects.map(function (r) { return r.getAttribute('class').split(' ').pop(); }))).sort(), ['mr-sunshade--shade', 'mr-sunshade--sun']);
+  eq(svg.getAttribute('height'), '162');
+  var x0 = Math.min.apply(null, rects.map(function (r) { return +r.getAttribute('x'); })), x1 = Math.max.apply(null, rects.map(function (r) { return +r.getAttribute('x') + +r.getAttribute('width'); }));
+  ok(Math.abs(x0 - 44) < 1 && Math.abs(x1 - (+svg.getAttribute('width') - 8)) < 1.5, 'Band über die ganze Zeichenfläche: ' + x0 + ' bis ' + x1);
+  ok(!leg.hidden, 'Legende verborgen');
+  eq(Array.from(leg.querySelectorAll('li')).map(function (li) { return li.textContent; }), ['sonnig', 'gemischt', 'schattig', 'Nacht', 'unbekannt']);
+  has(leg.textContent, HINT_PLAN); has(leg.textContent, 'am 21.12.2026 um 12:00'); has(leg.textContent, 'Ortszeit Europe/Vienna');
+  var a = leg.querySelector('a'); ok(a && a.href === V.METHOD_URL && a.rel.indexOf('noopener') >= 0, 'Methodenlink im Profil');
+  ok(svg.querySelector('path.mr-profile__line'), 'Profillinie fehlt');
+  p.setSun(null);
+  eq(svg.querySelectorAll('rect.mr-profile__band').length, 0); eq(svg.getAttribute('height'), '150'); ok(leg.hidden);
+  p.setSun({ ok: false, error: 'x' }); ok(leg.hidden, 'Fehlerergebnis darf kein Band zeigen');
+  host.remove();
+});
+
+test('Profil: Band der Neigung und Band der Sonne zugleich, übereinander; jedes mit eigener Legende', async function () {
+  var host = profileHost(), p = createProfile(host, function () {});
+  p.show(ROUTE, STATS);
+  p.setSlope(await routeSlope(ROUTE, { elevationsAlong: dem(terrain) })); p.setSun(await sunResult());
+  var svg = host.querySelector('svg'), slopeRects = Array.from(svg.querySelectorAll('rect.mr-profile__band[class*="mr-slope--"]')), sunRects = Array.from(svg.querySelectorAll('rect.mr-profile__band[class*="mr-sunshade--"]'));
+  ok(slopeRects.length && sunRects.length, 'beide Bänder'); eq(svg.getAttribute('height'), '174');
+  ok(+slopeRects[0].getAttribute('y') < +sunRects[0].getAttribute('y') && +sunRects[0].getAttribute('y') + 8 <= +svg.querySelector('path.mr-profile__area').getBoundingClientRect().top - svg.getBoundingClientRect().top + 1, 'Bänder liegen übereinander über dem Diagramm');
+  eq(host.querySelectorAll('.mr-profile__legend').length, 2); ok(Array.from(host.querySelectorAll('.mr-profile__legend')).every(function (l) { return !l.hidden; }), 'Legenden');
+  p.setSun(null); eq(svg.getAttribute('height'), '162'); ok(host.querySelector('.mr-profile__legend--sun').hidden); ok(!host.querySelector('.mr-profile__legend').hidden, 'Legende der Neigung bleibt');
+  host.remove();
+});
+
+test('Profil: Positionsanzeige nennt den Abschnitt der Sonne (Tastatur), aria-valuetext enthält ihn; neue Route oder Entfernen löscht das Band', async function () {
+  var host = profileHost(), p = createProfile(host, function () {});
+  p.show(ROUTE, STATS); p.setSun(await sunResult());
+  var box = host.querySelector('.mr-profile'), readout = host.querySelector('.mr-profile__readout');
+  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }));
+  has(readout.textContent, 'km 0,0'); has(readout.textContent, 'Sonne: sonnig am 21.12.2026 um 12:00 (km 0,0–0,5');
+  box.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+  has(readout.textContent, 'Sonne: schattig'); has(box.getAttribute('aria-valuetext'), 'Sonne: schattig');
+  p.show(ROUTE, STATS);
+  eq(host.querySelectorAll('rect.mr-profile__band').length, 0); ok(host.querySelector('.mr-profile__legend--sun').hidden, 'Legende bleibt nach neuer Route');
+  p.setSun(await sunResult()); p.hide();
+  ok(host.hidden && host.querySelector('.mr-profile__legend--sun').hidden && host.querySelectorAll('rect').length === 0, 'Profil nicht geleert');
+  p.setSun(await sunResult());   // nach hide kein Absturz
+  host.remove();
+});
+
+test('Profil ohne Höhen in der Datei: kein Profil, Ergebnis stört nicht', async function () {
+  var host = profileHost(), p = createProfile(host, function () {});
+  p.show(route(21, 40, null), { lengthM: 800 });
+  ok(host.hidden, 'Profil sichtbar');
+  p.setSun(await sunResult()); ok(host.hidden, 'Profil durch Ergebnis sichtbar');
+  host.remove();
+});
+
+test('Darstellung: Band und Farbfelder tragen die Palette (Füllung aus den Tokens, anders als die Neigungsfarben), unbekannt ist gestrichelt ohne Füllung', async function () {
+  var host = profileHost(), p = createProfile(host, function () {});
+  p.show(ROUTE, STATS); p.setSun(await sunResult()); p.setSlope(await routeSlope(ROUTE, { elevationsAlong: dem(terrain) }));
+  var root = getComputedStyle(document.documentElement), fills = {};
+  host.querySelectorAll('rect.mr-profile__band').forEach(function (r) { fills[r.getAttribute('class').split(' ').pop()] = getComputedStyle(r).fill; });
+  ok(fills['mr-sunshade--sun'] && fills['mr-sunshade--shade'] && fills['mr-sunshade--sun'] !== fills['mr-sunshade--shade'], 'Füllungen ' + JSON.stringify(fills));
+  var slopeFills = Object.keys(fills).filter(function (k) { return /slope/.test(k); }).map(function (k) { return fills[k]; });
+  ok(slopeFills.indexOf(fills['mr-sunshade--sun']) < 0 && slopeFills.indexOf(fills['mr-sunshade--shade']) < 0, 'Füllung wie bei den Neigungsklassen');
+  function rgb(h) { return 'rgb(' + parseHex(h).join(', ') + ')'; }
+  eq(fills['mr-sunshade--sun'], rgb(root.getPropertyValue('--mr-sunshade-sun').trim().toUpperCase())); eq(fills['mr-sunshade--shade'], rgb(root.getPropertyValue('--mr-sunshade-shade').trim().toUpperCase()));
+  var sw = Array.from(host.querySelectorAll('.mr-profile__legend--sun .mr-sunshade-sw')), unknown = sw[sw.length - 1];
+  eq(sw.length, 5); var cs = getComputedStyle(unknown); ok(cs.backgroundColor === 'rgba(0, 0, 0, 0)' && /dashed/.test(cs.borderTopStyle), 'unbekannt: ' + cs.backgroundColor + ' ' + cs.borderTopStyle);
+  ok(getComputedStyle(sw[0]).backgroundColor === rgb(root.getPropertyValue('--mr-sunshade-sun').trim().toUpperCase()), 'Farbfeld sonnig');
+  host.remove();
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

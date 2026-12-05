@@ -1003,7 +1003,7 @@ Ebene 3 · Stufe 3.3. Status: Plan (16.11.2026), nichts umgesetzt. Es wird nicht
 | RI15g | Analyse-Logik | Hangbesonnung: Sonne gegen Neigung und Exposition (Eigenschatten) | nichts (Grundlage) |
 | RI15h | Machbarkeit, dann Logik | Geländeschatten durch umliegende Berge (Fernschatten), Horizontmodell | nichts; Entscheidung, zurückgestellt |
 | RI15i | Analyse-Logik | Sonne und Schatten entlang der Route (Route Sun Exposure, Route Shadow Analysis); umgesetzt (05.12.2026), Ergebnis mit Pflichtfeldern `horizon: 'none'` und `clouds: 'none'`, „Besonnung ohne Bewölkung und ohne Fernschatten“ | nichts (getestete Logik) |
-| RI15j | Anzeige | Block „Sonne und Schatten“, Zeitwahl, Band im Profil | sonnige und schattige Abschnitte |
+| RI15j | Anzeige | Block „Sonne und Schatten“, Zeitwahl, Band im Profil; umgesetzt (05.12.2026) | sonnige und schattige Abschnitte |
 | RI15k | Konzept (zurückgestellt) | Wald-Beschattung und Hitzebelastung | nichts; Konzept |
 
 #### Warum diese Position
@@ -1208,7 +1208,9 @@ Das Ergebnis trägt die Pflichtfelder `horizon: 'none'` (ohne Fernschatten) und 
 
 ### RI15j – Sonne und Schatten in der Anzeige
 
-Ebene 3 · Stufe 3.3. Status: Geplant. Schicht: Anzeige. Bei Bedarf nach Paketregel in zwei PRs geteilt (Block in der Routenkarte, Band im Profil).
+Ebene 3 · Stufe 3.3. Status: Umgesetzt (05.12.2026). Schicht: Anzeige. Umgesetzt in `js/route_sun_view.js`, `js/route_sun_view_logic.js`, `js/elevation_profile.js` (`setSun`) und mit der Testseite `scripts/test_route_sun_view.html` (32 Tests). Bei Bedarf nach Paketregel in zwei PRs geteilt (Block in der Routenkarte, Band im Profil).
+
+**Umsetzung:** Der Block „Sonne und Schatten“ steht in der Routenansicht nach der Steigung. Zeitwahl: Datum plus Uhrzeit oder Zeitfenster; die Zeitzone steht neben der Zeitwahl (nur die Voreinstellung Europe/Vienna, keine Auswahl in der Oberfläche). Die Abschnittsliste fasst gleiche Zustände und gleiche Tagesklasse zusammen, Dauern sind auf 5 Minuten gerundet. Datum und Uhrzeit ändern das Ergebnis ohne neuen Abruf (die Berechnung läuft auf Knopfdruck, danach wird nur neu ausgewertet). Das Band ist schaltbar und liegt als zweites Band unter dem der Neigung. Die Markierung auf der Karte setzt der Knopf „Auf der Karte zeigen“ (Abschnitt hervorgehoben und eingepasst). Die Datenstatus-Leiste führt die eigene Quelle „Sonne und Schatten“. Eigene Palette `--mr-sunshade-*` (STYLEGUIDE, Tabelle „Farben“). Offen: Screenshots, Mobil 320, Echtgerät.
 
 **Ziel:** Sonnige und schattige Abschnitte für ein wählbares Datum und eine wählbare Zeit sichtbar machen.
 

@@ -3,15 +3,18 @@
 // Berechnung und Skalierung stehen in profile_logic.js. Alle Texte sind feste Texte oder Zahlen, nichts aus der Datei gelangt als HTML in die Seite.
 // Steigung (RI13b): setSlope(Ergebnis von routeSlope) zeichnet ein Band der Neigungsklassen über dem Diagramm, ergänzt die Positionsanzeige um den Hang an der
 // Stelle und zeigt darunter Legende, Quelle, Fenster und den Link zur Methode. Einteilung und Texte: route_slope_view_logic.js.
+// Sonne und Schatten (RI15j): setSun(Ergebnis von sunFromAspect) zeichnet ein zweites Band unter dem der Neigung (sonnig, gemischt, schattig, Nacht, unbekannt),
+// ergänzt die Positionsanzeige um den Abschnitt und zeigt darunter Legende, Hinweis und den Link zur Methode. Einteilung und Texte: route_sun_view_logic.js.
 
 import { pointAtKm } from './geo.js';
 import { profileSeries, makeScale, profilePaths, stepPosition, positionText, profileSummary } from './profile_logic.js';
 import { profileBands, slopeReadout, classId, legendItems, legendText, METHOD_URL, METHOD_LINK_TEXT } from './route_slope_view_logic.js';
+import * as SUN from './route_sun_view_logic.js';
 
 var NS = 'http://www.w3.org/2000/svg';
 var HEIGHT = 150;
 var MARGIN = { left: 44, right: 8, top: 8, bottom: 20 };
-var BAND_H = 8, BAND_GAP = 4;   // Band der Geländeneigung (RI13b) über dem Diagramm
+var BAND_H = 8, BAND_GAP = 4;   // Bänder über dem Diagramm: Geländeneigung (RI13b), darunter Sonne und Schatten (RI15j)
 
 function el(name, attrs, parent) {
   var n = document.createElementNS(NS, name);
@@ -23,7 +26,8 @@ function el(name, attrs, parent) {
 export function createProfile(host, onMove) {
   var route = null, stats = null, series = null, scale = null, pos = null, width = 0;
   var slope = null, bands = null;   // Ergebnis von routeSlope (RI13b) und das Band daraus; null, solange nicht berechnet
-  var box, svg, readout, summary, legend, cursor = null, dot = null;
+  var sun = null, sunBands = null;   // Ergebnis von sunFromAspect (RI15j) und das Band daraus; null, solange nicht berechnet oder ausgeschaltet
+  var box, svg, readout, summary, legend, sunLegend, cursor = null, dot = null;
 
   host.hidden = true;
   box = document.createElement('div');
@@ -45,7 +49,10 @@ export function createProfile(host, onMove) {
   legend = document.createElement('div');
   legend.className = 'mr-stack mr-gap-xs mr-profile__legend';
   legend.hidden = true;
-  host.append(box, readout, summary, legend);
+  sunLegend = document.createElement('div');
+  sunLegend.className = 'mr-stack mr-gap-xs mr-profile__legend mr-profile__legend--sun';
+  sunLegend.hidden = true;
+  host.append(box, readout, summary, legend, sunLegend);
 
   // Legende zum Band: Klassen mit Farbfeld, darunter Quelle, Fenster und Link zur Methode
   function renderLegend() {
@@ -74,6 +81,33 @@ export function createProfile(host, onMove) {
     legend.append(list, note);
   }
 
+  // Legende zum Band der Sonne (RI15j): Zustände mit Farbfeld, darunter Datum, Zeitzone, Hinweis und Link zur Methode
+  function renderSunLegend() {
+    sunLegend.replaceChildren();
+    sunLegend.hidden = !sunBands;
+    if (!sunBands) return;
+    var list = document.createElement('ul');
+    list.className = 'mr-slope__shares';
+    SUN.legendItems().forEach(function (it) {
+      var li = document.createElement('li'), sw = document.createElement('span'), tx = document.createElement('span');
+      li.className = 'mr-slope__share';
+      sw.className = 'mr-slope-sw mr-sunshade-sw mr-sunshade--' + it.id;
+      tx.className = 'mr-text-sm';
+      tx.textContent = it.label;
+      li.append(sw, tx);
+      list.append(li);
+    });
+    var note = document.createElement('p'), a = document.createElement('a');
+    note.className = 'mr-text-muted mr-text-sm mr-m-0';
+    note.textContent = SUN.legendText(sun) + ' ';
+    a.href = SUN.METHOD_URL;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = SUN.METHOD_LINK_TEXT;
+    note.append(a);
+    sunLegend.append(list, note);
+  }
+
   function emit() {
     if (pos == null) { onMove(null); return; }
     onMove(pointAtKm(route.points, pos / 1000));
@@ -90,7 +124,7 @@ export function createProfile(host, onMove) {
     var p = pointAtKm(route.points, pos / 1000), x = scale.x(pos);
     cursor = el('line', { class: 'mr-profile__cursor', x1: x, x2: x, y1: scale.plot.y0, y2: scale.plot.y1 }, svg);
     if (p.ele != null) dot = el('circle', { class: 'mr-profile__dot', cx: x, cy: scale.y(p.ele), r: 4 }, svg);
-    var text = positionText(p) + (slope ? slopeReadout(slope, pos / 1000) : '');
+    var text = positionText(p) + (slope ? slopeReadout(slope, pos / 1000) : '') + (sun ? SUN.sunReadout(sun, pos / 1000) : '');
     readout.textContent = text;
     box.setAttribute('aria-valuenow', Math.round(pos));
     box.setAttribute('aria-valuetext', text);
@@ -102,17 +136,25 @@ export function createProfile(host, onMove) {
     if (w < 120) return;   // verborgen oder noch ohne Breite
     width = w;
     svg.replaceChildren();
-    var extra = bands ? BAND_H + BAND_GAP : 0, h = HEIGHT + extra;
+    var rows = (bands ? 1 : 0) + (sunBands ? 1 : 0), extra = rows * (BAND_H + BAND_GAP), h = HEIGHT + extra;
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     svg.setAttribute('width', w);
     svg.setAttribute('height', h);
     scale = makeScale({ lengthM: series.lengthM, minEle: series.minEle, maxEle: series.maxEle, width: w, height: h,
       left: MARGIN.left, right: MARGIN.right, top: MARGIN.top + extra, bottom: MARGIN.bottom });
     var pl = scale.plot;
+    var bandY = MARGIN.top;
     if (bands) {
       bands.forEach(function (b) {
         var x0 = scale.x(Math.min(b.fromKm * 1000, series.lengthM)), x1 = scale.x(Math.min(b.toKm * 1000, series.lengthM));
-        el('rect', { class: 'mr-profile__band mr-slope--' + classId(b.cls), x: x0, y: MARGIN.top, width: Math.max(x1 - x0, 1), height: BAND_H }, svg);
+        el('rect', { class: 'mr-profile__band mr-slope--' + classId(b.cls), x: x0, y: bandY, width: Math.max(x1 - x0, 1), height: BAND_H }, svg);
+      });
+      bandY += BAND_H + BAND_GAP;
+    }
+    if (sunBands) {
+      sunBands.forEach(function (b) {
+        var x0 = scale.x(Math.min(b.fromKm * 1000, series.lengthM)), x1 = scale.x(Math.min(b.toKm * 1000, series.lengthM));
+        el('rect', { class: 'mr-profile__band mr-sunshade--' + SUN.stateId(b.state), x: x0, y: bandY, width: Math.max(x1 - x0, 1), height: BAND_H }, svg);
       });
     }
     scale.yTicks.forEach(function (t) {
@@ -173,8 +215,9 @@ export function createProfile(host, onMove) {
   return {
     // Zeigt das Profil für die Route; ohne mindestens zwei Höhenwerte bleibt der Bereich verborgen (keine Fehlermeldung nötig, die Statistik nennt es).
     show: function (r, s) {
-      route = r; stats = s; series = profileSeries(r); pos = null; scale = null; width = 0; slope = null; bands = null;
+      route = r; stats = s; series = profileSeries(r); pos = null; scale = null; width = 0; slope = null; bands = null; sun = null; sunBands = null;
       renderLegend();
+      renderSunLegend();
       host.hidden = !series;
       if (!series) return;
       box.setAttribute('aria-valuemin', 0);
@@ -193,6 +236,16 @@ export function createProfile(host, onMove) {
       render();
       updateCursor();
     },
-    hide: function () { route = null; stats = null; series = null; scale = null; pos = null; slope = null; bands = null; renderLegend(); host.hidden = true; svg.replaceChildren(); onMove(null); }
+    // Sonne und Schatten (Ergebnis von sunFromAspect, RI15j) als zweites Band und in der Positionsanzeige; null entfernt sie wieder.
+    setSun: function (res) {
+      sun = res && res.ok && res.sections && res.sections.length ? res : null;
+      sunBands = sun ? SUN.profileBands(sun) : null;
+      renderSunLegend();
+      if (!series) return;
+      width = 0;
+      render();
+      updateCursor();
+    },
+    hide: function () { route = null; stats = null; series = null; scale = null; pos = null; slope = null; bands = null; sun = null; sunBands = null; renderLegend(); renderSunLegend(); host.hidden = true; svg.replaceChildren(); onMove(null); }
   };
 }
