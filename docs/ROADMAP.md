@@ -139,7 +139,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 | 14 | RI15i Sonne und Schatten entlang der Route (Logik) (erledigt) | RI15f, RI15g, RI2 |
 | 15 | RI15j Sonne und Schatten in der Anzeige (erledigt) | RI15i, RI5, CT-2 |
 | 16 | CT-3b Kartenlayer Sonne und Schatten | RI15i, RI15j, neue Entscheidung |
-| 17 | WEB-T5 Entfernung zwischen zwei Punkten | WEB-T4 (gemergt) |
+| 17 | WEB-T5 Entfernung zwischen zwei Punkten | WEB-T4 (gemergt) (erledigt) |
 | 18 | DEMO-1 Demo-Ablauf mit Rückfall (Nutzer) | CT-2, LA-1, PF-1 |
 
 ## Pakete
@@ -254,7 +254,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Dateien:** neues Layer-Modul, `js/layers.js`, `js/layer_panel.js`
 
 ### WEB-T5 Entfernung zwischen zwei Punkten
-- **Status:** offen
+- **Status:** erledigt (umgesetzt 04.12.2026 mit WEB-T4, Tests am 05.12.2026 bestätigt: `test_point_info.html` 29/29, `test_point_info_logic.html` 17/17).
 - **Abhängig von:** WEB-T4 (gemergt)
 - **Auftrag:** Entfernung zwischen zwei Punkten wie in WEB-T4 (Luftlinie, mit Genauigkeit).
 - **Abnahme:** `scripts/test_point_info*.html` grün, neue Tests für zwei Punkte.
