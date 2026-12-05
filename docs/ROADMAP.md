@@ -141,6 +141,8 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 | 16 | CT-3b Kartenlayer Sonne und Schatten (umgesetzt) | RI15i, RI15j, neue Entscheidung |
 | 17 | WEB-T5 Entfernung zwischen zwei Punkten | WEB-T4 (gemergt) (erledigt) |
 | 18 | DEMO-1 Demo-Ablauf mit Rückfall (Nutzer) | CT-2, LA-1, PF-1 |
+| 19 | AT-1 BEV-Höhenquelle für Österreich: Messung und Lizenz | Lizenzbestätigung BEV (Nutzer) |
+| 20 | QA-1 Testsuite-Befunde klären (Netz, Zeit, Nowcast) | – |
 
 ## Pakete
 
@@ -265,6 +267,20 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Auftrag:** Fester Ablauf: Route laden, Lawinenlage entlang der Route, Wetter, Sperrungen, Befund-Zusammenfassung, Layer. Rückfall mit Screenshots (Archivberichte), falls Live-Daten ausfallen.
 - **Abnahme:** Ablauf einmal vollständig durchgespielt. Quelle und Stand auf jeder gezeigten Zahl.
 - **Hinweis:** Nutzeraufgabe, kein Agent.
+
+### AT-1 BEV-Höhenquelle für Österreich: Messung und Lizenz
+- **Status:** offen. Messung ungemessen, Lizenz nicht bestätigt (Metadatensatz CC BY 4.0, Produktblatt ohne Angabe).
+- **Abhängig von:** Lizenzbestätigung durch das BEV (Nutzer: kundenservice@bev.gv.at). Die Messung kann vorher laufen.
+- **Auftrag:** BEV-Raster 5 m gegen eine feine Referenz prüfen, nach dem Verfahren aus HN-1 (Horn, Fenster und Freigabeschwelle wie in HN-1, Referenz BEV-Laser 1 m wie in `scripts/spike_hangneigung_at.html`). Ergebnis mit Zahlen dokumentieren. Ein Layer für Österreich wird erst eingebaut, wenn die Schwelle besteht und die Lizenz bestätigt ist.
+- **Abnahme:** Messung mit Zahlen in `docs/HANGNEIGUNG_UEBERGABE.md` (Abschnitt Österreich) und `docs/ROUTE_INTELLIGENCE_PLAN.md` (RI13). Lizenzstatus im Dokument genannt. Kein Layer-Einbau ohne bestätigte Lizenz.
+- **Dateien:** `scripts/spike_hangneigung_at.html`, Dokumentation
+
+### QA-1 Testsuite-Befunde klären
+- **Status:** offen. Drei Befunde auf `crunchtime`, die nicht durch Merges entstehen: `test_route_weather.html` („Echter Abruf“, Netz), zwei Nowcast-Tests in `test_point_info.html` (Netz oder Zeit), `test_scale.html` (zeitabhängig, im Einzelaufruf grün).
+- **Abhängig von:** –
+- **Auftrag:** Jeden Befund auf die Ursache prüfen (Netz, Zeit, Logik). Netzabhängige Tests nicht löschen und nicht abschwächen, sondern getrennt führen: eigene Liste für Live-Tests im Runner, die nicht den Pflichtlauf bestimmt. Zeitabhängige Tests stabil machen, ohne die geprüfte Aussage zu ändern.
+- **Abnahme:** Pflichtlauf `python scripts/run_js_tests.py --require-browser` ohne Netz grün. Live-Tests laufen über eine eigene Liste und sind als Befund ausgewiesen. Ursachen je Befund in dieser Roadmap festgehalten.
+- **Dateien:** `scripts/run_js_tests.py`, `scripts/test_route_weather.html`, `scripts/test_point_info.html`, `scripts/test_scale.html`
 
 ## Zurückgestellt (nach der Crunchtime, nicht in der Abarbeitung)
 
