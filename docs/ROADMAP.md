@@ -145,7 +145,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 ## Pakete
 
 ### CT-1 Fehler „Entlang der Route“ beheben
-- **Status:** offen
+- **Status:** umgesetzt, im Review
 - **Abhängig von:** –
 - **Auftrag:** Der Abschnitt „Entlang der Route“ nennt die Gesamtzahlen des Datenbestands (z. B. „Schutzgebiete: 2.551 Gebiete“). Er soll nur Treffer auf der Route nennen. Der Gesamtbestand mit Datenstand steht in einer eigenen Zeile „Datenbestand gesamt“.
 - **Abnahme:** Ohne Treffer steht „Keine Überschneidung mit der Route.“ Eine Anzahl erscheint nur bei Treffern. Gesamtzahl und Stand nur in „Datenbestand gesamt“. Tests `scripts/test_route_context*.html` angepasst und grün.
