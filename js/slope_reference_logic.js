@@ -1,5 +1,5 @@
 // Referenzprüfung der Hangneigung (HN-1): reine Rechnung ohne DOM und Netz. Genutzt von scripts/spike_hangneigung_ref.html, getestet in
-// scripts/test_slope_reference_logic.html. Nicht Teil der Anwendung.
+// scripts/test_slope_reference_logic.html. Seit CT-3a nutzt auch der Kartenlayer Hangneigung (js/slope_layer_logic.js) den LZW-Leser, die Umrechnung nach LV95 und die Höhe aus dem Raster.
 //
 // Referenz ist swissALTI3D (swisstopo, 2 m Raster, Gelände ohne Bewuchs): daraus entsteht auch die swisstopo-Ebene „Hangneigung ab 30°“. Die Datei ist ein
 // GeoTIFF (EPSG:2056, LV95) mit LZW-Kompression, die js/dem_tiff.js nicht liest; der Leser hier kennt nur dieses Format (klassisches TIFF, gekachelt, ein Band,

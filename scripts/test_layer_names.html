@@ -29,15 +29,15 @@ async function check(w, h, label) {
   var t = label + ': ';
   var f = await openFrame(w, h), win = f.contentWindow, d = f.contentDocument;
   var secs = Array.prototype.map.call(d.querySelectorAll('.kl-dock .kl-sec > .kl-h'), txt);
-  ok(t + 'Reihenfolge der Abschnitte: Basiskarte, Layer, Filter, Legenden', JSON.stringify(secs.slice(0, 3)) === JSON.stringify(['Basiskarte', 'Layer', 'Filter Sperrungen & Hinweise']) && secs[secs.length - 1] === 'Legende Lawinenlage', secs.join(' | '));
+  ok(t + 'Reihenfolge der Abschnitte: Basiskarte, Layer, Filter, Legenden', JSON.stringify(secs.slice(0, 3)) === JSON.stringify(['Basiskarte', 'Layer', 'Filter Sperrungen & Hinweise']) && secs[secs.length - 1] === 'Legende Hangneigung Schweiz' && secs[secs.length - 2] === 'Legende Lawinenlage', secs.join(' | '));
   var opts = Array.prototype.map.call(d.querySelectorAll('.kl-segment .mr-segment__opt'), function (o) { return [txt(o.querySelector('.kl-name')), txt(o.querySelector('.kl-detail'))]; });
   ok(t + 'Basiskarten heißen „Straßenkarte“, „Topokarte“, „Outdoorkarte“, „Karte Österreich“ (basemap.at) und „Luftbild Österreich“ (basemap.at, 30 cm)', JSON.stringify(opts) === JSON.stringify([['Straßenkarte', 'OpenStreetMap'], ['Topokarte', 'OpenTopoMap, Höhenlinien'], ['Outdoorkarte', 'Freemap, Wanderwege'], ['Karte Österreich', 'basemap.at'], ['Luftbild Österreich', 'basemap.at, 30 cm']]), JSON.stringify(opts));
   ok(t + 'Gruppe der Basiskarten ist als „Basiskarte“ beschriftet (Radiogruppe)', d.querySelector('.kl-segment').getAttribute('role') === 'radiogroup' && d.querySelector('.kl-segment').getAttribute('aria-label') === 'Basiskarte');
   var layers = Array.prototype.map.call(d.querySelectorAll('.kl-layer'), function (c) { return [txt(c.querySelector('.kl-name')), txt(c.querySelector('.kl-detail'))]; });
-  ok(t + 'jeder Layer hat Namen und zweite Zeile mit Inhalt und Quelle', layers.length === 5 && layers.every(function (l) { return l[0] && l[1].indexOf('·') > 0; }), JSON.stringify(layers));
+  ok(t + 'jeder Layer hat Namen und zweite Zeile mit Inhalt und Quelle', layers.length === 6 && layers.every(function (l) { return l[0] && l[1].indexOf('·') > 0; }), JSON.stringify(layers));
   var names = layers.map(function (l) { return l[0]; });
-  ok(t + 'Namen der Layer: Sperrungen & Hinweise, Schutzgebiete, Lawinenlage, Schummerung Österreich, Schummerung Oberfläche', JSON.stringify(names) === JSON.stringify(['Sperrungen & Hinweise', 'Schutzgebiete', 'Lawinenlage', 'Schummerung Österreich', 'Schummerung Oberfläche']), JSON.stringify(names));
-  ok(t + 'Filter und Legenden verwenden dieselben Namen wie die Layer (die Schummerungen haben weder Filter noch Legende)', names.slice(0, 3).every(function (n) { return secs.indexOf('Legende ' + n) >= 0; }) && secs.indexOf('Filter Sperrungen & Hinweise') >= 0 && secs.indexOf('Filter Schutzgebiete') >= 0, secs.join(' | '));
+  ok(t + 'Namen der Layer: Sperrungen & Hinweise, Schutzgebiete, Lawinenlage, Schummerung Österreich, Schummerung Oberfläche, Hangneigung Schweiz', JSON.stringify(names) === JSON.stringify(['Sperrungen & Hinweise', 'Schutzgebiete', 'Lawinenlage', 'Schummerung Österreich', 'Schummerung Oberfläche', 'Hangneigung Schweiz']), JSON.stringify(names));
+  ok(t + 'Filter und Legenden verwenden dieselben Namen wie die Layer (die Schummerungen haben weder Filter noch Legende, die Hangneigung hat eine Legende)', names.slice(0, 3).every(function (n) { return secs.indexOf('Legende ' + n) >= 0; }) && secs.indexOf('Filter Sperrungen & Hinweise') >= 0 && secs.indexOf('Filter Schutzgebiete') >= 0, secs.join(' | '));
   var bar = txt(d.getElementById('status-bar') || d.querySelector('.mr-statusbar') || d.body).toLowerCase();
   ok(t + 'Statusleiste nennt dieselben Layer (Sperrungen & Hinweise, Schutzgebiete, Lawinenlage)', ['sperrungen & hinweise', 'schutzgebiete', 'lawinenlage'].every(function (n) { return bar.indexOf(n) >= 0; }));
   var foot = txt(d.querySelector('footer'));
@@ -47,7 +47,7 @@ async function check(w, h, label) {
   var panelText = txt(d.querySelector('.kl-dock'));
   ok(t + 'keine englischen Begriffe „Overlay“ und „Kartenstil“ im Menü', !/overlay|kartenstil/i.test(panelText), panelText.slice(0, 100));
   var sum = txt(d.querySelector('.kl-summary'));
-  ok(t + 'Zähler „Aktive Layer · N von 5“ stimmt mit dem Kartenzustand überein', /^Aktive Layer · \d von 5$/i.test(sum), sum);
+  ok(t + 'Zähler „Aktive Layer · N von 6“ stimmt mit dem Kartenzustand überein', /^Aktive Layer · \d von 6$/i.test(sum), sum);
 
   // Bedienung unverändert
   var M = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")"), map = M.map;
