@@ -88,6 +88,14 @@ async function desktop() {
   ok(t + 'Fadenkreuz, Doppelklick-Zoom aus, Hinweis zur Kartenkorrektur verlinkt', win.getComputedStyle(q('#map')).cursor === 'crosshair' && !map.doubleClickZoom.enabled() && planner.querySelector('a[href="https://www.openstreetmap.org/fixthemap"]'));
   var pbar = q('#route-bar'), pmain = q('main'), pmr = pmain.getBoundingClientRect(), pbr = pbar.getBoundingClientRect();
   ok(t + 'Planung (UX11): Menü ist das Vollbreiten-Panel am unteren Kartenrand, nicht die schmale Karte in der Seitenleiste', pbar.parentNode === pmain && pbar.classList.contains('mr-routebar--wide') && Math.abs(pbr.left - pmr.left) < 2 && Math.abs(pbr.right - pmr.right) < 2 && Math.abs(pbr.bottom - pmr.bottom) < 2, JSON.stringify(pbr));
+  var sz = function (k) { q('#route-size [data-size="' + k + '"]').click(); return wait(150); };
+  await sz('full');
+  var fr = pbar.getBoundingClientRect();
+  ok(t + 'Größe „Vollbild“: Panel füllt den ganzen Kartenbereich, Planer bleibt sichtbar', pbar.classList.contains('mr-routebar--full') && Math.abs(fr.top - pmr.top) < 2 && Math.abs(fr.bottom - pmr.bottom) < 2 && !planner.hidden && q('#route-size [data-size="full"]').getAttribute('aria-pressed') === 'true', JSON.stringify(fr));
+  await sz('min');
+  ok(t + 'Größe „Minimieren“: nur die Kopfzeile bleibt, Planer verborgen, Panel niedrig', details.hidden && !pbar.classList.contains('mr-routebar--full') && pbar.getBoundingClientRect().height < 120 && q('#route-size [data-size="min"]').getAttribute('aria-pressed') === 'true', String(pbar.getBoundingClientRect().height));
+  await sz('half');
+  ok(t + 'Größe „Halbe Höhe“: Planer wieder sichtbar, Panel kleiner als der halbe Kartenbereich', !details.hidden && !planner.hidden && !pbar.classList.contains('mr-routebar--full') && pbar.getBoundingClientRect().height < pmr.height * 0.6, String(pbar.getBoundingClientRect().height));
 
   // Luftlinie: drei Punkte per Klick, Doppelklick setzt keinen zweiten Punkt
   planner.querySelector('input[value="straight"]').click(); await wait(50);

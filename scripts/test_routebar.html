@@ -61,10 +61,12 @@ async function check(w, h, label, floating) {
   ok(t + 'mit Route: „Andere GPX laden“, „Route entfernen“, „Auf diesem Gerät speichern“ im Menü', load.textContent === 'Andere GPX laden' && !clear.hidden && !save.hidden && bar.contains(clear) && bar.contains(save), load.textContent);
   ok(t + 'mit Route: Routendetails stehen im Routenmenü, sichtbar mit Name, Statistik und Höhenprofil', bar.contains(details) && win.getComputedStyle(details).display !== 'none' && /Testroute/.test(d.getElementById('route-info').textContent) && !d.getElementById('route-profile').hidden && d.getElementById('route-profile').querySelector('svg'));
   var h1 = bar.getBoundingClientRect().height;
-  ok(t + 'Knopf blendet die Details aus und ein (aria-expanded, aria-controls, Beschriftung)', win.getComputedStyle(toggle).display !== 'none' && toggle.getAttribute('aria-controls') === 'route-details' && toggle.getAttribute('aria-expanded') === 'true');
-  toggle.click(); await wait(100);
+  // Vollbreiten-Panel (UX11): Größenwahl Minimieren und Halbe Höhe statt des Einzelknopfs; darunter blendet der Einzelknopf die Details aus und ein
+  var hideBtn = floating ? d.querySelector('#route-size [data-size="min"]') : toggle, showBtn = floating ? d.querySelector('#route-size [data-size="half"]') : toggle;
+  ok(t + 'Knopf blendet die Details aus und ein (aria-expanded, aria-controls, Beschriftung)', win.getComputedStyle(hideBtn).display !== 'none' && toggle.getAttribute('aria-controls') === 'route-details' && toggle.getAttribute('aria-expanded') === 'true');
+  hideBtn.click(); await wait(100);
   ok(t + 'ausgeblendete Details: Menü wird niedriger, Knopf umbeschriftet, Routenknöpfe bleiben', details.hidden && toggle.getAttribute('aria-expanded') === 'false' && toggle.getAttribute('aria-label') === 'Routendetails einblenden' && bar.getBoundingClientRect().height < h1 - 50 && !clear.hidden, h1 + ' -> ' + bar.getBoundingClientRect().height);
-  toggle.click(); await wait(100);
+  showBtn.click(); await wait(100);
   ok(t + 'eingeblendete Details: wieder wie zuvor', !details.hidden && Math.abs(bar.getBoundingClientRect().height - h1) < 3);
   if (floating) {
     var rb3 = bar.getBoundingClientRect(), mr3 = main.getBoundingClientRect(), dock3 = d.querySelector('.kl-dock').getBoundingClientRect(), side3 = aside.getBoundingClientRect();

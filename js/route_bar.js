@@ -21,14 +21,28 @@ export function initRouteBar(map) {
   var info = document.getElementById('route-info');
   var clear = document.getElementById('route-clear');
   if (!bar || !main || !aside || !list || !toggle || !details || !clear) return;
+  var sizeBox = document.getElementById('route-size');
+  var size = 'half';   // Größe des Vollbreiten-Panels: 'min' (nur Kopfzeile), 'half' (halbe Höhe), 'full' (Vollbild)
   var after = list.closest('.mr-card');   // in der Seitenleiste steht das Menü vor „Sperrungen und Hinweise“
   // Höhe des Panels an die Karte melden, damit Spalte, Dock, Reiter und Quellenangabe darüber enden (nur im Vollbreiten-Panel)
   function syncPanelHeight() {
-    if (bar.classList.contains('mr-routebar--wide') && bar.parentNode === main) main.style.setProperty('--mr-panel-h', bar.offsetHeight + 'px');
+    if (bar.classList.contains('mr-routebar--wide') && !bar.classList.contains('mr-routebar--full') && bar.parentNode === main) main.style.setProperty('--mr-panel-h', bar.offsetHeight + 'px');
     else main.style.removeProperty('--mr-panel-h');
   }
+  function markSize(next) {
+    size = next;
+    if (sizeBox) Array.prototype.forEach.call(sizeBox.querySelectorAll('button'), function (b) {
+      var on = b.dataset.size === next;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('primary', on);
+    });
+    bar.classList.toggle('mr-routebar--full', next === 'full' && bar.classList.contains('mr-routebar--wide'));
+  }
   function updateWide() {
-    bar.classList.toggle('mr-routebar--wide', isFloating() && (!clear.hidden || planning()));
+    var wide = isFloating() && (!clear.hidden || planning());
+    bar.classList.toggle('mr-routebar--wide', wide);
+    if (sizeBox) sizeBox.hidden = !wide;
+    markSize(size);
     syncPanelHeight();
     refreshPopupLayout(map);
   }
@@ -48,6 +62,19 @@ export function initRouteBar(map) {
     var label = show ? 'Routendetails ausblenden' : 'Routendetails einblenden';
     toggle.setAttribute('aria-label', label);
     toggle.title = label;
+    if (!show && size !== 'min') markSize('min');
+    else if (show && size === 'min') markSize('half');
+    syncPanelHeight();
+    refreshPopupLayout(map);
+  });
+  // Größe des Panels (nur Vollbreiten-Panel): minimieren, halbe Höhe, Vollbild
+  if (sizeBox) sizeBox.addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-size]');
+    if (!b) return;
+    var next = b.dataset.size;
+    markSize(next);
+    set(next !== 'min');
+    syncPanelHeight();
     refreshPopupLayout(map);
   });
   // Eine neu geladene Route zeigt ihre Details wieder, auch wenn sie vorher eingeklappt waren; ebenso der Tourenplaner (TP-1), der in den Details steht.
