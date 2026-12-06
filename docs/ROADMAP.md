@@ -282,7 +282,7 @@ Einzelheiten stehen in der Versionshistorie unten und in der Git-Historie.
 - **Route Intelligence:** RI0–RI12 (GPX, Routenmodell, Anzeige, Statistik, Höhenprofil, Meine Routen, Schnitt, Entlang der Route, Lawinenlage und Wetter entlang der Route, Höhenmodell), RI13a/b (Steigung), RI14a (Exposition, Logik), RI15f/g/i/j (Sonne und Schatten), HN-1 (Hangneigung gegen Referenz), CT-1, CT-2 (Vollbreiten-Panel, Befund-Zusammenfassung), CT-3a/b (Layer Hangneigung und Sonne und Schatten Schweiz; Handy-Messung in TEST-1), TP-1 (Tourenplaner).
 - **Toolbox:** WEB-T1 bis WEB-T5 und WEB-T7 (Wetter, Koordinaten, Höhe, Entfernung zum Standort und zwischen zwei Punkten, Wetter im Punktinfo); WEB-T6 (Höhenprofil entlang einer Linie) über die Luftlinie im Tourenplaner.
 - **Lawinenlage:** mehrländriges Provider-Framework, Euregio, Schweiz, Kärnten; LA-1 (Test mit aktuellen Berichten, 04.12.2026).
-- **Bedienung und Karte:** UX1–UX10b (Seitenleiste, Routenmenü, Punktinfo, Kartenquellen, Maßstab, Symbole, GeoSphere); Statusleiste einzeilig (06.12.2026).
+- **Bedienung und Karte:** UX1–UX10b (Seitenleiste, Routenmenü, Punktinfo, Kartenquellen, Maßstab, Symbole, GeoSphere); Statusleiste einzeilig (06.12.2026); UX11 (Planer als Vollbreiten-Panel, Quellenangaben einklappbar, 06.12.2026).
 - **Design:** D1–D13 (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche).
 - **Startseite:** LP1–LP8b, LP-1.
 - **Crunchtime 04.–06.12.2026:** abgeschlossen; seitdem gilt nur noch [WORKFLOW.md](WORKFLOW.md).
@@ -381,6 +381,7 @@ Nur vorhandene Wetterdaten, keine zweite Abfrage (die Wetterkarte und das Popup 
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.73 | 2026-12-06 | UX11: Routenmenü ist ab 1200 px auch während der Planung das Vollbreiten-Panel am unteren Kartenrand (Planer in Spalten, nicht mehr schmale Karte in der linken Spalte); Quellenangaben der Fußzeile eingeklappt („Quellen und Lizenzen“), geöffnet als Fläche über der Fußzeile; Test in `test_planner.html` |
 | 4.72 | 2026-12-06 | Aufräumen nach Crunchtime und TP-1: Roadmap mit einer einzigen Arbeitsliste (alle offenen Pakete mit Auftrag, Abnahme, Abhängigkeiten; Zurückgestellt; Erledigt), Entscheidungen E1–E19 und Produktregeln aus dem Route-Intelligence-Plan übernommen; Verfahren und Konstanten in neuem `docs/METHODEN.md`; gelöscht: ROUTE_INTELLIGENCE_PLAN, BEDIENUNG_PLAN, HANGNEIGUNG_UEBERGABE, AGENTEN_WORKFLOW, RECHERCHE_LAWINEN, Crunchtime-Workflows, alte Screenshots und Spikes; DATENQUELLEN, STYLEGUIDE, README, Lawinendokumente, ALPINE_RISK_ENGINE, IDEENSAMMLUNG, WILDLIFE_ANALYSE, WORKFLOW und Agentenanweisungen (Copilot, CLAUDE.md) aktualisiert |
 | 4.71 | 2026-12-06 | Crunchtime abgeschlossen: Bilanz in der Arbeitsliste (15 Pakete erledigt, dazu TP-1; CT-3b mit offener Handy-Messung; PF-1, QA-1, DEMO-1, AT-1 gehen in den normalen Ablauf), veraltete Stände bereinigt (CT-1, LA-1, WEB-T4), QA-1 mit dem Ergebnis der vollen Suite vom 06.12.2026; ab jetzt gilt wieder docs/WORKFLOW.md |
 | 4.70 | 2026-12-06 | Datenstatus-Leiste in jeder Breite einzeilig mit seitlichem Scrollen (D5 geändert, Entscheidung des Nutzers): kein Kartensprung mehr beim Planen, Mausrad scrollt die Leiste; Test in `test_layout.html`, STYLEGUIDE und README angepasst |

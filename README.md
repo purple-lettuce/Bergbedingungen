@@ -229,7 +229,7 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `route_model.js`, `geo.js` | Routenmodell mit Streckenposition und Lücken; Geometrie (Distanz, Punkt bei Kilometer, Abtastung, Abstand Punkt–Linie, Vereinfachung) |
 | `route_stats.js` | Routenstatistik: Länge, Anstieg/Abstieg, höchster/tiefster Punkt, Dauer |
 | `elevation_profile.js`, `profile_logic.js` | Höhenprofil (SVG, Maus, Touch, Tastatur, Marker auf der Karte) mit Bändern für Steigung und Sonne; Datenreihe, Skalierung, Achsen |
-| `route_bar.js` | Routenmenü: ab 1200 px Vollbreiten-Panel am unteren Kartenrand, darunter in der Seitenleiste |
+| `route_bar.js` | Routenmenü: ab 1200 px Vollbreiten-Panel am unteren Kartenrand (auch während der Planung), darunter in der Seitenleiste |
 | `route_store.js`, `route_store_logic.js`, `route_saved.js` | „Meine Routen“: IndexedDB, Namen, Grenzen, Sortierung, Liste |
 | `route_overlay.js` | Schnitt Route × Geometrien: Abschnitte von km bis km für Polygone, Linien und Punkte |
 | `route_context.js`, `route_context_logic.js`, `route_sources.js` | „Entlang der Route“: Liste, Popup-Sprung, Hervorhebung; neutrale Texte; Anmeldestelle der geladenen Daten |

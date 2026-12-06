@@ -375,6 +375,8 @@ Popups, „Karten & Layer“, Legenden und Lawinenlage haben eigene Abschnitte.
 
 **Punktinfo: Vorrang (UX4a).** Ein Klick auf die Karte öffnet das Punktinfo-Popup nur auf freier Kartenfläche. Trifft der Klick ein Element mit `leaflet-interactive` (Sperrung, Hinweis, Schutzgebiet, Lawinenregion, Route), öffnet nur dessen eigenes Popup; ein Klick in ein Popup oder auf ein Steuerelement (`leaflet-popup`, `leaflet-control`) öffnet ebenfalls keines (`opensPointInfo` in `js/point_info_logic.js`). Die Höhe wird nachgeladen; ein spät eintreffendes Höhenergebnis überschreibt nie das Popup eines neueren Klicks.
 
+**Planer im Vollbreiten-Panel (UX11).** Ab 1200 px ist das Routenmenü auch während der Planung das Vollbreiten-Panel am unteren Kartenrand (höchstens 40 % der Höhe, scrollt); die Bedienelemente des Planers stehen in Spalten (`column-width: 320px`), Überschrift, Hinweis und Datenschutztext über die ganze Breite. Darunter bleibt der Planer in der Seitenleiste bzw. im Sheet.
+
 **Routenmenü unter 1200 px (UX3a).** Ab 1200 px schwebt das Routenmenü am unteren Kartenrand. Darunter (klassisches und mobiles Layout) bleibt es eine Karte in der Seitenleiste bzw. im Bottom Sheet: Am unteren Rand liegt mobil das Sheet, ein zweites Menü darüber würde Sheet, Legendenkarte und Quellenangabe überdecken.
 
 **Gespeicherter Zustand (UX2).** Der eingeklappte Zustand der Wetterkarte wird nicht gespeichert; sie startet immer ausgeklappt. Gespeichert werden nur das Ausblenden von Seitenleiste und Dock, je Browser in `localStorage` unter `mr-aside-collapsed` bzw. `mr-dock-collapsed` (Wert `1` oder `0`, `js/side_toggle.js`); ohne Speicher wird nichts gemerkt.
@@ -482,7 +484,7 @@ Ab 1200 px Breite und mit `<body class="mr-floating">` ist die Karte die ganze F
 | Dock rechts | `.kl-dock` (ein Leaflet-Control `topright`, 320 px): Bedienfeld `.kl-panel` und Legendenkarte `.kl-card` untereinander. |
 | Zoom | rechts neben der linken Spalte. |
 | Quellenangabe | Leaflet-Attribution bleibt unten rechts; das Dock endet darüber. |
-| Fußzeile | unverändert unter der Karte. |
+| Fußzeile | unter der Karte, eine Zeile: Knopf „Quellen und Lizenzen“ (`details.mr-sources`, Touch-Ziel 44 px) und der Hinweis „Die Angaben ersetzen keine Tourenplanung …“ (UX11). Geöffnet liegen die Quellenangaben als Fläche über der Fußzeile (`.mr-sources__body`, höchstens 50 % der Höhe, scrollt), die Karte verschiebt sich nicht. Mobil steht der Block im Sheet im Fluss. |
 
 **Strategie Bedienfeld und Legende:** Beide sind gekoppelt (ein Dock) und gleich gestaltet: gleiche Breite, Fläche (`--mr-surface`, Rahmen, `--mr-radius-lg`, `--mr-shadow-md`) und gleiche Kopfzeile (`--mr-primary`, Mikro-Label-Schrift, Pfeil). Das Bedienfeld gibt bei Platzmangel nach (scrollt), die Legende bleibt sichtbar; so können sie sich nicht überlagern, ohne die Höhen fest zu verdrahten. Die Legendenkarte ist im Dock zunächst offen und weiter einklappbar. Schnittstelle (`addLegend`, `setCompact`, …) und Verhalten bleiben gleich; `js/layer_panel.js` verschiebt das Legendenelement beim Wechsel über 1200 px zwischen Dock und eigenem Kartenelement unten rechts.
 
