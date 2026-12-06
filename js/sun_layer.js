@@ -3,7 +3,7 @@
 // Abruf in js/slope_layer_data.js (derselbe Abruf und Zwischenspeicher wie der Layer Hangneigung, siehe js/layers.js), Legende in js/sun_legend.js, Eintrag im Bedienfeld
 // "Karten & Layer" in js/layers.js.
 // Auf der Karte (links oben, nur solange der Layer eingeschaltet ist) steht eine Karte mit Datum und Uhrzeit, der Zeitzone, dem Hinweistext aus RI15j, dem Modellhinweis und,
-// wenn nichts zu sehen ist, dem Grund. Außerhalb der Schweiz und unter Zoomstufe 14 zeigt der Layer nichts. Das Gelände (Neigung und Hangrichtung je Zelle) wird je Kachel
+// wenn nichts zu sehen ist, dem Grund. Außerhalb der Schweiz und unter Zoomstufe 15 (MIN_ZOOM) zeigt der Layer nichts. Das Gelände (Neigung und Hangrichtung je Zelle) wird je Kachel
 // einmal berechnet und gemerkt; Datum und Uhrzeit beurteilen nur den Sonnenstand neu und zeichnen die Kacheln neu, ohne neuen Abruf. Alle Texte sind feste Texte;
 // aus der Antwort des Servers gelangt nichts in die Seite (nur über textContent, nie über innerHTML).
 

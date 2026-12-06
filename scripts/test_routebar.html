@@ -119,10 +119,10 @@ async function check(w, h, label, floating) {
   var sItems = Array.from(slopeBox.querySelectorAll('.mr-slope__list li'));
   ok(t + 'Steigung: Liste zeigt die Klasse je Abschnitt mit km, steilster Probe und Mittel', sItems.length >= 1 && sItems.every(function (li) { return li.dataset.slopeClass === 's35' && /35° bis 40°/.test(li.textContent) && /km \d,\d/.test(li.textContent) && /Steilste Probe (37|38)°/.test(li.textContent); }), sItems.map(function (li) { return li.textContent; }).join(' | '));
   ok(t + 'Steigung: Quelle und Auflösung sichtbar, Methode verlinkt, Hinweis auf Untergrenzen',
-    /Quelle: AWS Terrain Tiles/.test(slopeBox.textContent) && /Auflösung: Fenster 60 m × 60 m/.test(slopeBox.textContent) && /Untergrenzen/.test(slopeBox.textContent) && /−4,9°/.test(slopeBox.textContent) && slopeBox.querySelector('a[href*="ROUTE_INTELLIGENCE_PLAN.md"]'), slopeBox.textContent.slice(0, 400));
+    /Quelle: AWS Terrain Tiles/.test(slopeBox.textContent) && /Auflösung: Fenster 60 m × 60 m/.test(slopeBox.textContent) && /Untergrenzen/.test(slopeBox.textContent) && /−4,9°/.test(slopeBox.textContent) && slopeBox.querySelector('a[href*="METHODEN.md"]'), slopeBox.textContent.slice(0, 400));
   var bandRects = Array.from(profEl.querySelectorAll('rect.mr-profile__band')), pleg = profEl.querySelector('.mr-profile__legend');
   ok(t + 'Steigung: Höhenprofil zeigt das Band der Klassen, Legende mit Quelle und Methodenlink',
-    bandRects.length >= 1 && bandRects.every(function (r) { return /mr-slope--s35/.test(r.getAttribute('class')); }) && !pleg.hidden && /Quelle: AWS Terrain Tiles/.test(pleg.textContent) && pleg.querySelector('a[href*="ROUTE_INTELLIGENCE_PLAN.md"]'), bandRects.length + ' / ' + pleg.textContent.slice(0, 200));
+    bandRects.length >= 1 && bandRects.every(function (r) { return /mr-slope--s35/.test(r.getAttribute('class')); }) && !pleg.hidden && /Quelle: AWS Terrain Tiles/.test(pleg.textContent) && pleg.querySelector('a[href*="METHODEN.md"]'), bandRects.length + ' / ' + pleg.textContent.slice(0, 200));
   var bandBox = bandRects.length ? bandRects[0].getBoundingClientRect() : null, svgBox = profEl.querySelector('svg').getBoundingClientRect();
   ok(t + 'Steigung: Band liegt sichtbar im Profil (nicht abgeschnitten, Farbe gesetzt)', bandBox && bandBox.height > 4 && bandBox.top >= svgBox.top && bandBox.bottom < svgBox.bottom && win.getComputedStyle(bandRects[0]).fill !== 'none' && win.getComputedStyle(bandRects[0]).fill !== 'rgb(0, 0, 0)', JSON.stringify(bandBox) + ' ' + win.getComputedStyle(bandRects[0]).fill);
   // Sonne und Schatten (RI15j): Block nach der Steigung und vor der Lawinenlage, Zeitwahl mit Zeitzone und Hinweis vor der Berechnung, Berechnung erst auf Knopfdruck.
@@ -141,7 +141,7 @@ async function check(w, h, label, floating) {
     sunItems.length >= 1 && sunItems.every(function (li) { return li.dataset.sunState === 'sun' && /sonnig/.test(li.textContent) && /km \d,\d/.test(li.textContent) && /Erste Besonnung \d\d:\d\d · letzte Besonnung \d\d:\d\d/.test(li.textContent); }) && /Am 21\.12\.2026 um 12:00:/.test(sunBox.textContent), sunBox.textContent.slice(0, 500));
   var sunRects = Array.from(profEl.querySelectorAll('rect.mr-sunshade--sun')), sunLeg = profEl.querySelector('.mr-profile__legend--sun');
   ok(t + 'Sonne und Schatten: Höhenprofil zeigt das Band unter dem der Neigung, Legende mit Hinweis und Methodenlink',
-    sunRects.length >= 1 && !sunLeg.hidden && sunLeg.textContent.indexOf('Berechnete Besonnung aus Sonnenstand und Gelände') >= 0 && sunLeg.querySelector('a[href*="ROUTE_INTELLIGENCE_PLAN.md"]') &&
+    sunRects.length >= 1 && !sunLeg.hidden && sunLeg.textContent.indexOf('Berechnete Besonnung aus Sonnenstand und Gelände') >= 0 && sunLeg.querySelector('a[href*="METHODEN.md"]') &&
     profEl.querySelector('rect.mr-slope--s35').getBoundingClientRect().top < sunRects[0].getBoundingClientRect().top && sunRects[0].getBoundingClientRect().bottom < profEl.querySelector('path.mr-profile__line').getBoundingClientRect().top + 1,
     sunRects.length + ' / ' + (sunLeg && sunLeg.textContent.slice(0, 200)));
   var statusItem = Array.from(d.querySelectorAll('.mr-statusbar__item')).filter(function (li) { return /Sonne und Schatten/.test(li.textContent); })[0];

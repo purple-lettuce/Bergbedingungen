@@ -5,7 +5,7 @@
 <script type="module">
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
 // Referenz: 1° Breitengrad = 111 194,93 m (Kugel R = 6 371 008,8 m). Die Teststrecke läuft entlang des Längengrads 11°, daher ist
-// Streckenkilometer = (Breite - Startbreite) * 111,19493. Toleranz an Grenzen: 2 m (Abtastung 25 m, Eingrenzung auf rund 1 mm).
+// Streckenkilometer = (Breite - Startbreite) * 111,19493. Toleranz an Grenzen: 2 m (Abtastung 25 m, Eingrenzung auf etwa 1,5 mm).
 import * as O from '../js/route_overlay.js';
 import { parseGpx } from '../js/gpx.js';
 import { createRoute } from '../js/route_model.js';

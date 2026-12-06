@@ -1,7 +1,7 @@
 // Kartenlayer Hangneigung (CT-3a): Leaflet-Kachelebene, die die Hangneigung des Geländes in den Klassen aus RI13b (30° bis 35°, 35° bis 40°, über 40°) als Farbfläche zeigt.
 // Höhenquelle swisstopo swissALTI3D (2 m, nur Schweiz), Fenster 20 m, Horn-Verfahren wie in der Prüfung HN-1; Rechnung und Texte in js/slope_layer_logic.js, Abruf in
 // js/slope_layer_data.js, Legende in js/slope_legend.js, Eintrag im Bedienfeld "Karten & Layer" in js/layers.js.
-// Außerhalb der Schweiz und unter Zoomstufe 14 zeigt der Layer nichts; ein Hinweis auf der Karte (links oben unter dem Maßstab, nur solange der Layer eingeschaltet ist) nennt dann den Grund
+// Außerhalb der Schweiz und unter Zoomstufe 15 (MIN_ZOOM) zeigt der Layer nichts; ein Hinweis auf der Karte (links oben unter dem Maßstab, nur solange der Layer eingeschaltet ist) nennt dann den Grund
 // und trägt stets den Modellhinweis. Alle Texte sind feste Texte; aus der Antwort des Servers gelangt nichts in die Seite (nur über textContent, nie über innerHTML).
 
 import {

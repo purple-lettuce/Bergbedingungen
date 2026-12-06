@@ -1,47 +1,10 @@
-# 💡 Ideensammlung
+# Ideensammlung
 
-> Version: 1.2
+> Letzte Aktualisierung: 06.12.2026
 >
-> Letzte Aktualisierung: 03.12.2026
->
-> Dieses Dokument sammelt Ideen, Visionen und mögliche zukünftige Erweiterungen von Bergbedingungen.
->
-> Im Unterschied zur ROADMAP enthält diese Datei bewusst auch Ideen, die noch nicht priorisiert, recherchiert oder technisch bewertet wurden.
->
-> Eine Idee wird erst dann in die ROADMAP übernommen, wenn sie aktiv geplant und umgesetzt werden soll.
+> Ideen sind keine Aufgaben; wird eine Idee konkret, kommt sie als Paket in die Arbeitsliste der ROADMAP.
 
----
-
-# Zweck dieser Datei
-
-Diese Datei dient als:
-
-- Ideenparkplatz
-- Brainstorming-Sammlung
-- Zukunftsspeicher
-- Vision Board
-
----
-
-# Kriterien
-
-Eine Idee darf:
-
-✅ Unausgereift sein
-
-✅ Noch nicht recherchiert sein
-
-✅ Technisch fragwürdig sein
-
-✅ Weit in der Zukunft liegen
-
----
-
-Eine Idee wird erst in die ROADMAP übernommen wenn:
-
-- der Nutzen klar ist
-- die technische Machbarkeit grundsätzlich gegeben ist
-- die Priorität ausreichend hoch ist
+Diese Datei sammelt Ideen, Visionen und mögliche Erweiterungen von Mountain Radar, die (noch) keinen Auftrag haben. Eine Idee darf unausgereift, unrecherchiert, technisch fragwürdig oder weit in der Zukunft sein. Umgesetzte Ideen werden hier gestrichen; der aktuelle Stand steht in der Plattform-Landkarte der [ROADMAP](ROADMAP.md).
 
 ---
 
@@ -49,115 +12,26 @@ Eine Idee wird erst in die ROADMAP übernommen wenn:
 
 ## Integration von Gesundheits- und Leistungsdaten
 
-Status:
+Mountain Radar betrachtet nicht nur die Tour selbst, sondern auch ihre Eignung für den jeweiligen Nutzer. Der Fokus verschiebt sich von „Kann man diese Tour machen?“ zu „Kann ICH diese Tour aktuell machen?“.
 
-💡 Idee
+**Mögliche Datenquellen:** Garmin Connect (Garmin APIs), Apple Health, Google Health Connect, Suunto, Polar, Coros, weitere Plattformen.
 
----
+**Mögliche Daten:**
 
-## Vision
+- Fitness: VO₂max, FTP, Trainingszustand, Trainingsbelastung, Leistungsprognosen
+- Erholung: Recovery Time, Body Battery, Trainingsbereitschaft, Schlafqualität, Schlafdauer
+- Herz-Kreislauf: Ruhepuls, Herzfrequenzvariabilität (HRV), Belastungspulse
+- Aktivität: Trainingsstunden, Wochenkilometer, Höhenmeter, Tourenhistorie, Bergsportaktivitäten
 
-Bergbedingungen bewertet nicht nur die Tour selbst, sondern auch die Eignung der Tour für den jeweiligen Nutzer.
+**Mögliche Fragestellungen:**
 
-Der Fokus verschiebt sich von:
+- Ist diese Tour für mich aktuell sinnvoll?
+- Bin ich ausreichend erholt?
+- Passt die Tour zu meinem aktuellen Leistungsniveau?
+- Ist meine geplante Route deutlich anspruchsvoller als mein bisheriges Training?
+- Sollte ich aufgrund meiner aktuellen Belastung eine Alternative wählen?
 
-```text
-Kann man diese Tour machen?
-```
-
-zu:
-
-```text
-Kann ICH diese Tour aktuell machen?
-```
-
----
-
-## Mögliche Datenquellen
-
-### Garmin Connect
-
-Mögliche Integration über Garmin APIs.
-
----
-
-### Weitere Plattformen
-
-- Garmin Connect
-- Apple Health
-- Google Health Connect
-- Suunto
-- Polar
-- Coros
-- Weitere zukünftige Plattformen
-
----
-
-## Mögliche Daten
-
-### Fitnessdaten
-
-- VO₂max
-- FTP
-- Trainingszustand
-- Trainingsbelastung
-- Leistungsprognosen
-
----
-
-### Erholungsdaten
-
-- Recovery Time
-- Body Battery
-- Trainingsbereitschaft
-- Schlafqualität
-- Schlafdauer
-
----
-
-### Herz-Kreislauf-Daten
-
-- Ruhepuls
-- Herzfrequenzvariabilität (HRV)
-- Belastungspulse
-
----
-
-### Aktivitätsdaten
-
-- Trainingsstunden
-- Wochenkilometer
-- Höhenmeter
-- Tourenhistorie
-- Bergsportaktivitäten
-
----
-
-## Mögliche Fragestellungen
-
-```text
-Ist diese Tour für mich aktuell sinnvoll?
-```
-
-```text
-Bin ich ausreichend erholt?
-```
-
-```text
-Passt die Tour zu meinem aktuellen Leistungsniveau?
-```
-
-```text
-Ist meine geplante Route deutlich anspruchsvoller als mein bisheriges Training?
-```
-
-```text
-Sollte ich aufgrund meiner aktuellen Belastung eine Alternative wählen?
-```
-
----
-
-## Beispielauswertung
+**Beispielauswertung:**
 
 ```text
 Die Tour ist grundsätzlich möglich.
@@ -165,7 +39,7 @@ Die Tour ist grundsätzlich möglich.
 Zu beachten:
 
 - 1.900 hm Aufstieg
-- deutlich oberhalb Ihrer durchschnittlichen Wochenbelastung
+- deutlich oberhalb deiner durchschnittlichen Wochenbelastung
 - Recovery Time noch nicht abgeschlossen
 - Lawinenstufe 2
 - erhöhtes Absturzrisiko im Gipfelbereich
@@ -175,45 +49,9 @@ Empfehlung:
 Alternative Route mit geringerer Belastung prüfen.
 ```
 
----
+**Langfristig** berücksichtigt die Bewertung Umweltfaktoren (Wetter, Schutzgebiete, Wildlife, Regeln, Sperrungen, Lawinenlage, Unfallereignisse, Absturzrisiko) und persönliche Faktoren (Fitness, Erfahrung, Trainingszustand, Erholung, Belastbarkeit).
 
-## Langfristige Vision
-
-Die Bewertung berücksichtigt künftig:
-
-### Umweltfaktoren
-
-- Wetter
-- Schutzgebiete
-- Wildlife
-- Regeln
-- Sperrungen
-- Lawinenlage
-- Unfallereignisse
-- Absturzrisiko
-
-### Persönliche Faktoren
-
-- Fitness
-- Erfahrung
-- Trainingszustand
-- Erholung
-- Belastbarkeit
-
-Dadurch entsteht eine individuell zugeschnittene Tourenbewertung.
-
----
-
-## Bewertung
-
-Potenziell eines der stärksten Alleinstellungsmerkmale von Bergbedingungen.
-
-Der Nutzen entsteht insbesondere in Verbindung mit:
-
-- Tourenanalyse
-- Routing
-- GPX Upload
-- KI-Assistent
+**Einschätzung:** potenziell eines der stärksten Alleinstellungsmerkmale; der Nutzen entsteht vor allem zusammen mit der Routenauswertung (GPX und Tourenplaner) und einem KI-Assistenten.
 
 ---
 
@@ -221,37 +59,11 @@ Der Nutzen entsteht insbesondere in Verbindung mit:
 
 ## Persönliches Risikoprofil
 
-Status:
-
-💡 Idee
-
-Nutzer können ihr persönliches Risikoprofil hinterlegen.
-
-Beispiele:
-
-- Bergwanderer
-- Trailrunner
-- Skitourengeher
-- Hochtourengeher
-- Mountainbiker
-
-Dadurch können Risiken unterschiedlich bewertet werden.
-
----
+Nutzer hinterlegen ihr Profil (Bergwanderer, Trailrunner, Skitourengeher, Hochtourengeher, Mountainbiker), damit Risiken unterschiedlich bewertet werden können.
 
 ## Risiken gewichten
 
-Status:
-
-💡 Idee
-
-Beispiel:
-
-Ein Skitourengeher interessiert sich stärker für Lawinen.
-
-Ein Trailrunner interessiert sich stärker für Absturzrisiken.
-
-Ein Mountainbiker interessiert sich stärker für Wegsperren.
+Ein Skitourengeher interessiert sich stärker für Lawinen, ein Trailrunner für Absturzrisiken, ein Mountainbiker für Wegsperren.
 
 ---
 
@@ -259,85 +71,35 @@ Ein Mountainbiker interessiert sich stärker für Wegsperren.
 
 ## Community-Meldungen
 
-Status:
+Nutzer melden Hinweise, z. B. umgestürzte Bäume, Wegschäden, neue Sperrungen, beschädigte Beschilderungen.
 
-💡 Idee
+## Community-Bestätigung
 
-Nutzer können Hinweise melden.
-
-Beispiele:
-
-- Umgestürzte Bäume
-- Wegschäden
-- Neue Sperrungen
-- Beschädigte Beschilderungen
-
----
-
-## Community Bestätigung
-
-Status:
-
-💡 Idee
-
-Mehrere Nutzer bestätigen eine Meldung.
-
-Dadurch steigt die Vertrauenswürdigkeit.
-
----
+Mehrere Nutzer bestätigen eine Meldung; dadurch steigt die Vertrauenswürdigkeit.
 
 ## Gefahrenmeldungen
 
-Status:
-
-💡 Idee
-
-Spontane Hinweise durch Nutzer.
-
-Beispiele:
-
-- Frischer Steinschlag
-- Vereiste Passagen
-- Lawinenabgänge
+Spontane Hinweise durch Nutzer, z. B. frischer Steinschlag, vereiste Passagen, Lawinenabgänge.
 
 ---
 
 # Erweiterte Tourenanalyse
 
-## Tourenvergleich
+## Touren vergleichen
 
-Status:
-
-💡 Idee
-
-Mehrere Touren gegeneinander vergleichen.
-
----
+Mehrere Touren oder GPX-Tracks gegeneinander vergleichen.
 
 ## Alternative Routenvorschläge
 
-Status:
-
-💡 Idee
-
-Nach einer Analyse könnten Alternativen vorgeschlagen werden.
-
----
+Nach einer Analyse Alternativen vorschlagen.
 
 ## Saisonale Empfehlungen
 
-Status:
+Empfehlungen auf Basis von Jahreszeit, Wetter, Lawinenlage, Schutzgebieten, Hangneigung und Schneelage (z. B. exolabs).
 
-💡 Idee
+## GPX-Qualitätsbewertung
 
-Empfehlungen basierend auf:
-
-- Jahreszeit
-- Wetter
-- Lawinenlage
-- Schutzgebieten
-- Hangneigungslayer z.B. Open Slope Map
-- Schneelage z.B. exolabs
+Analyse eines Tracks nach Risiko, Schwierigkeit, Exposition und Schutzgebieten.
 
 ---
 
@@ -345,128 +107,37 @@ Empfehlungen basierend auf:
 
 ## Historische Lawinenereignisse
 
-Status:
-
-💡 Idee
-
-Technische Anbindung vorbereitet: Archiv der Bulletins und Unfallquellen nach dem Provider-Muster, siehe [AVALANCHE_ARCHITECTURE.md](AVALANCHE_ARCHITECTURE.md), Abschnitt 12.
-
----
+Technisch vorbereitet: Archiv der Bulletins und Unfallquellen nach dem Provider-Muster, siehe [AVALANCHE_ARCHITECTURE.md](AVALANCHE_ARCHITECTURE.md), Abschnitt 12.
 
 ## Unfallhistorie einer Region
 
-Status:
-
-💡 Idee
-
----
-
 ## Historische Risikoentwicklung
 
-Status:
-
-💡 Idee
-
-Beispiel:
-
-```text
-Lawinenunfälle der letzten 10 Jahre
-```
-
----
-
-# GPX Erweiterungen
-
-## Mehrere GPX Tracks vergleichen
-
-Status:
-
-💡 Idee
-
----
-
-## GPX Statistik
-
-Status:
-
-🟡 Teilweise umgesetzt: Distanz, Höhenmeter (RI4), Schutzgebiete und Sperrungen (RI8), Lawinenlage (RI9) und Wetter (RI10) entlang der Route sind in der Anwendung. Als Idee bleibt die automatische Zusammenfassung der **Risiken** als Befundliste (RI16, RI17 im ROUTE_INTELLIGENCE_PLAN).
-
----
-
-## GPX Qualitätsbewertung
-
-Status:
-
-💡 Idee
-
-Analyse von:
-
-- Risiko
-- Schwierigkeit
-- Exposition
-- Schutzgebieten
+Beispiel: Lawinenunfälle der letzten 10 Jahre.
 
 ---
 
 # Berichte & Exporte
 
-## PDF Tourenbericht
+## PDF-Tourenbericht
 
-Status:
-
-💡 Idee
-
-Automatischer Export:
-
-- Wetter
-- Risiken
-- Schutzgebiete
-- Lawinenlage
-- Zusammenfassung
-
----
+Automatischer Export mit Wetter, Risiken, Schutzgebieten, Lawinenlage und Zusammenfassung.
 
 ## Tourensteckbrief
 
-Status:
-
-💡 Idee
-
----
-
 ## Risikobericht
 
-Status:
-
-💡 Idee
-
 ---
 
-# KI Funktionen
+# KI-Funktionen
 
-## KI generierte Tourenzusammenfassung
-
-Status:
-
-💡 Idee
-
----
+## KI-generierte Tourenzusammenfassung
 
 ## Gespräch mit der Tour
 
-Status:
-
-💡 Idee
-
-Der Nutzer kann Fragen zu einer geplanten Tour stellen.
-
----
+Der Nutzer stellt Fragen zu einer geplanten Tour.
 
 ## Risiken erklären
-
-Status:
-
-💡 Idee
 
 Die KI erklärt Fachbegriffe und Einschränkungen.
 
@@ -476,101 +147,45 @@ Die KI erklärt Fachbegriffe und Einschränkungen.
 
 ## Höhenabhängige Lawinenlage per Geländemodell
 
-Status:
+Die Gefahrenstufe je Höhenband nicht nur im Popup, sondern auf der Karte darstellen: Die Höhengrenze des Berichts (z. B. 2600 m) wird mit einem Höhenmodell in eine Maske oder Höhenlinie umgesetzt und auf die Polygone der Region angewendet.
 
-💡 Idee
+Hindernisse: Die Grenze wechselt täglich, die Waldgrenze (`treeline`) hat in den Daten keinen Zahlenwert, ALBINA und SLF färben selbst nur nach der höchsten Stufe, und der SLF gibt bei den Gefahrenstufen keine Höhe an (nur bei den Lawinenproblemen). Analyse: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md), Abschnitt 4.
 
-Die Gefahrenstufe je Höhenband nicht nur im Popup, sondern auf der Karte darstellen: Die Höhengrenze des Berichts (z. B. 2600 m) wird mit einem Höhenmodell (z. B. EU-DEM, CC BY 4.0) in eine Maske oder Höhenlinie umgesetzt und auf die Polygone der Region angewendet.
-
-Hindernisse: Die Grenze wechselt täglich, die Waldgrenze (`treeline`) hat in den Daten keinen Zahlenwert, ALBINA und SLF färben selbst nur nach der höchsten Stufe, und der SLF gibt bei den Gefahrenstufen gar keine Höhe an (nur bei den Lawinenproblemen). Analyse: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md), Abschnitt 4.
-
-Verwandt: Hangneigungs- und Expositionslayer (Gefahr nur für Hänge der genannten Expositionen anzeigen).
-
----
-
-## 3D Geländedarstellung
-
-Status:
-
-💡 Idee
-
----
-
-## Hangneigungslayer
-
-Status:
-
-💡 Idee
-
----
+Verwandt: Expositionslayer (Gefahr nur für Hänge der genannten Expositionen anzeigen).
 
 ## Expositionslayer
 
-Status:
+Die Hangrichtung (Exposition) als Kartenebene, ähnlich den Layern Hangneigung und Sonne und Schatten. Die Exposition wird für die Route bereits berechnet, aber nicht angezeigt.
 
-💡 Idee
-
----
-
-## Schummerung / Relief
-
-Status:
-
-💡 Idee, für Österreich entschieden: basemap.at Gelände als Karte (UX6, Einbau UX7a); Details in DATENQUELLEN, Abschnitt 7
-
----
+## 3D-Geländedarstellung
 
 ## Regenradar als Kartenebene
 
-Status:
+Der Nowcast zeigt den Niederschlag der nächsten 3 Stunden heute nur als Textzeile am Punkt; eine Ebene mit Radarbild und Animation (letzte Stunde, nächste 3 Stunden) gibt es nicht.
 
-💡 Idee (03.12.2026, aus dem Test von UX10b). Der Nowcast zeigt den Niederschlag der nächsten 3 Stunden heute nur als Textzeile am Punkt; eine Ebene mit Radarbild und Animation (letzte Stunde, nächste 3 Stunden) fehlt.
+Noch nicht bewertet. Mögliche Quellen (Rechercheergebnisse in [DATENQUELLEN.md](DATENQUELLEN.md)): GeoSphere Nowcast als Raster (Data Hub, Abruf als Bild ungeklärt), Südtirol Radar (CC0), MeteoSwiss RZC/CombiPrecip (nur Dateien, kein Kartenbild), DWD RADOLAN (WMS). Offene Fragen: Kartenbild ohne eigenen Server (WMS/Kacheln mit CORS?), Abdeckung des Alpenraums aus mehreren Diensten, Animation und Bedienung.
 
-Noch nicht bewertet. Mögliche Quellen (Rechercheergebnisse siehe „Weitere Wetterdienste“ unten): GeoSphere Nowcast als Raster (Data Hub, Grid-Schnittstelle, Abruf als Bild ungeklärt), Südtirol Radar (15 Bilder im 5-Minuten-Takt, CC0, JSON), MeteoSwiss RZC/CombiPrecip (ODIM-HDF5, nur Dateien, kein Kartenbild), DWD RADOLAN (Raster, WMS). Offen: Kartenbild ohne eigenen Server (WMS/Kacheln mit CORS?), Abdeckung des Alpenraums aus mehreren Diensten, Animation und Bedienung.
+## Weitere Koordinatenformate
 
----
-
-## Weitere Wetterdienste im Alpenraum
-
-Status:
-
-💡 Idee, Kurzrecherche 03.12.2026 (nicht geprüft im Browser, Lizenzen laut Anbieterseiten). Nutzen für Berg und Skitour: genauere Vorhersage in den Tälern, Radar, Stationen. Rechtliche Bewertung nicht erfolgt.
-
-| Dienst | Was | Zugang und Lizenz | Anmerkung |
-|---|---|---|---|
-| **MeteoSwiss** (Schweiz) | Seit Mai 2025 Open Government Data: Niederschlagsradar (RZC alle 5 min, CombiPrecip stündlich mit Messnetz), Vorhersagemodell ICON-CH1 (1 km), Stationen | STAC-Schnittstelle (data.geo.admin.ch), Dateien (ODIM-HDF5, Koordinaten LV95), 14 Tage rollierend; frei nutzbar mit Quellenangabe „Quelle: MeteoSchweiz“ | ICON-CH1 auch über Open-Meteo (`meteoswiss`-Modelle); Radar nur als Datei, nicht als Kartenbild |
-| **DWD** (Deutschland) | Radar RADOLAN, Vorhersagemodelle ICON-D2 (2 km, Alpen Nordseite) und ICON-EU, Stationen, Warnungen | Open Data (opendata.dwd.de), WMS/WFS; CC BY 4.0 laut Nutzungsbedingungen, Quellenangabe nach dwd.de/copyright | ICON-D2 ist über Open-Meteo schon Teil von „best match“; Radar deckt Deutschland und Randgebiete (Bayern) |
-| **GeoSphere Austria** | C-LAEF 1 km, Nowcast 15 min, Beobachtungen, Klima (siehe UX10 und DATENQUELLEN) | Data Hub, CC BY 4.0, 240 Anfragen/Stunde | schon eingebaut (Modell über Open-Meteo, Nowcast direkt) |
-| **Provinz Bozen (Südtirol)** | Radarbilder (15 Bilder, 5-Minuten-Takt, auch HD), Wetterstationen, Temperaturtrend, Lawinenbericht | Open-Data-Webservice (api-weather.services.siag.it), JSON/XML, **CC0**; neues Portal „Meteo Alto Adige“ seit 21.01.2026 | Radar nur für Südtirol und Umgebung; Standardversion wird abgeschaltet, HD nutzen |
-| **Météo-France** (Frankreich) | AROME France (1,5 bis 2,5 km), ARPEGE; Radar | Offene Daten (Lizenz Ouverte), Portal und data.gouv.fr; über Open-Meteo als eigene Modelle | deckt nur die französischen Alpen und Nachbargebiete; Nullgrenze nicht als Variable aufgeführt |
-| **Meteotrentino, ARPA (Italien), ARSO (Slowenien)** | Stationen, Radar, Vorhersagen | nicht geprüft | Euregio-Wetterbericht (Tirol, Südtirol, Trentino) als Textquelle denkbar |
-
-Einordnung: Für Vorhersagewerte ist der Weg über Open-Meteo am kleinsten (eine Schnittstelle, viele Modelle: GeoSphere, MeteoSwiss, DWD, Météo-France). Eigene Anbindungen lohnen nur für Daten, die Open-Meteo nicht bietet: Radar, Stationen (Messwerte statt Modell), amtliche Warnungen.
+Koordinaten in der Punktinfo zusätzlich als UTM (und Grad/Minuten) anzeigen und kopieren; heute nur Dezimalgrad.
 
 ---
 
-# Offline Funktionen
+# Routen im Browser
 
-## Offline Layerpakete
+## Dauerhafter Browserspeicher
 
-Status:
-
-💡 Idee
-
-Regionale Downloads:
-
-- Tirol
-- Karwendel
-- Ötztal
-- Allgäu
+Gespeicherte Routen mit `navigator.storage.persist()` vor dem automatischen Löschen durch den Browser schützen, dazu ein Hinweis zum Export. Bisher bewusst nicht eingebaut, weil die Anfrage ein Bestätigungsfenster auslösen kann.
 
 ---
 
-## Offline Tourenanalyse
+# Offline-Funktionen
 
-Status:
+## Offline-Layerpakete
 
-💡 Idee
+Regionale Downloads, z. B. Tirol, Karwendel, Ötztal, Allgäu.
+
+## Offline-Tourenanalyse
 
 ---
 
@@ -578,58 +193,10 @@ Status:
 
 ## Digitaler Tourenassistent
 
-Status:
-
-🚀 Langfristige Vision
-
----
-
 ## Individuelle Tourenbewertung
 
-Status:
-
-🚀 Langfristige Vision
-
-Die Plattform bewertet künftig nicht nur die Route selbst, sondern deren Eignung für den jeweiligen Nutzer.
-
----
+Die Plattform betrachtet nicht nur die Route selbst, sondern deren Eignung für den jeweiligen Nutzer.
 
 ## Persönlicher Bergführer
 
-Status:
-
-🚀 Langfristige Vision
-
-Individuelle Empfehlungen auf Basis von:
-
-- Wetter
-- Risiken
-- Fitness
-- Erholung
-- Erfahrung
-- Jahreszeit
-
----
-
-# Beobachtungen
-
-## Oktober 2026
-
-Es zeigt sich zunehmend, dass Bergbedingungen langfristig nicht nur eine Kartenanwendung wird.
-
-Die Kombination aus:
-
-- Schutzgebieten
-- Wildlife
-- Regeln
-- Wetter
-- Sperrungen
-- Lawinenlage
-- Unfallereignissen
-- Absturzrisiken
-- Tourenanalyse
-- Individueller Leistungsbewertung
-
-entwickelt sich schrittweise zu einem digitalen Tourenassistenten für den Alpenraum.
-
-Diese Entwicklung sollte bei zukünftigen Architektur- und Produktentscheidungen berücksichtigt werden.
+Individuelle Empfehlungen auf Basis von Wetter, Risiken, Fitness, Erholung, Erfahrung und Jahreszeit.

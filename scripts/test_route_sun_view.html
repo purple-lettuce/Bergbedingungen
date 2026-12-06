@@ -6,7 +6,7 @@
 <div id="stage" style="width:640px"></div>
 <script type="module">
 // Läuft im Browser: python3 scripts/run_js_tests.py --require-browser test_route_sun_view.html. Kein Netz: das Höhenmodell ist durch ein künstliches Gelände ersetzt.
-// Geprüft werden die Einteilung (Zustände, Abschnittsliste, Band, Anteile), die Texte (Hinweis wörtlich wie im Plan, Zeitzone, Methodenlink), die Palette
+// Geprüft werden die Einteilung (Zustände, Abschnittsliste, Band, Anteile), die Texte (Hinweis wörtlich wie in docs/METHODEN.md, Zeitzone, Methodenlink), die Palette
 // (eigene Farben, Abstand zu Lawinen-, Neigungs- und Routenfarben, Hell und Dunkel), der Block in der Routenansicht (route_sun_view.js) und das Band im Höhenprofil (elevation_profile.js).
 import * as V from '../js/route_sun_view_logic.js';
 import { sunFromAspect } from '../js/route_sun_logic.js';
@@ -63,7 +63,7 @@ async function sunResult(q) { return sunFromAspect(await aspect(), q || { date: 
 
 test('Hinweis steht wörtlich so im Routenplan (RI15j) und in der Anzeige', async function () {
   eq(V.HINT, HINT_PLAN);
-  var plan = await (await fetch('../docs/ROUTE_INTELLIGENCE_PLAN.md')).text();
+  var plan = await (await fetch('../docs/METHODEN.md')).text();
   has(plan, '„' + HINT_PLAN + '“');
 });
 
@@ -205,7 +205,7 @@ test('Ansicht je Zustand: Angebot ohne Abruf, Laden, Fehler, ohne Werte, Eingabe
   var done = V.buildView('done', res);
   has(done.headline, 'Am 21.12.2026 um 12:00:'); has(done.headline, 'km sonnig'); has(done.headline, 'km schattig'); eq(done.method.url, V.METHOD_URL);
   has(done.notes.join(' '), 'keine Gehzeitprognose'); has(done.details.join(' '), 'Besonnung ohne Bewölkung und ohne Fernschatten'); has(done.details.join(' '), 'Startwerte');
-  ok(/^https:\/\/github\.com\/.+ROUTE_INTELLIGENCE_PLAN\.md#ri15i/.test(V.METHOD_URL), 'Methodenlink: ' + V.METHOD_URL);
+  ok(/^https:\/\/github\.com\/.+METHODEN\.md#sonne-und-schatten-entlang-der-route-ri15i/.test(V.METHOD_URL), 'Methodenlink: ' + V.METHOD_URL);
   var gap = V.buildView('done', await sunResult({ date: '2026-03-29', time: '02:30' })); has(gap.notes.join(' '), 'Zeitumstellung');
 });
 

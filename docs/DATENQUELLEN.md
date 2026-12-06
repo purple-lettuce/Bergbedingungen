@@ -8,40 +8,67 @@ Bergbedingungen
 
 > Version: siehe Versionshistorie am Ende
 >
-> Letzte Aktualisierung: 27.11.2026
+> Letzte Aktualisierung: 06.12.2026
 >
-> Dieses Dokument dokumentiert alle aktuell verwendeten, in Arbeit befindlichen und zukünftig geplanten Datenquellen von Mountain Radar.
+> Dieses Dokument ist der dauerhafte Katalog aller Datenquellen von Mountain Radar: verwendete, zurückgestellte und geplante. Je Quelle stehen URL, Lizenz, Abruf, Felder, Messungen, Grenzen, Status und Verwendung.
 >
-> Für jede Datenquelle werden Beschreibung, Fachlicher Nutzen, URL, Lizenz, Priorität, Roadmap-Phase, Abhängigkeiten und lokale Dateien dokumentiert.
+> Aufgaben stehen nicht hier, sondern nur in [ROADMAP.md](ROADMAP.md). Offene Punkte erscheinen hier nur als Status (z. B. „Lizenz: nicht geklärt“).
 
 ---
 
 # Statusübersicht — Alle Datenquellen
 
+Stand 06.12.2026. ✅ produktiv · 🟡 eingebaut mit Einschränkung · ⏸ zurückgestellt oder nicht im Einsatz · ❌ abgelehnt · 🔬 Recherche · 📝 geplant
+
 | Datenquelle | Status | Verwendung | Priorität |
 |------------|------------|------------|------------|
-| Austrian DEM / DGM (BEV) | 🟡 Nachrangige Qualitätsstufe (E7, 8,09 GB je Kachel, Teilabruf zu prüfen), noch nicht im Einsatz; im Einsatz ist Copernicus GLO-30 über OpenTopography (RI12) | Geländeanalyse | 🔴 Sehr hoch |
-| OpenStreetMap (OSM) | 🟡 Kartenkacheln im Einsatz, Overpass geplant | Infrastruktur | 🔴 Sehr hoch |
-| BRouter und OSRM (FOSSGIS), Routing auf OSM-Daten | ✅ Umgesetzt (Tourenplaner TP-1, 05.12.2026; Browser-Abruf, CORS gemessen) | Routing auf Wegen im Tourenplaner | 🟠 Hoch |
-| Digitize The Planet (DTP) | ✅ Produktiv | Schutzgebiete | 🔴 Sehr hoch |
-| Closures | ✅ Produktiv | Sperrungen | 🟡 Mittel |
-| GeoSphere Austria | 🟡 Geplant | Wetterrisiko | 🔴 Sehr hoch |
-| Meteostat | 🟡 Geplant | Historische Wetterdaten | 🟡 Mittel-Hoch |
-| ALBINA Euregio | ✅ Umgesetzt (mit aktuellen Berichten im Browser geprüft, 04.12.2026) | Lawinenlage | 🔴 Sehr hoch |
-| SLF Schweiz | ✅ Umgesetzt (mit aktuellen Berichten im Browser geprüft, 04.12.2026) | Lawinenlage | 🔴 Sehr hoch |
-| SLF Forschungsdaten | 🔬 Geplant | Unfall-Hotspots | 🔴 Sehr hoch |
-| BMI Alpinpolizei | 🔬 Recherche | Unfallstatistiken | 🟠 Hoch |
-| Tirol Data Hub | 🔬 Recherche | Schutzgebiete, Wildlife | 🟡 Mittel |
-| Basemap.at (Karte, Luftbild, Gelände, Oberfläche) | ✅ Umgesetzt (UX7a, UX7f); Endpunkte im Browser noch zu messen | Basiskarten Österreich, Schummerung | 🟡 Mittel |
-| Freemap, OpenSlopeMap, Freizeitkarte (Kartenkacheln) | 🔬 UX6 entschieden: Freemap und OpenSlopeMap später (Rückfrage beim Betreiber), Freizeitkarte nein | weitere Karten im Kartenmenü | 🟡 Mittel |
-| Leaflet Plugins | ✅ In Umsetzung | Frontend | 🟡 Mittel |
-| Météo-France Lawinenlage | 🔬 Recherche | Lawinenlage FR | 🟠 Mittel |
+| **Wetter** | | | |
+| Open-Meteo (Forecast API) | ✅ Produktiv, Live-Abruf im Browser (`js/weather_api.js`) | Wetter am Punkt, Wetterkarte, Wetter entlang der Route | 🔴 Sehr hoch |
+| GeoSphere Austria C-LAEF über Open-Meteo (`geosphere_seamless`) | 🟡 Produktiv im Modellgebiet (Österreich und Umgebung), Rückfall auf das Standardmodell; Nullgradgrenze fehlt (`freezing_level_height` leer) | Wetter | 🔴 Sehr hoch |
+| GeoSphere Data Hub Nowcast (15 min, 3 h) | 🟡 Produktiv, nur Österreich (`js/nowcast_api.js`); CORS belegt, Antwortzeit gemessen 4 bis über 60 s, die App bricht nach 4 s ab | Niederschlag der nächsten 3 Stunden am Punkt | 🟠 Hoch |
+| Meteostat | 📝 Geplant | Historische Wetterdaten | 🟡 Mittel-Hoch |
+| Meteomatics | 📝 Optional, kommerziell | Erweiterte Wetterdaten | 🟢 Niedrig |
+| Weitere Wetterdienste (MeteoSwiss, DWD, Provinz Bozen, Météo-France, Meteotrentino, ARPA, ARSO) | 🔬 Kurzrecherche 03.12.2026 | Radar, Stationen, Warnungen | 🟢 Niedrig-Mittel |
+| **Höhen und Gelände** | | | |
+| Copernicus GLO-30 über OpenTopography | ✅ Produktiv (`js/dem.js`, seit RI12) | Höhen für Routenanalyse (Profil, Steigung, Exposition) und Punktinfo | 🔴 Sehr hoch |
+| AWS Terrain Tiles (Terrarium) | ✅ Rückfall, wenn Copernicus nicht lesbar ist | Höhen | 🟡 Mittel |
+| swisstopo swissALTI3D 2 m | ✅ Produktiv (CT-3a, CT-3b) | Layer Hangneigung Schweiz, Layer Sonne und Schatten Schweiz | 🟠 Hoch |
+| BEV Höhenraster 5 m und ALS 1 m (Österreich) | ⏸ Nicht im Einsatz; Lizenz nicht bestätigt (Paket AT-1) | vorgesehen: Hangneigung Österreich | 🔴 Sehr hoch |
+| Land Cover (ESA WorldCover, CLC+ Backbone) | 🔬 Recherche (16.11.2026), nichts abgerufen | Geländebedeckung entlang der Route | 🟡 Mittel |
+| **Schutzgebiete, Sperrungen, Wege** | | | |
+| Digitize the Planet (DTP), Schutzgebiete | ✅ Produktiv (manuelle GitHub Action) | Schutzgebietslayer, Popups, Wildlife, Regeln | 🔴 Sehr hoch |
+| Digitize the Planet (DTP), Sperrungen und Hinweise | ✅ Produktiv (GitHub Action alle 3 Stunden), CC0 1.0 | Sperrungen | 🟡 Mittel |
+| OpenStreetMap Overpass API | 📝 Geplant, kein Code im Repository | Infrastruktur, Wegschwierigkeit | 🔴 Sehr hoch |
+| BRouter und OSRM (FOSSGIS), Routing auf OSM-Daten | ✅ Produktiv (Tourenplaner TP-1, 05.12.2026; CORS gemessen) | Routing auf Wegen im Tourenplaner | 🟠 Hoch |
+| Tirol Data Hub | 🔬 Recherche | Sperrungen, Forstwege, Wildlife | 🟡 Mittel |
+| **Lawinenlage** | | | |
+| Euregio-Lawinenreport (ALBINA) | ✅ Produktiv; mit aktuellen Berichten im Browser geprüft 04.12.2026 (90 Regionen) | Lawinenlage | 🔴 Sehr hoch |
+| SLF Schweiz | ✅ Produktiv; geprüft 04.12.2026 (133 Regionen mit Bericht) | Lawinenlage | 🔴 Sehr hoch |
+| Lawinenwarndienst Kärnten (über avalanche.report) | ✅ Produktiv; geprüft 04.12.2026 (28 Regionen) | Lawinenlage | 🔴 Sehr hoch |
+| Sammeldatei lawinen-warnung.eu (Salzburg, Steiermark, Oberösterreich, Vorarlberg), Provider `oesterreich` | 🟡 Registriert, liefert derzeit keine Daten (fehlt in `data/avalanche/index.json`); Lizenz in Klärung | Lawinenlage | 🔴 Sehr hoch |
+| Météo-France (Lawinen) | 🔬 Recherche | Lawinenlage FR | 🟠 Mittel |
 | AINEVA (Italien) | 🔬 Recherche | Lawinenlage IT | 🟠 Mittel |
 | ARSO (Slowenien) | 🔬 Recherche | Lawinenlage SI | 🟠 Mittel |
-| Meteomatics | 🟢 Optional | Erweiterte Wetterdaten | 🟢 Niedrig |
-| Browser Geolocation API | ✅ Verfügbar | Toolbox | 🔴 Sehr hoch |
-| Ephemeris-Daten (SunCalc) | 🟡 Geplant | Toolbox | 🟢 Niedrig-Mittel |
-| Smartphone Sensor APIs | 🟡 Geplant | Mobile Toolbox | 🔴 Sehr hoch |
+| **Unfälle und Absturzrisiko** | | | |
+| SLF Forschungsdaten (Lawinenunfälle) | 🔬 Recherche | Unfall-Hotspots | 🔴 Sehr hoch |
+| BMI Alpinpolizei | 🔬 Recherche | Unfallstatistiken | 🟠 Hoch |
+| Kuratorium für Alpine Sicherheit (Österreich) | 🔬 Recherche | Unfalllayer | 🟠 Hoch |
+| Bayerisches Kuratorium für Alpine Sicherheit | 🔬 Recherche, Quelle nicht ermittelt | Unfalllayer | 🟡 Mittel |
+| Digiway Ausgesetztheitskarte (Euregio) | 🔬 Zugang bekannt, Lizenz nicht angegeben | Absturzrisiko | 🟡 Mittel |
+| **Karten** | | | |
+| OpenStreetMap (Kacheln) | ✅ Produktiv | Basiskarte „Straßenkarte“ | 🔴 Sehr hoch |
+| OpenTopoMap | ✅ Produktiv | Basiskarte „Topokarte“ | 🟠 Hoch |
+| Freemap Outdoor | 🟡 Eingebaut (UX7b); Rückfrage beim Betreiber vor einer Veröffentlichung nicht erfolgt | Basiskarte „Outdoorkarte“ | 🟡 Mittel |
+| basemap.at (Karte, Luftbild, Schummerung Gelände und Oberfläche) | ✅ Eingebaut (UX7a, UX7f); im Browser gemessen 04.12.2026 über `maps.wien.gv.at` | Basiskarten und Schummerung Österreich | 🟡 Mittel |
+| OpenSlopeMap | ⏸ Zurückgestellt (Zustimmung des Betreibers nötig) | Hangneigung als Kartenbild | 🟢 Niedrig |
+| Freizeitkarte OSM | ❌ Abgelehnt (keine Online-Kacheln) | – | – |
+| Leaflet 1.9.4 | ✅ Selbst gehostet (`vendor/leaflet/`), keine Plugins | Kartenbibliothek | 🟡 Mittel |
+| Symbole Lucide und Tabler | ✅ Eingebettet (`js/icon_set.js`), keine Abrufe | Popup-Symbole | 🟢 Niedrig |
+| **Toolbox** | | | |
+| Browser Geolocation API | ✅ Verfügbar (WEB-T4, nur auf Knopfdruck) | Entfernung zum Standort | 🔴 Sehr hoch |
+| Sonnenstand | ✅ Eigener Code (`js/sun_logic.js`), keine externe Quelle, keine Bibliothek (SunCalc nicht im Einsatz) | Sonne und Schatten (Route, Layer) | 🟢 Niedrig-Mittel |
+| OSM Emergency Tags | 📝 Geplant (setzt Overpass voraus) | Rettungspunkte | 🔴 Sehr hoch |
+| Smartphone Sensor APIs | 📝 Geplant (Mobile App) | Mobile Toolbox | 🔴 Sehr hoch |
 
 ---
 
@@ -60,60 +87,70 @@ Die Datenstatus-Leiste (siehe STYLEGUIDE.md, „Datenstatus-Leiste“) zeigt nur
 Nicht dargestellt, weil keine belastbare Grundlage existiert:
 
 - „Aktualisiert vor X Min.“: Es gibt nirgends einen gespeicherten Abrufzeitpunkt, nur den Datenstand.
-- Ein Datum für die Schutzgebiete. Abhilfe wäre ein `generated`-Feld in `scripts/build_geojson.py` (eigenes Arbeitspaket an der Datenpipeline, nicht Teil von D5).
+- Ein Datum für die Schutzgebiete: `scripts/build_geojson.py` schreibt kein `generated`-Feld in die GeoJSON.
 - Kartenkacheln (OpenStreetMap, OpenTopoMap): kein Status außer der bestehenden Warnung bei Ladefehlern.
 
 ---
 
 # 1. WETTER & UNWETTERWARNUNGEN
 
-### GeoSphere Austria (🇦🇹 prioritär)
+### Open-Meteo (🌍 im Einsatz)
 
 | Eigenschaft | Wert |
 |---|---|
-| **URL** | https://data.hub.geosphere.at/ |
-| **Beschreibung** | Österreichisches Meteorologisches Warnungssystem |
-| **Fachlicher Nutzen** | Gewitterwarnungen, Starkregenwarnungen, Windwarnungen, Hitzewarnungen |
-| **Geplanter Einsatz** | Wetterrisiko, Gewitterrisiko, Tourenwarnungen |
-| **Lizenzsituation** | Open Data (CC BY 4.0) ✅ |
+| **URL** | `https://api.open-meteo.com/v1/forecast` (Projekt: https://open-meteo.com/) |
+| **Beschreibung** | Wettervorhersage-Schnittstelle mit vielen Modellen; ohne Angabe wählt Open-Meteo je Ort das beste Modell („best match“, in den Alpen meist ECMWF oder ICON mit 9 bis 11 km Gitter) |
+| **Abruf** | Direkt aus dem Browser, ohne Schlüssel (`js/weather_api.js`, genutzt von `js/weather.js` und `js/route_weather.js`). Eine Abfrage kann mehrere Orte enthalten (kommagetrennt, Antwort als Liste) |
+| **Felder** | `current`: `temperature_2m`, `apparent_temperature`, `precipitation`, `wind_speed_10m`, `wind_gusts_10m`, `weather_code`; `hourly`: `freezing_level_height` (Nullgradgrenze zur aktuellen Stunde); `daily`: `weather_code`, `temperature_2m_max`, `temperature_2m_min`, `precipitation_sum`, `wind_gusts_10m_max`; `wind_speed_unit=kmh`, `timezone=auto`, `forecast_days` 4 (Wetterkarte) bzw. 1 (Route) |
+| **Modellwahl** | Liegen alle Punkte im Gebiet des GeoSphere-Modells (42,98 bis 51,82 °N, 5,49 bis 22,1 °E), fragt die App `models=geosphere_seamless` ab (siehe GeoSphere Austria). Sonst und bei Fehler des Modells: Standard von Open-Meteo |
+| **Datenschutz** | Wetterkarte: Koordinaten auf vier Nachkommastellen gerundet; Route: auf zwei Nachkommastellen, höchstens 6 Stützpunkte, nur auf Knopfdruck (siehe „Zeitstempel und Datenstatus“) |
+| **Lizenzsituation** | Nutzung kostenlos nur für nicht kommerzielle Zwecke (laut Open-Meteo, Recherche UX10, 03.12.2026). Lizenz der Daten im Projekt nicht dokumentiert. Namensnennung „Open-Meteo“ mit Link in der Fußzeile von `app.html` |
+| **Priorität** | 🔴 Sehr hoch |
+| **Status** | ✅ Produktiv |
+
+### GeoSphere Austria (🇦🇹 im Einsatz: C-LAEF über Open-Meteo, Nowcast direkt)
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | Data Hub: https://data.hub.geosphere.at/ · Nowcast: `https://dataset.api.hub.geosphere.at/v1/timeseries/forecast/nowcast-v1-15min-1km` |
+| **Beschreibung** | Datenportal von GeoSphere Austria (Beobachtungen, Klima, Vorhersagemodelle, Nowcast). **Keine Warnungsquelle:** Der Data Hub liefert keine Warnungstexte |
+| **Fachlicher Nutzen** | Feineres Gebirgswetter (1 km statt 9 bis 11 km), Niederschlag der nächsten 3 Stunden |
+| **Lizenzsituation** | CC BY 4.0 ✅; Namensnennung „Datenquelle: GeoSphere Austria - https://data.hub.geosphere.at“ (steht in der Fußzeile) |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 2 (Wetterintegration) |
-| **Zugeordnete Module** | Wetterrisiko, Alpine Risk Engine |
-| **Status** | Geplant |
-| **Abhängigkeiten** | Keine |
-| **Notizen** | Grundlage für Tourenwarnungen und die Risikobewertung |
+| **Zugeordnete Module** | Wetter, Punktinfo, Wetter entlang der Route |
+| **Status** | 🟡 Produktiv mit Einschränkungen (UX10a, UX10b; siehe unten) |
 
-#### Entscheidungsvorlage UX10 (Stand 03.12.2026)
-
-Der Data Hub ist **keine Warnungsquelle**, sondern ein Datenportal (Beobachtungen, Klima, Vorhersagemodelle, Nowcast). Die Zeile oben beschreibt deshalb nur die Absicht; die belegten Eigenschaften:
+**Belegte Eigenschaften (Recherche UX10, 03.12.2026, Messung 04.12.2026):**
 
 | Eigenschaft | Befund | Beleg |
 |---|---|---|
 | Modelle | **C-LAEF** (Ensemble-Modell, deterministischer Lauf) `nwp-v2-1h-1km`, 1 km, stündlich, 60 h, Update alle 3 h; Vorgänger AROME 2,5 km (`nwp-v1-1h-2500m`) ist veraltet, bei Open-Meteo seit 04.11.2026 eingestellt; `nwp-v2-1h-2500m` ebenfalls veraltet, Nachfolger `nwp-v2-1h-1km` (am 24.08.2026 eingeführt, ersetzt ihn Anfang 2027) | Data Hub, Open-Meteo, Changelog |
-| Gebiet | `nwp-v2`: 42,98 bis 51,82 °N, 5,49 bis 22,1 °E (Alpen und Umland), also auch Südtirol und Bayern | Data Hub |
+| Gebiet | `nwp-v2`: 42,98 bis 51,82 °N, 5,49 bis 22,1 °E (Alpen und Umland), also auch Schweiz, Südtirol und Bayern | Data Hub |
 | Nowcast | `nowcast-v1-15min-1km`: 15 min, 3 h voraus, 1 km, Update alle 15 min; nur Österreich (45,5 bis 49,48 °N, 8,1 bis 17,74 °E); Temperatur, Niederschlag, Wind, Feuchte | Data Hub |
-| Lizenz | Frei zugängliche Daten **CC BY 4.0**; Namensnennung „Datenquelle: GeoSphere Austria - https://data.hub.geosphere.at“; Haftungsausschluss (Nutzung auf eigenes Risiko), Verbot rechtswidriger oder diskriminierender Anwendungen; österreichisches Recht, nur die deutsche Fassung bindend | Data Hub „Legal“ |
-| Zugang | REST ohne Konto für offene Datensätze (Anmeldung nur für eingeschränkte); **Schlüssel im Browser nicht nötig**, soweit offene Datensätze: *unbestätigt* | Dokumentation, FAQ |
+| Lizenz | Frei zugängliche Daten **CC BY 4.0**; Haftungsausschluss (Nutzung auf eigenes Risiko), Verbot rechtswidriger oder diskriminierender Anwendungen; österreichisches Recht, nur die deutsche Fassung bindend | Data Hub „Legal“ |
+| Zugang | REST ohne Konto für offene Datensätze (Anmeldung nur für eingeschränkte). Der Nowcast-Abruf aus dem Browser gelingt ohne Schlüssel (Test 03.12.2026) | Dokumentation, Test |
 | Grenzen | 5 Anfragen je Sekunde, **240 je Stunde** (HTTP 429, Kopfzeilen `x-ratelimit-remaining-hour`); Anfragegröße Parameter × Zeitschritte × Orte höchstens 1 Mio. Werte (JSON) | Dokumentation „Request Limit“ |
 | Stabilität | Vorhersagemodus der API ist **„prerelease“**: kann sich inkompatibel ändern; neue Datensätze erscheinen mit neuen Namen (v1, v2) | Dokumentation „Modes“ |
-| CORS | **Belegt** (Messung 04.12.2026): `Access-Control-Allow-Origin: *` für Metadaten und Nowcast, geprüft für die Herkunft GitHub Pages und für 127.0.0.1; Browser-Messung mit `scripts/spike_geosphere.html` | ✅ belegt |
-| Über Open-Meteo | Dasselbe C-LAEF-Modell steht bei Open-Meteo als `models=geosphere_claef_austria` und `geosphere_seamless` (C-LAEF, danach ECMWF bis 15 Tage) zur Verfügung: gleiche Schnittstelle, gleiche Felder, Ergebnis bei Anfragen außerhalb des Gebiets weiterhin ECMWF; kostenlos nur für nicht kommerzielle Nutzung | Open-Meteo |
+| CORS | `Access-Control-Allow-Origin: *` für Metadaten und Nowcast, geprüft für die Herkunft GitHub Pages und für 127.0.0.1 (Browser-Messung 04.12.2026) | ✅ belegt |
+| Über Open-Meteo | Dasselbe C-LAEF-Modell steht bei Open-Meteo als `models=geosphere_claef_austria` und `geosphere_seamless` (C-LAEF, danach ECMWF bis 15 Tage) zur Verfügung: gleiche Schnittstelle, gleiche Felder, außerhalb des Gebiets ECMWF | Open-Meteo |
 
-**Vergleich mit Open-Meteo „best match“ (heute):** Open-Meteo wählt weltweit das beste Modell; in den Alpen ist es meist ECMWF oder ICON mit 9 bis 11 km Gitter. C-LAEF hat 1 km, bildet Täler und Höhenlagen also deutlich besser ab. Das ist für Gebirgswetter der fachliche Gewinn. Offen ist, wie viel besser, das ist mit dem Spike zu messen (Temperatur und Schneefall an drei Orten).
+**UX10a — Wetter aus C-LAEF über Open-Meteo (`js/weather_api.js`):**
+- Für Punkte im Modellgebiet (alle Punkte der Abfrage) fragt die App `models=geosphere_seamless` ab. Lehnt Open-Meteo das ab oder ist die Antwort ohne aktuelle Werte, folgt ein zweiter Versuch ohne Modell (Quelle dann Open-Meteo). Der Rückfall greift nur bei Abruffehlern, nicht bei leeren Einzelfeldern.
+- Die Quelle steht in der Wetterkarte und im Popup („GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo“), bei Rückfall mit Grund („Open-Meteo (GeoSphere-Modell nicht verfügbar: …)“) und als Warnung in der Konsole.
+- Beobachtet: 03.12.2026 Rückfall auf Open-Meteo (Ursache nicht ermittelt); 04.12.2026 erneut zeitweise Rückfall (HTTP 500, Ursache nicht ermittelt) sowie Antworten mit Modell in Innsbruck, Zillertal und Zürich.
+- **Befund Nullgradgrenze (04.12.2026):** `freezing_level_height` ist bei `geosphere_seamless` für alle Stunden leer (Open-Meteo liefert `null`). Die Nullgradgrenze fehlt daher im GeoSphere-Wetter und in der Routen-Wetteransicht (beide nutzen dieselbe Abfrage); die Anzeige zeigt „–“.
+- Fachlicher Unterschied zu „best match“: C-LAEF hat 1 km statt 9 bis 11 km und bildet Täler und Höhenlagen feiner ab. Wie viel besser die Werte in den Alpen sind, ist nicht gemessen.
 
-**Empfehlung:**
-1. **UX10a (vorgeschlagen, klein):** Das Wetter am Punkt und das Wetter der Seitenleiste fragen bei Open-Meteo `models=geosphere_seamless` ab, wenn der Punkt im Gebiet liegt (Österreich und Umgebung), sonst wie bisher. Keine neue Schnittstelle, kein Schlüssel, kein neues CORS-Risiko, gleiche Auswertung in `js/weather_api.js`. Anzeige erhält die Quellenzeile „Wetter: GeoSphere Austria (C-LAEF) über Open-Meteo“ mit der Namensnennung oben. Voraussetzung: Spike zeigt gleichwertige Felder (Nullwerte bei Nullgrenze und Schneefall).
-2. **UX10b (nur nach Spike, optional):** Nowcast (Niederschlag in den nächsten 3 Stunden) direkt vom Data Hub, falls CORS erlaubt ist. Beachten: 240 Anfragen je Stunde und Nutzer, Vorhersagemodus „prerelease“, nur Österreich.
-3. **Nicht jetzt:** Wetterrisiko-Bewertung und Warnungen (der Data Hub liefert keine Warnungstexte; Wetterwarnungen kommen als eigenes Paket aus einer anderen Quelle).
+**UX10b — Nowcast direkt vom Data Hub (`js/nowcast_api.js`):**
+- Abfrage `parameters=rr`, `output_format=geojson`, Punkt auf zwei Nachkommastellen gerundet, nur in Österreich; 4 s Zeitgrenze, 5 Minuten Zwischenspeicher je 1-km-Zelle (höchstens 30 Einträge), 10 Minuten Pause nach HTTP 429.
+- Parameter `rr` bestätigt (Test 03.12.2026). Einheit: Annahme mm je 15-Minuten-Schritt (nicht belegt); ab 0,1 mm gilt ein Schritt als nass.
+- **Antwortzeit (Messung 04.12.2026):** 4 bis über 60 s. Die App bricht nach 4 s ab; dann erscheint keine Nowcast-Zeile, das Wetter bleibt vollständig. Das Wetter wartet nie auf den Nowcast. Ein Fehlschlag jeder Art ergibt keine Anzeige, nie eine falsche Zahl.
+- **Datenschutz:** Der gerundete Klickpunkt (nur Österreich) geht zusätzlich direkt an GeoSphere Austria. Das Wetter entlang der Route fragt nur Open-Meteo an, keinen Nowcast.
 
-**Umsetzung (03.12.2026, auf Wunsch vor der Messung):** UX10a und UX10b sind eingebaut und mit Attrappen getestet, **nicht gegen die echten Dienste**. Die Anwendung ist so gebaut, dass eine falsche Annahme nichts kaputt macht:
-- **UX10a:** `js/weather_api.js` fragt für Punkte im Gebiet (alle Punkte der Abfrage) `models=geosphere_seamless` ab. Lehnt Open-Meteo das ab oder ist die Antwort unbrauchbar, folgt automatisch ein zweiter Versuch ohne Modell (Quelle dann Open-Meteo). Die Quelle steht in der Wetterkarte und im Popup („GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo“), die Namensnennung in der Fußzeile und auf der Landingpage. Die Nullgradgrenze kann beim Modell fehlen (in der Variablenliste nicht aufgeführt); sie wird dann als „–“ angezeigt.
-- **Rückfall sichtbar:** Wird das Modell nicht benutzt, nennt die Quellenzeile den Grund (z. B. „HTTP 400: …“) und die Konsole eine Warnung. Erster Test am 03.12.2026: Nowcast funktioniert (CORS und `rr` bestätigt), das Modell fiel auf Open-Meteo zurück (Ursache offen). **Messung 04.12.2026:** Der Browser sah erneut einen Rückfall (Konsole: HTTP 500, Ursache offen). Zusätzlich ist `freezing_level_height` bei `geosphere_seamless` für alle Stunden leer (Open-Meteo liefert `null`); die Nullgradgrenze fehlt im GeoSphere-Wetter und in der Routen-Wetteransicht, weil beide dieselbe Abfrage nutzen. Die Behebung ist offen und braucht eine Entscheidung (z. B. Nullgradgrenze aus dem Standardmodell nachladen).
-- **UX10b:** `js/nowcast_api.js` ruft den Nowcast direkt ab (`parameters=rr`, Punkt auf zwei Nachkommastellen gerundet, nur in Österreich, 4 s Zeitgrenze, 5 Minuten Zwischenspeicher je 1-km-Zelle, 10 Minuten Pause nach HTTP 429). Fehlschlag jeder Art (CORS blockiert, anderer Parametername, Zeitüberschreitung, unlesbar) ergibt null: dann erscheint keine Nowcast-Zeile und das Wetter bleibt vollständig. Das Wetter wartet nie auf den Nowcast.
-- **Datenschutz:** Neu geht der gerundete Klickpunkt (nur Österreich) zusätzlich direkt an GeoSphere Austria (nicht nur an Open-Meteo). Der Hinweis zum Wetter entlang der Route bleibt gültig: dort wird weiterhin nur Open-Meteo angefragt, kein Nowcast.
-- **Noch zu bestätigen mit `scripts/spike_geosphere.html` und beim ersten Test:** (1) CORS des Data Hubs; (2) Parametername `rr` und Einheit (Annahme: mm je 15-Minuten-Schritt); (3) dass `geosphere_seamless` die benötigten Felder liefert; (4) ob die Nowcast-Summe plausibel ist (Vergleich mit dem Regenradar).
+**Voraussetzungen der Nutzung:** Die Anwendung bleibt nicht kommerziell (Open-Meteo verlangt sonst eine Lizenz); bei einer Veröffentlichung Namensnennung beider Quellen (steht in der Fußzeile).
 
-**Annahmen, die noch bestätigt werden müssen:** (a) Die Anwendung bleibt nicht kommerziell; Open-Meteo verlangt sonst eine Lizenz. (b) Die Seite wird nicht veröffentlicht oder nur mit Namensnennung beider Quellen. (c) Der Spike bestätigt CORS und Felder.
+**Nicht im Einsatz:** Wetterwarnungen und eine Wetterrisiko-Bewertung (der Data Hub liefert keine Warnungstexte; eine Warnungsquelle ist nicht festgelegt).
 
 ### Meteostat
 
@@ -123,89 +160,131 @@ Der Data Hub ist **keine Warnungsquelle**, sondern ein Datenportal (Beobachtunge
 | **Beschreibung** | Historische Wetterdaten-Plattform |
 | **Fachlicher Nutzen** | Historische Wetterdaten, Niederschlagsverlauf, Steinschlag-/Murenerkennung |
 | **Geplanter Einsatz** | Indikatoren für Steinschlag/Muren |
-| **Lizenzsituation** | Open Data (kostenlos) ✅ |
+| **Lizenzsituation** | Nicht geprüft (frühere Fassungen dieses Dokuments nannten widersprüchlich „Open Data (kostenlos)“ und „CC0“, beides unbelegt) |
 | **Priorität** | 🟡 Mittel-Hoch |
 | **Roadmap-Phase** | Phase 3 (Gefahrenmodellierung) |
 | **Zugeordnete Module** | Geländeanalyse, Alpine Risk Engine |
-| **Status** | Geplant |
+| **Status** | 📝 Geplant, kein Code |
 | **Abhängigkeiten** | DEM (für Murensimulation) |
-| **Notizen** | Historische Kontextualisierung für Risikokalibrierung |
 
 ---
 
 # 2. GELÄNDEMODELLE & TOPOGRAPHIE
 
-### Austrian DEM / DGM (🇦🇹 Basis)
+### Höhenquellen: Einsatz und Kandidaten (RI11, Entscheidung E7)
 
-| Eigenschaft | Wert |
-|---|---|
-| **URL** | https://www.data.gv.at/ |
-| **Beschreibung** | Österreichisches Digitales Geländemodell. Die frühere Angabe „10 m, CC BY 4.0“ war nicht belegt: das 10-m-DGM stammt aus älterem Projekt unter CC BY 3.0 AT (aktuelle Verfügbarkeit unbestätigt); belegt ist das BEV-Höhenraster ALS DTM/DSM, 1 m, CC BY 4.0, 55 Kacheln zu 50 km, EPSG:3035 (RI11, 17.11.2026) |
-| **Fachlicher Nutzen** | Hangneigung, Exposition, Steilheit, Geländeanalyse, Absturzrisiko-Berechnung |
-| **Geplanter Einsatz** | Risk Engine, GPX Analyse, Gefahrenmodelle |
-| **Lizenzsituation** | BEV ALS: CC BY 4.0 ✅; DGM 10 m: CC BY 3.0 AT (früher Stand) |
-| **Priorität** | 🔴 Sehr hoch |
-| **Roadmap-Phase** | Phase 1 (Grundlagen) |
-| **Zugeordnete Module** | Geländeanalyse, GPX Analyse, Alpine Risk Engine |
-| **Status** | BEV ist für Österreich als nachrangige Qualitätsstufe vorgesehen (E7), noch nicht im Einsatz; im Einsatz ist Copernicus GLO-30 über OpenTopography (RI12, `js/dem.js`) |
-| **Abhängigkeiten** | Keine (unabhängig) |
-| **Notizen** | Fundamentales Datenset für alle geometrischen Analysen. Die Quellenentscheidung E7 (RI11) ist bestätigt und mit Messungen belegt; Begründung und Messwerte in `ROUTE_INTELLIGENCE_PLAN.md` |
+Quellenentscheidung E7 (bestätigt 26.11.2026): Copernicus GLO-30 über OpenTopography als alpenweite Quelle, swissALTI3D 2 m als Regionsquelle Schweiz, BEV als nachrangige Qualitätsstufe für Österreich, AWS Terrain Tiles als Ausweichlösung. Der GeoTIFF-Leser `js/dem_tiff.js` liest gekachelte und gestreifte Dateien, unkomprimiert und Deflate; BigTIFF und LZW meldet er als „nicht unterstützt“ (dann springen die Terrain Tiles ein). Die swissALTI3D-Kacheln (LZW) liest ein eigener Leser in `js/slope_reference_logic.js`.
 
-### Weitere DEM-Kandidaten (RI11, nur Recherche, kein Code)
-
-| Quelle | Art, Auflösung | Abdeckung | Lizenz, Namensnennung | Stand |
+| Quelle | Art, Auflösung | Abdeckung | Lizenz, Namensnennung | Status und Messungen |
 |---|---|---|---|---|
-| Copernicus DEM GLO-30 / GLO-90 (COG auf AWS) | DSM, 30 m / 90 m | global | frei nutzbar, Namensnennung nach Anbietertext | Direktabruf von AWS aus dem Browser nicht möglich (CORS fehlt, 17. und 26.11.2026 gemessen, URL bestätigt); 42 MB je 1°-Kachel. Der Abruf läuft stattdessen über die OpenTopography-Kopie (siehe oben, E7) |
-| Copernicus GLO-30 bei OpenTopography (S3-kompatibler Bucket `opentopography.s3.sdsc.edu`, Pfad `/raster/COP30/`) | DSM, 30 m | global | wie Copernicus; Version DGED 2023_1, seit 23.07.2024 direkt von ESA (laut Anbieterseite, 26.11.2026 recherchiert); Nutzungsbedingungen von OpenTopography noch zu lesen | **E7: alpenweiter Rückfall (bestätigt 26.11.2026), seit RI12 im Einsatz (`js/dem.js`).** Aus dem Browser gemessen: `https://opentopography.s3.sdsc.edu/raster/COP30/COP30_hh/Copernicus_DSM_10_N47_00_E012_00_DEM.tif` liefert 200 und 206 mit CORS, 57,4 MB je 1°-Kachel. Kachelung, Kompression und Übersichtsstufen der echten Datei noch nicht im Browser geprüft (der Leser unterstützt gekachelt und gestreift, unkomprimiert und Deflate; sonst springen die Terrain Tiles ein). Haftungshinweis und DOI stehen in der Fußzeile von `app.html`. Lizenz: Copernicus-GLO-30-Lizenz mit Haftungshinweis bei Weitergabe; Zitierhinweis (DOI 10.5069/G9028PQB) und OpenTopography-Bedingungen vor Einbau übernehmen. RI13a rechnet die Neigung aus Copernicus GLO-30 (Rückfall Terrain Tiles) im 3x3-Fenster mit 30 m Schritt; keine neue Quelle. |
-| BEV ALS DTM (Kachelschema `https://data.bev.gv.at/download/ALS/DTM/<Stichtag>/ALS_DTM_CRS3035RES50000mN<N>E<E>.tif`) | DTM, 1 m | Österreich | CC BY 4.0 (Standardlizenz laut Metadatensatz), Namensnennung BEV | URL-Schema und Lizenz belegt (Metadaten, Stichtag 15.09.2025). Aus dem Browser gemessen (26.11.2026): 200 und 206, CORS funktioniert, aber **8,09 GB je 50-km-Kachel**. E7: nachrangige Qualitätsstufe, nur mit Teilabruf (Kachelung und Übersichtsstufen vorher am TIFF-Kopf prüfen) |
-| swisstopo swissALTI3D | DTM, 0,5 m / 2 m | Schweiz | Open Government Data seit 01.03.2021: freie Nutzung auch kommerziell, Quellenangabe Pflicht, bei übermäßiger Nutzung kann der Zugang eingeschränkt werden (swisstopo-Nutzungsbedingungen, 26.11.2026 recherchiert; konkreter Wortlaut der Quellenangabe vor Einbau übernehmen) | **E7: Regionsquelle Schweiz (bestätigt 26.11.2026), 2-m-Fassung.** Kachelabruf mit Range aus dem Browser gemessen (0,5 m: 2,72 MB je km², 2 m: 177 KB je km², GeoTIFF cloud-optimized, LV95) |
-| AWS Terrain Tiles (terrarium, GeoTIFF) | gemischt, bis ca. 10 m | global | mehrere Namensnennungen, u. a. DGM Österreich CC BY 3.0 AT; Anbieterhinweis „für EC2 gedacht“ | Vorläufige Ausweichlösung (E7); Abruf aus dem Browser gemessen: funktioniert (Zoom 10: PNG 153 KB, GeoTIFF 257 KB je Kachel) |
-| Open-Meteo Elevation API | Punkthöhen, 90 m | global | wie Open-Meteo | nur Einzelhöhen, nicht für das Geländemodell |
+| **Copernicus GLO-30 bei OpenTopography** (S3-kompatibler Bucket `opentopography.s3.sdsc.edu`, Pfad `/raster/COP30/COP30_hh/`) | DSM, 30 m | global | Copernicus-GLO-30-Lizenz mit Haftungshinweis bei Weitergabe; Zitierhinweis DOI 10.5069/G9028PQB; Version DGED 2023_1, seit 23.07.2024 direkt von ESA (laut Anbieterseite, 26.11.2026). Haftungshinweis und DOI stehen in der Fußzeile von `app.html`. Nutzungsbedingungen von OpenTopography: im Projekt nicht dokumentiert | ✅ **Im Einsatz seit RI12** (`js/dem.js`, `js/dem_logic.js`): Höhen für Routenprofil, Steigung (RI13a: 3x3-Fenster, 30 m Schritt), Exposition (RI14a) und Punktinfo (UX4a, mit Hinweis auf Modellhöhe). Aus dem Browser gemessen: `https://opentopography.s3.sdsc.edu/raster/COP30/COP30_hh/Copernicus_DSM_10_N47_00_E012_00_DEM.tif` liefert 200 und 206 mit CORS, 57,4 MB je 1°-Kachel. Kachelung, Kompression und Übersichtsstufen der echten Datei sind nicht im Browser geprüft |
+| AWS Terrain Tiles (Terrarium-PNG, `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/`) | gemischt, bis ca. 10 m; App nutzt Zoom 12 (ca. 26 m je Pixel auf 47° Breite) | global | mehrere Namensnennungen, u. a. DGM Österreich CC BY 3.0 AT; Anbieterhinweis „für EC2 gedacht“; Nennung „AWS Terrain Tiles“ in der Fußzeile | ✅ **Rückfall** (E7). Abruf aus dem Browser gemessen: funktioniert (Zoom 10: PNG 153 KB, GeoTIFF 257 KB je Kachel); UX7d: Holen 300–400 ms kalt, 40 ms aus dem Cache |
+| **swisstopo swissALTI3D** | DTM, 0,5 m / 2 m | Schweiz | Open Government Data seit 01.03.2021: freie Nutzung auch kommerziell, Quellenangabe Pflicht, bei übermäßiger Nutzung kann der Zugang eingeschränkt werden (swisstopo-Nutzungsbedingungen, 26.11.2026). Quellenangabe in der App: „swisstopo swissALTI3D“ | ✅ **Im Einsatz (2-m-Fassung)** für die Layer Hangneigung Schweiz (CT-3a) und Sonne und Schatten Schweiz (CT-3b); Abruf siehe nächster Abschnitt. Gemessen 26.11.2026: 0,5 m 2,72 MB je km², 2 m 177 KB je km² (Kachelabruf mit Range), GeoTIFF cloud-optimized, LV95 |
+| BEV ALS DTM (Kachelschema `https://data.bev.gv.at/download/ALS/DTM/<Stichtag>/ALS_DTM_CRS3035RES50000mN<N>E<E>.tif`) | DTM, 1 m, BigTIFF, EPSG:3035, 50-km-Kacheln (55 Kacheln) | Österreich | CC BY 4.0 (Standardlizenz laut Metadatensatz, Stichtag 15.09.2025), Namensnennung BEV | ⏸ Nicht im Einsatz (siehe „Höhendaten Österreich“). Gemessen 26.11.2026: 200 und 206, CORS funktioniert, aber **8,09 GB je 50-km-Kachel**; BigTIFF wird von `js/dem_tiff.js` nicht gelesen |
+| Copernicus DEM GLO-30 / GLO-90 (COG auf AWS) | DSM, 30 m / 90 m | global | frei nutzbar, Namensnennung nach Anbietertext | Nicht verwendet: Direktabruf aus dem Browser nicht möglich (CORS fehlt, gemessen 17. und 26.11.2026); 42 MB je 1°-Kachel |
+| Open-Meteo Elevation API | Punkthöhen, 90 m | global | wie Open-Meteo | Nicht verwendet: nur Einzelhöhen, nicht für das Geländemodell |
+
+Die frühere Angabe „Austrian DEM 10 m, CC BY 4.0“ war nicht belegt: Das 10-m-DGM (geoland) stammt aus einem älteren Projekt unter CC BY 3.0 AT und ist durch die BEV-Daten ersetzt (RI11, 17.11.2026).
+
+### swissALTI3D: Abruf durch die Layer Hangneigung und Sonne und Schatten Schweiz (CT-3a, CT-3b)
+
+- **Format:** 2 m, GeoTIFF, LZW, CORS `*` (`data.geo.admin.ch`). Seit 05.12.2026 Höhenquelle des Layers Hangneigung Schweiz (CT-3a), davor Referenz der Prüfung HN-1. Seit CT-3b nutzt der Layer Sonne und Schatten Schweiz dieselben Kacheln (gemeinsamer Abruf und Zwischenspeicher); die Kacheln werden blockweise (256 m) erst bei Bedarf entpackt.
+- **Anfragen** (nur solange ein Layer eingeschaltet ist und ab Zoomstufe 15): (a) Kachelliste (STAC) je 5-km-Block: GET `https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=<west>,<süd>,<ost>,<nord>&limit=100` (JSON, klein; je Kachel die neueste Ausgabe, Jahr wechselt je Kachel, 2019 bis 2023 beobachtet); (b) Kacheln: GET `https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_<Jahr>_<E>-<N>/swissalti3d_<Jahr>_<E>-<N>_2_2056_5728.tif` (1 km², etwa 1,1 bis 1,2 MB, 500 x 500 Zellen zu 2 m).
+- **Mengen:** Desktop (1440 x 900) Zoom 15 etwa 30 Kacheln (etwa 35 MB, 9 bis 10 s), Zoom 14 etwa 100 Kacheln (24 s); mobil (390 px) Zoom 15 etwa 12 Kacheln. Zwischenspeicher im Arbeitsspeicher (64 Kacheln), kein Dauerspeicher.
+- **Gebiet:** Außerhalb eines groben Rechtecks um die Schweiz (45,80 bis 47,85 N, 5,90 bis 10,60 O) erfolgt keine Anfrage.
+- **Datenschutz:** swisstopo erhält IP-Adresse und die Rechtecke der angefragten Kacheln (Kartenausschnitt), keine Cookies, keine Nutzerdaten.
+- **Lizenz und Grenzen:** Open Government Data, Quellenangabe „swisstopo swissALTI3D“ in Kartenquelle, Fußzeile und Legende. Dienstverfügbarkeit nicht zugesichert; bei Ausfall zeigt der Layer „Höhendaten nicht abrufbar“.
+
+### Hangneigung: Messungen (UX7d 03.12.2026, HN-1 05.12.2026)
+
+Verfahren und Prüfung im Detail: [METHODEN.md](METHODEN.md), Abschnitte „Hangneigung entlang der Route (RI13)“ und „Kartenlayer Hangneigung und Sonne und Schatten Schweiz (CT-3a, CT-3b)“.
+
+| Punkt | Stand |
+|---|---|
+| Verfahren | Neigung im Browser aus Höhenrastern (Horn-Verfahren, `js/slope_logic.js`), Klassen ab 30° |
+| Referenz | swisstopo „Hangneigung ab 30°“ (`ch.swisstopo.hangneigung-ueber_30`, Open Government Data) für die Schweiz. Abfrage über „identify“ nicht möglich („No GeoTable“), Vergleich über das Pixel der WMTS-Kachel |
+| Messung 1 (03.12.2026, AWS Terrain Tiles) | Höhenkacheln per CORS lesbar; Holen 300–400 ms (kalt) bzw. 40 ms (Cache), Rechnen ca. 60 ms je Kachel. Vergleich an 8 Punkten: 5 stimmen überein (Eiger-Nordwand und vier flache Punkte); Bernina-Flanke unterschätzt (16° statt über 30°, Glättung durch 26-m-Zellen), Matterhorn-Nordseite überschätzt (35° gegen „nicht über 30°“); der Punkt „Engadin Talboden“ liegt vermutlich am Hang (Koordinate nicht überprüft). Fazit: für Übersicht brauchbar, als Lawinenhinweis zu grob |
+| Messung 3 (03.12.2026, Zoom 12/13/14) | je 6 von 9 Punkten, immer dieselben drei Abweichungen; feinere Zoomstufen helfen nicht, weil die Quelldaten etwa 10 m auflösen |
+| HN-1 (05.12.2026) | Hangneigung gegen swissALTI3D (2 m) an 5472 Punkten in 16 Schweizer Kacheln geprüft, Freigabeschwelle mit fünf Bedingungen ab 30°. AWS Terrain Tiles und Copernicus GLO-30 bestehen nicht (Recall 0,52 bzw. 0,65, Fläche 0,63 bzw. 0,76 der Referenz). Eine 2-m-Quelle mit Fenster 20 m oder kleiner besteht (Recall 0,84, Präzision 0,90, Kappa 0,80). Messseite `scripts/spike_hangneigung_ref.html`, Logik `js/slope_reference_logic.js`, Tests `scripts/test_slope_reference_logic.html` |
+| CT-3a (05.12.2026) | Layer Hangneigung Schweiz mit swissALTI3D 2 m, Fenster 20 m; Vergleich mit swisstopo „Hangneigung ab 30°“ bei Zoom 15: Recall 0,96 bis 0,97, Präzision 0,91 bis 0,96 |
+| Fachliche Grenzen | Zellgröße 26 bis 30 m (Terrain Tiles, Copernicus) glättet Rinnen und Kanten (lawinenrelevante Hänge werden eher unterschätzt); Oberflächenmodell (Copernicus): Wald und Gebäude erscheinen steiler. Hangneigung ist **keine Lawinenlage** und wird nicht so benannt |
+| Lizenz abgeleiteter Darstellung | swissALTI3D: Open Government Data, Ableitungen mit Quellenangabe zulässig. Terrain Tiles und Copernicus: für eine daraus berechnete Kartenebene nicht abschließend geklärt (Terrain Tiles tragen mehrere Namensnennungen, u. a. DGM Österreich CC BY 3.0 AT; Copernicus verlangt eine Quellenangabe in der Art „Contains modified Copernicus … data“, Wortlaut nicht geprüft). Ein Kartenlayer aus diesen Quellen ist nicht gebaut |
+
+### Höhendaten Österreich (Recherche und Messung 03.12.2026, Paket AT-1)
+
+Status: Keine österreichische Höhenquelle im Einsatz. Lizenz des BEV-Rasters 5 m nicht bestätigt (Metadatensatz CC BY 4.0, Produktblatt ohne Lizenzangabe, verweist auf UrhG und BEV-Bedingungen). Messseite für AT-1: `scripts/spike_hangneigung_at.html`. Koordinatensysteme und Quellen: [METHODEN.md](METHODEN.md), Abschnitt „Höhendaten Österreich (BEV)“.
+
+| Quelle | Auflösung, Zugang | Lizenz | Befund |
+|---|---|---|---|
+| BEV Digitales Geländehöhenmodell, Höhenraster 5 m (`EL.GridCoverage_R5`) | 5 m, ganz Österreich, photogrammetrisch, Stand 2020, nicht mehr aktualisiert. Download `https://data.bev.gv.at/download/DGM/Hoehenraster/DGM_R5.tif` (COG, 20 GB, EPSG:31287); öffentlicher WMS `https://data.bev.gv.at/geoserver/INSdataEL/wms` (EPSG:31287, laut Fähigkeitenabruf auch 3857) | CC BY 4.0 laut Metadatensatz; Produktblatt ohne Lizenz; WMS: `Fees NONE`, `AccessConstraints NONE`; Wortlaut der Namensnennung nicht angegeben | WMS und WCS per CORS erreichbar, liefern aber **keine Höhenwerte**: WMS als `image/geotiff`/`image/tiff` nur 8-Bit-Bilder (gestylt), 16-Bit-PNG nicht unterstützt; WCS 1.0.0 und 2.0.1 liefern Fehler, keine Abdeckungen aufgelistet (Messung 2, 03.12.2026). Nutzbar bliebe nur das direkte Lesen der COG-Datei mit eigener Umrechnung aus EPSG:31287 |
+| BEV ALS DTM 1 m (Laserscan) | Kacheln zu 50 km, EPSG:3035, BigTIFF, 8 GB je Kachel, Schema `https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN<N>E<E>.tif` (Innsbruck: `N2650000E4400000`); CORS und Range gemessen. Der WMS `EL-ALS-DTM` verlangt eine **Registrierung** (wsa.bev.gv.at) und scheidet für eine freie Ebene aus | CC BY 4.0 (Standardlizenz laut Metadaten) | feinste Daten; Kompression und Übersichtsstufen nicht geprüft; für ganz Österreich nicht in einem statischen Webauftritt auslieferbar; vorgesehen als Referenz der Messung in AT-1 |
+| Land Tirol Laserscan (DGM/DOM bis 50 cm) | Download je Blatt (GeoTIFF), landesweit als GeoTIFF, WCS ohne Kachelraster (Adresse auf der Seite nicht genannt) | „frei und kostenlos“; Open-Data-Bedingungen des Landes: CC BY 4.0, Namensnennung „Datenquelle: Land Tirol - data.tirol.gv.at“, Hinweis an opendata@tirol.gv.at, wo Anwendungen mit den Daten zu finden sind; ob die Laserscandaten darunter fallen, ist nicht belegt | nur Tirol; Lizenz und Dienst nicht bestätigt |
+| geoland DGM 10 m (alte Länder-Zusammenstellung) | 10 m | CC BY 3.0 AT | durch das BEV-Raster ersetzt, nicht weiter verfolgt |
+
+### Land Cover / Geländebedeckung (🔬 Recherche 16.11.2026)
+
+Angaben aus den Produktseiten der Anbieter; nichts abgerufen oder angebunden. Status: Recherche, keine Quelle entschieden (Entscheidung E15 offen).
+
+| Quelle | Inhalt und Auflösung | Abdeckung | Lizenz und Zugang (laut Produktseite) | Einschätzung |
+|---|---|---|---|---|
+| **ESA WorldCover** 2020 (v100) und 2021 (v200), Sentinel-1/-2 | 10 m, 11 Klassen (u. a. Baumbedeckung, Strauchland, Grünland, vegetationsarm, Schnee und Eis, Gewässer, Feuchtgebiet, Moos und Flechten) | global | CC BY 4.0; öffentlich auf AWS (`esa-worldcover`, eu-central-1, ohne Anmeldung), STAC-Endpunkt, Kachel-Downloads. Änderungen 2020 → 2021 nicht als echte Veränderung lesen (andere Algorithmusversion) | Hauptkandidat: einheitlich für alle Alpenländer, klare Lizenz |
+| **CLC+ Backbone 2021** (Copernicus Land Monitoring Service) | 10 m, EPSG:3035, 11 Klassen (u. a. Nadel- und Laubbäume, niedrigwüchsige Gehölze, krautig, vegetationsarm, Schnee und Eis) | EEA38 | frei und offen nach Copernicus-Datenpolitik; Quellenangabe Pflicht. GeoTIFF (rund 7 GB) oder Download-API, WMS vorhanden. Zielgenauigkeit 90 % | Hauptkandidat (trennt Nadel- und Laubwald); Abruf ohne Backend wegen Dateigröße ungeklärt |
+| Copernicus HRL Tree Cover Density | 10 m, jährlich ab 2018, Baumbedeckung in Prozent | paneuropäisch | Lizenz auf der Produktseite nicht genannt | Ergänzung für die Waldgrenze |
+| CORINE Land Cover 2018 | 100 m, Mindestkartierfläche 25 ha, 44 Klassen | Europa | frei und offen (Copernicus-Datenpolitik) | zu grob für Routen, nur Vergleich |
+| BEV Land Cover (Österreich), swissTLM3D und Arealstatistik (Schweiz) | 20 cm (BEV) bzw. Vektor | national | BEV: Lizenz auf der Seite nicht genannt; Schweiz: offene Verwaltungsdaten, im Einzelfall | Ländermodule, nachrangig |
 
 ---
 
 # 3. SCHUTZGEBIETE & REGELN
 
-### Digitize The Planet (DTP)
+### Digitize The Planet (DTP) — Schutzgebiete
 
 | Eigenschaft | Wert |
 |---|---|
-| **URL** | https://digitizetheplanet.org/ |
-| **API** | https://platform.digitizetheplanet.org/api/v2/ |
-| **Beschreibung** | Globale Schutzgebietsdatenbank |
-| **Fachlicher Nutzen** | Schutzgebiete (Nationalpark, Naturschutzgebiet, Wildruhezone, Winterruhezone) mit Regeln und Wildlife |
-| **Geplanter Einsatz** | Schutzgebietslayer, Popupinformationen, Tourenanalyse |
-| **Lizenzsituation** | 🔬 Zu recherchieren |
+| **URL** | Website https://digitizetheplanet.org/ · Plattform https://platform.digitizetheplanet.org/ · API https://platform.digitizetheplanet.org/api/v2/ (Dokumentation https://platform.digitizetheplanet.org/en/api/docs/) |
+| **Beschreibung** | Schutzgebietsdatenbank mit Regeln und Schutzgütern |
+| **Fachlicher Nutzen** | Schutzgebiete (Nationalpark, Naturschutzgebiet, Wildruhezone, Winterruhezone u. a.) mit Regeln und Wildlife |
+| **Lizenzsituation** | Für die Schutzgebietsdaten im Projekt **nicht geklärt** (Nutzungsbedingungen, Veröffentlichungsrechte, Kartenintegration und Namensnennung nicht dokumentiert; die Fußzeile nennt DTP nur für Sperrungen und Hinweise) |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 1 (Grundlagen) |
-| **Zugeordnete Module** | Schutzgebiete, Alpine Risk Engine |
+| **Zugeordnete Module** | Schutzgebiete, Popups, Entlang der Route, Alpine Risk Engine |
 | **Status** | ✅ Produktiv |
-| **Abhängigkeiten** | Keine |
+| **Aktualisierungsintervall der Quelle** | unbekannt |
 
-**Lokale Dateien:**
-```
-data/protected_areas_alps.geojson
-data/wildlife_entities.json
-data/wildlife_probe.json
-```
+**Aktualisierung:** GitHub Action „Schutzgebiete aktualisieren“ (`.github/workflows/update-protected-areas.yml`), nur manuell („Run workflow“), Zeitgrenze 180 min. Ablauf: Tests (`scripts/test_fetch_wildlife.py`, `scripts/test_build_geojson.py`) → `scripts/fetch_wildlife.py` (Wildlife-Namen) → `scripts/fetch_protected_area_details_v2.py` (Details je Schutzgebiet, liest `data/protected_areas.json`, schreibt die nicht eingecheckte Zwischendatei `data/protected_areas_alps.json`) → `scripts/build_geojson.py` (optional `--wildlife-key`) → Commit von `data/wildlife_entities.json`, `data/wildlife_probe.json`, `data/protected_areas_alps.geojson`. Die Ausgangsliste `data/protected_areas.json` und `data/protected_area_categories.json` schreibt `scripts/fetch_protected_areas.py` (in keinem Workflow, manuell; Stand der Datei: 21.10.2026).
 
-**Skripte:**
-```
-scripts/fetch_wildlife.py
-scripts/fetch_protected_area_details_v2.py
-scripts/build_geojson.py
-scripts/test_build_geojson.py
-```
+**Verwendete Daten:**
+- Schutzgebiete: UUID, Name, Kategorie, Beschreibung, Geometrie
+- Wildlife: Verknüpfungen Schutzgebiet → Schutzgut (`protected_entity_id`) über `GET /wildlife` (`id` = Verknüpfung, `protected_area_uuid`, `protected_entity_id`). Die `id` eines Wildlife-Eintrags in den Gebietsdetails ist die Verknüpfungs-ID. Namen und Art der Schutzgüter (`type`: `FAUNA`, `FLORA`, `HABITAT`) über `GET /protected-entities` (8079 Einträge, alle 564 benötigten aufgelöst). Nur Namen, die die API zusammen mit der Kennung liefert; keine eigenen Zuordnungstabellen (`scripts/wildlife_lookup.py`)
+- Regeln: ausgeschriebener Regeltext der API (`text_de`, sonst `text`, sonst `text_en`); Regeln ohne Text werden weggelassen
 
-**Aktualisierung:** Manuelle Aktualisierung über GitHub Action ✅
+**Lokale Dateien:** `data/protected_areas_alps.geojson` (von der App geladen), `data/wildlife_entities.json`, `data/wildlife_probe.json`, `data/protected_areas.json` (Rohliste), `data/protected_area_categories.json`
 
-**Details:** Siehe [WILDLIFE_ANALYSE.md](WILDLIFE_ANALYSE.md) für Tiernamen-Auflösung (Verknüpfungen, Namen, Art `FAUNA`/`FLORA`/`HABITAT`)
+**Verwendung im Projekt:** Schutzgebietslayer, Popups (Wildlife, Regeln), Entlang der Route, Befund-Zusammenfassung
+
+**Details:** [WILDLIFE_ANALYSE.md](WILDLIFE_ANALYSE.md) (Tiernamen-Auflösung, Prüfung an echten Daten, Grenzen; Abschnitt 7)
+
+### Digitize The Planet (DTP) — Sperrungen und Hinweise (Closures)
+
+| Eigenschaft | Wert |
+|---|---|
+| **API** | `https://platform.digitizetheplanet.org/api/v2/closures-and-notices` (Standardliste und `?fields=uuid,name,type,geometry`, über die UUID zusammengeführt), dazu `/activities` (Namen der Aktivitäten) |
+| **Beschreibung** | Wege- und Gebietssperrungen sowie Hinweise mit Zeiträumen und Aktivitäten |
+| **Fachlicher Nutzen** | Sperrungen, Wegsperren, Einschränkungen |
+| **Lizenzsituation** | **CC0 1.0**, Namensnennung „Digitize the Planet e.V.“ (belegt in `scripts/fetch_closures.py`, in `data/closures.json` als `license`/`attribution`, README und Fußzeile von `app.html`). Die Einzeldatensätze haben ein eigenes Feld `license`, das beim Abruf verworfen wird |
+| **Priorität** | 🟡 Mittel |
+| **Status** | ✅ Produktiv |
+| **Aktualisierung** | GitHub Action „Sperrungen aktualisieren“ (`.github/workflows/update-data.yml`), automatisch alle 3 Stunden (cron `17 */3 * * *`) und manuell; schreibt nur bei Änderung oder nach 24 Stunden (Heartbeat) |
+| **Abruf** | `scripts/fetch_closures.py`: User-Agent mit Projektlink, 0,3 s Pause zwischen Seiten, bis 4 Versuche; Einträge ohne Geometrie werden übersprungen; ohne Einträge bleibt die alte Datei stehen |
+| **Felder** | Felder der API außer `name_sl`, `created_at`, `source_id`, `license`; Geometrie auf 5 Nachkommastellen (ca. 1 m) gerundet, ergänzt um `bbox` und `centroid`; Dateikopf `generated`, `source`, `license`, `attribution`, `count`, `activities` |
+| **Lokale Datei** | `data/closures.json` (von der App geladen, `js/closures.js`) |
+| **Verwendung** | Sperrungslayer, Popups, Liste in der Seitenleiste, Entlang der Route, Befund-Zusammenfassung |
 
 ---
 
 # 4. INFRASTRUKTUR & WEGE
 
-### OpenStreetMap — Overpass API (🌍 umfassend)
+### OpenStreetMap — Overpass API (🌍 geplant)
 
 | Eigenschaft | Wert |
 |---|---|
@@ -214,14 +293,12 @@ scripts/test_build_geojson.py
 | **Beschreibung** | Globales Vektordatennetz mit Wegen, Hütten, Infrastruktur |
 | **Fachlicher Nutzen** | Wegschwierigkeit (sac_scale), Oberflächentyp, alpine Infrastruktur, Hütten, Trinkwasser, Klettersteige |
 | **Relevante Tags** | sac_scale, trail_visibility, surface, tourism=alpine_hut, amenity=shelter, natural=spring, amenity=drinking_water, emergency=*, highway=via_ferrata |
-| **Geplanter Einsatz** | Wegschwierigkeit, Infrastruktur, Notunterkünfte, Klettersteige, Alpine Risk Engine |
-| **Lizenzsituation** | Open Data (ODbL 1.0) ✅ |
+| **Lizenzsituation** | ODbL 1.0 ✅ |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 1 (Grundlagen) |
 | **Zugeordnete Module** | Infrastruktur, GPX Analyse, Alpine Risk Engine |
-| **Status** | Overpass geplant (noch kein Code im Repository); OSM-Kacheln als Basiskarte im Einsatz |
-| **Abhängigkeiten** | Keine (unabhängig) |
-| **Notizen** | Deckt 80% der relevanten Infrastruktur ab; Datenqualität variabel nach Region |
+| **Status** | 📝 Geplant, kein Code im Repository (OSM-Kacheln als Basiskarte und OSM-Daten über die Routingdienste sind im Einsatz, siehe dort) |
+| **Notizen** | Datenqualität variabel nach Region |
 
 ### Routingdienste BRouter und OSRM (Tourenplaner TP-1, 🌍 im Einsatz)
 
@@ -233,26 +310,13 @@ scripts/test_build_geojson.py
 | **Antwort** | BRouter: GeoJSON `FeatureCollection` mit einer `LineString` (Koordinaten `[lon, lat, ele]`) und `properties` (`track-length`, `filtered ascend`, `plain-ascend`, `total-time`, `messages`); Fehler als Klartext mit Status 400 oder 500 (z. B. `datafile W30_N20.rd5 not found`, `no track found`). OSRM: JSON mit `code` (`Ok`, `NoRoute`, `NoSegment`), `routes[0].geometry.coordinates`, `distance` |
 | **Gemessen (05.12.2026)** | Beide antworten aus dem Browser mit `Access-Control-Allow-Origin: *`; BRouter Igls–Patscherkofel in unter einer Sekunde; Punkt im Atlantik: Status 400 „datafile … not found“ |
 | **Lizenzsituation** | Daten: OpenStreetMap-Mitwirkende, ODbL 1.0 ✅ (Namensnennung in der Fußzeile). BRouter: MIT; brouter.de ist ein Community-Server ohne Schlüssel und ohne Garantie. FOSSGIS: freie Nutzung in angemessenem Umfang, keine Massenabfragen, Namensnennung |
-| **Datenschutz** | Es gehen nur die beiden Endpunkte eines Abschnitts (6 Nachkommastellen) an den Dienst, nie eine Datei, nie die fertige Route; nur im Modus „Routing auf Wegen“ und nur bei Bedarf (Zwischenspeicher je Abschnitt in der Sitzung; „Weiter planen“ übernimmt die Abschnitte einer gespeicherten Route ohne neuen Abruf). Die FOSSGIS protokolliert jede Anfrage (Nutzungsbedingungen); das steht im Hinweis des Planers. Entscheidung E19 in ROUTE_INTELLIGENCE_PLAN |
+| **Datenschutz** | Es gehen nur die beiden Endpunkte eines Abschnitts (6 Nachkommastellen) an den Dienst, nie eine Datei, nie die fertige Route; nur im Modus „Routing auf Wegen“ und nur bei Bedarf (Zwischenspeicher je Abschnitt in der Sitzung; „Weiter planen“ übernimmt die Abschnitte einer gespeicherten Route ohne neuen Abruf). Die FOSSGIS protokolliert jede Anfrage (Nutzungsbedingungen); das steht im Hinweis des Planers. Entscheidung E19 in [ROADMAP.md](ROADMAP.md) (Paket TP-1) |
 | **Nutzungsbedingungen (geprüft 06.12.2026)** | FOSSGIS (routing.openstreetmap.de/about.html, Volltext auf fossgis.de): höchstens eine Anfrage je Sekunde, kein Scraping und keine starke Nutzung, gültiger User-Agent und Referrer (der Browser sendet beides), Namensnennung und Link „fix the map“ (in Fußzeile und Planer). brouter.de: keine Nutzungsregeln veröffentlicht, Server von der FOSSGIS finanziert. Umsetzung: Warteschlange mit höchstens 2 gleichzeitigen Abrufen, Mindestabstand 250 ms (BRouter) bzw. 1,1 s (OSRM) |
-| **Grenzen** | Abschnitte über 100 km gehen nicht an den Dienst; Zeitüberschreitung 20 s (Antwort und Inhalt); höchstens 60 Wegpunkte je Route; keine Wahl des Profils in der Oberfläche (Skitour, Rad als eigenes Paket) |
+| **Grenzen** | Abschnitte über 100 km gehen nicht an den Dienst; Zeitüberschreitung 20 s (Antwort und Inhalt); höchstens 60 Wegpunkte je Route; nur das Profil `hiking-mountain` bzw. `foot`, keine Wahl des Profils in der Oberfläche; Lastverhalten des Community-Servers bei vielen Nutzern nicht bekannt |
 | **Priorität** | 🟠 Hoch |
 | **Roadmap-Phase** | Phase 1 (Grundlagen), Arbeitspaket TP-1 |
 | **Zugeordnete Module** | GPX Analyse, Tourenplaner |
-| **Status** | ✅ Umgesetzt (`js/routing_api.js`, Tests `scripts/test_routing_api.html`) |
-| **Notizen** | Bei vielen Nutzern wäre eine eigene BRouter-Instanz (Docker, Segmentdateien für den Alpenraum) fair gegenüber dem Community-Server; eigenes Paket |
-
-### Closures (Sperrungen)
-
-| Eigenschaft | Wert |
-|---|---|
-| **Beschreibung** | Wege- und Gebietsperrungen |
-| **Fachlicher Nutzen** | Sperrungen, Wegsperren, Einschränkungen |
-| **Geplanter Einsatz** | Closures Layer, Tourenanalyse |
-| **Lizenzsituation** | 🔬 Zu recherchieren |
-| **Priorität** | 🟡 Mittel |
-| **Status** | ✅ Produktiv |
-| **Aktualisierung** | Automatisch ✅ |
+| **Status** | ✅ Umgesetzt (`js/routing_api.js`, Tests `scripts/test_routing_api.html`); Methode: [METHODEN.md](METHODEN.md), Abschnitt Tourenplaner |
 
 ### Tirol Data Hub (🇦🇹 regional)
 
@@ -262,120 +326,200 @@ scripts/test_build_geojson.py
 | **Beschreibung** | Open Data Portal des Landes Tirol |
 | **Potenziale** | Sperrungen, Forstwege, Infrastruktur, Rettungspunkte, Wildnis-Daten |
 | **Geplanter Einsatz** | Infrastruktur-Verfeinerung, Wildlife, Schutzgebiete |
-| **Lizenzsituation** | CC BY 4.0 (meist) ✅ |
+| **Lizenzsituation** | laut Portal meist CC BY 4.0; je Datensatz nicht geprüft |
 | **Priorität** | 🟡 Mittel |
 | **Roadmap-Phase** | Phase 3 (Gefahrenmodellierung) |
-| **Status** | 🔬 Recherche erforderlich |
+| **Status** | 🔬 Recherche, kein Datensatz ausgewählt |
 
 ---
 
 # 5. LAWINENLAGE & SCHNEE
 
-### ALBINA — Euregio Lawinenlage (🇦🇹🇮🇹 operativ)
+Alle Lawinenquellen werden serverseitig von einer GitHub Action geholt; der Browser fragt keinen Lawinenwarndienst direkt ab. Test mit aktuellen Berichten im Browser bestanden am 04.12.2026 (LA-1): Euregio 90 Regionen, SLF 133 Regionen mit Bericht, Kärnten 28 Regionen; Popups und Statusleiste ohne Fehler.
+
+**Aktualisierung (alle Quellen gemeinsam):** GitHub Action „Lawinenlage aktualisieren“ (`.github/workflows/update-avalanche.yml`), täglich 07:20 und 16:20 UTC sowie manuell. Vorher laufen `scripts/test_avalanche_model.py`, `scripts/test_fetch_avalanche.py`, `scripts/test_avalanche_framework.py`, `scripts/test_avalanche_austria.py`. Fällt eine Quelle aus, werden die anderen trotzdem gespeichert und der Lauf meldet den Fehler. Dateien ändern sich nur bei neuem Inhalt, spätestens nach 7 Tagen.
+
+### Euregio-Lawinenreport (ALBINA) — Tirol, Südtirol, Trentino (🇦🇹🇮🇹 operativ)
 
 | Eigenschaft | Wert |
 |---|---|
-| **URL** | https://lawis.at/lawis_api/public/swagger/ |
-| **Bulletin** | https://static.avalanche.report/bulletins/latest/EUREGIO_de_CAAMLv6.json |
-| **Beschreibung** | Gemeinsames Lawinenwarnungssystem Euregio (Österreich, Südtirol, Liechtenstein) |
+| **Open-Data-Übersicht** | https://lawinen.report/more/open-data |
+| **Bulletin** | https://static.avalanche.report/bulletins/latest/EUREGIO_de_CAAMLv6.json (CAAML v6, deutsch) |
+| **Beschreibung** | Gemeinsames Lawinenwarnungssystem der Euregio (Tirol, Südtirol, Trentino) |
 | **Fachlicher Nutzen** | Operative Lawinenwarnungen nach Höhenstufe und Exposition |
-| **Geplanter Einsatz** | Lawinenlage-Layer, Tourenwarnungen, Alpine Risk Engine |
 | **Lizenzsituation** | CC BY 4.0 ✅ |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 2 (Wetterintegration) |
-| **Zugeordnete Module** | Lawinenlage, Alpine Risk Engine |
-| **Status** | 🟡 In Umsetzung (Test ab Wintersaison 2026/27) |
-| **Abhängigkeiten** | OSM (Kontext), DEM (Exposition) |
-| **Notizen** | Saisonale Verfügbarkeit (Winter); CC BY 4.0 Lizenz beachten |
+| **Zugeordnete Module** | Lawinenlage, Lawinenlage entlang der Route, Alpine Risk Engine |
+| **Status** | ✅ Produktiv (Provider `AlbinaProvider`, Kennung `euregio`) |
+| **Notizen** | Saisonale Verfügbarkeit (Winter). Die LAWIS-API (lawis.at) wird nicht verwendet |
 
-**Lokale Dateien:**
-```
-data/avalanche/euregio.json
-data/avalanche/euregio_regions.geojson
-```
+**Quellen:**
 
-**Details:** Siehe [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md)
+| Quelle | URL | Lizenz |
+|---|---|---|
+| Bulletin (CAAML v6, deutsch) | https://static.avalanche.report/bulletins/latest/EUREGIO_de_CAAMLv6.json | CC BY 4.0 |
+| Bulletin-Archiv | `https://static.avalanche.report/bulletins/{Datum}/{Datum}_EUREGIO_de_CAAMLv6.json` | CC BY 4.0 |
+| Mikroregion-Polygone | https://gitlab.com/eaws/eaws-regions (`public/micro-regions/{AT-07,IT-32-BZ,IT-32-TN}_micro-regions.geojson.json`) | CC0 1.0 |
+| Symbole, Bezeichnungen, Farben | https://gitlab.com/albina-euregio/albina-website (`public/images/pro/`, `app/i18n/caaml/de.json`); lokal in `vendor/albina/` (Herkunft und Lizenzstand: `vendor/albina/README.md`) | AGPL-3.0, Grafiklizenz nicht geklärt |
+
+Namensnennung: „Lawinenwarndienste Tirol, Südtirol und Trentino (Euregio-Lawinenreport, avalanche.report)“, CC BY 4.0. Sie steht in Legende, Popup, Kartenquellenangabe und Seitenfuß.
+
+**Aktualisierungsintervall der Quelle:** Regelbericht täglich um 17:00 Ortszeit für den Folgetag (beobachtet), bei Bedarf außerplanmäßige Updates. Außerhalb der Wintersaison keine neuen Berichte, `latest` bleibt auf dem letzten Bericht stehen.
+
+**Verwendete Daten:**
+- Region (`regionID`, Name), Mikroregion-Polygone
+- Gefahrenstufen (1 bis 5, `no_snow`, `no_rating`) mit Höhengrenze (Meter oder Waldgrenze) und Tageszeit
+- Lawinenprobleme mit Höhenbereich, Expositionen, Schneedeckenstabilität, Gefahrenstellen, Lawinengröße
+- Gültigkeit und Veröffentlichungszeit, außerplanmäßige Berichte
+- Texte: Kernaussage, Zusammenfassung, Lawinensituation, Schneedecke, Tendenz, Wetter, Tourenempfehlung, Gefahrenmuster
+
+Der Euregio-Provider übernimmt nur Tirol, Südtirol und Trentino auf Deutsch; weitere Regionen der EUREGIO-Datei werden nicht übernommen. Kärnten kommt über einen eigenen Provider (siehe unten).
+
+**Lokale Dateien:** `data/avalanche/euregio.json`, `data/avalanche/euregio_regions.geojson`
+
+**Erkenntnisse:**
+- Ein Bericht liefert je Gefahrenstufe **eine** Höhengrenze (Zahl oder Waldgrenze ohne Wert). Eine echte Höhenaufteilung der Polygone ist nicht möglich, ALBINA färbt selbst nach der höchsten Stufe.
+- Die Polygon-Gültigkeit heißt in den Daten `start_date` / `end_date` (nicht `valid_from` / `valid_until` wie im README von eaws-regions).
+
+**Details:** [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md)
 
 ### SLF Schweiz — CAAML Bulletin (🇨🇭 operativ)
 
 | Eigenschaft | Wert |
 |---|---|
-| **URL** | https://aws.slf.ch/api/bulletin/caaml/v4/de/json |
-| **Beschreibung** | Schweizer Lawinenwarnungssystem des SLF |
+| **URL** | `https://aws.slf.ch/api/bulletin/caaml/v4/de/json` |
+| **Quelle** | WSL-Institut für Schnee- und Lawinenforschung SLF, https://www.slf.ch, Datenservice: https://www.slf.ch/en/services-and-products/slf-data-service/ (Kontakt data@slf.ch) |
 | **Fachlicher Nutzen** | Schweizer Lawinenlage mit Teilstufen (-, =, +) |
-| **Geplanter Einsatz** | Lawinenlage-Layer, Tourenwarnungen, Alpine Risk Engine |
-| **Lizenzsituation** | CC BY 4.0 ✅ |
+| **Lizenzsituation** | CC BY 4.0 ✅ (Bedingungen siehe unten) |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 2 (Wetterintegration) |
-| **Zugeordnete Module** | Lawinenlage, Alpine Risk Engine |
-| **Status** | 🟡 In Umsetzung (Test mit archivierten Berichten) |
-| **Abhängigkeiten** | OSM, DEM |
-| **Notizen** | Komplementär zu ALBINA; erweitert Coverage auf Schweiz; CC BY 4.0 Lizenz |
+| **Zugeordnete Module** | Lawinenlage, Lawinenlage entlang der Route, Alpine Risk Engine |
+| **Status** | ✅ Produktiv (Provider `SLFProvider`, Kennung `slf`) |
 
-**Lokale Dateien:**
-```
-data/avalanche/slf.json
-data/avalanche/slf_regions.geojson
+**API-Endpunkte:**
+
+| Zweck | URL |
+|---|---|
+| Bulletin CAAML v6, V4 (verwendet) | `https://aws.slf.ch/api/bulletin/caaml/v4/{lang}/json` |
+| Bulletin V3 (Standardversion) | `https://aws.slf.ch/api/bulletin/caaml/{lang}/json` |
+| Bulletin als GeoJSON | `https://aws.slf.ch/api/bulletin/caaml/{lang}/geojson`, `.../caaml/v4/{lang}/geojson` |
+| frühere Bulletins | Parameter `?activeAt=<ISO-Zeitpunkt>` |
+| Liste veröffentlichter Bulletins | `https://aws.slf.ch/api/bulletin-list/caaml/{lang}/json` |
+| Warnregionen (Namen, verwendet) | `https://aws.slf.ch/api/warningregion/warnregionDefinition/current` |
+| Warnregionen GeoJSON / KML | `https://aws.slf.ch/api/warningregion/warnregionDefinition/current/geojson`, `.../current/kml` |
+| Polygone (verwendet, identisch zur SLF-Geometrie) | https://gitlab.com/eaws/eaws-regions, `public/micro-regions/CH_micro-regions.geojson.json` (CC0 1.0) |
+| API-Dokumentation | https://aws.slf.ch/api/bulletin/caaml (OpenAPI), https://aws.slf.ch/api/warningregion/ (Swagger UI) |
+
+Sprachen `de`, `fr`, `it`, `en`, verwendet wird `de`. Keine Anmeldung.
+
+**Lizenz und Pflichten:** CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Verlangt: ein deutlich sichtbarer Verweis auf die Datenquelle (WSL-Institut für Schnee- und Lawinenforschung SLF), bei digitalen Produkten als Link auf www.slf.ch. Weitere Bedingungen: Das Bulletin ist eine sicherheitsrelevante Warnung des Bundes, die Inhalte sind korrekt und aktuell zu halten. Keine Haftung des SLF, kein Bereitschaftsdienst. **Die Schnittstellen sind nicht dafür ausgelegt, Anfragen aus Informationssystemen der Kunden direkt zu bedienen.** Deshalb holt nur die GitHub Action die Daten, der Browser fragt das SLF nie ab. Namensnennung in Legende, Popup, Kartenquellenangabe und Seitenfuß. Eine Anmeldung zur SLF-Mailingliste „Avalanche Bulletin“ (Hinweise zu Änderungen und Unterbrüchen) besteht nicht.
+
+**Aktualisierungsintervall der Quelle:** Regel-Ausgabe täglich 17 Uhr, gültig bis 17 Uhr des Folgetags. Update um 8 Uhr vor allem im Winter, im Sommer und Herbst nur bei starkem Schneefall. Beobachtet: Veröffentlichung 07:00Z, 16:00Z (Winter), 15:00Z (Sommerzeit).
+
+**Verwendete Daten:**
+- Region (`CH-<sector_id>`, Name), Polygone
+- Gefahrenstufe je Region und Tageszeit mit Teilstufe (`-`, `=`, `+`), **ohne Höhengrenze**
+- Lawinenprobleme mit Höhe, Expositionen, eigener Gefahrenstufe, Beschreibung und Kernzonen-Text, Gruppierung nach trockenen und nassen Lawinen
+- Gültigkeit, Veröffentlichung, nächste Aktualisierung
+- Texte (HTML): Schneedecke, Wetter-Prognose, Wetter-Rückblick, Tendenz
+
+Nicht vorhanden: Zusammenfassung, Lawinengröße, Stabilität, Häufigkeit, Tourenempfehlung.
+
+**Lokale Dateien:** `data/avalanche/slf.json`, `data/avalanche/slf_regions.geojson`
+
+**Unterschiede zu Euregio:** [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md), Abschnitt 3
+
+### Lawinenwarndienst Kärnten (🇦🇹 operativ, über avalanche.report)
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | `https://static.avalanche.report/bulletins/latest/AT-02_de_CAAMLv6.json`; Ersatzadressen: `https://static.avalanche.report/bulletins/{Datum}/{Datum}_AT-02_de_CAAMLv6.json` sowie dieselben mit `en` |
+| **Quelle** | Lawinenwarndienst Kärnten, https://lawinenwarndienst.ktn.gv.at/ |
+| **Lizenzsituation** | CC BY 4.0 wie die übrigen Daten von avalanche.report; Namensnennung „Lawinenwarndienst Kärnten (bereitgestellt über avalanche.report)“ |
+| **Technik** | `KaerntenProvider` (Kennung `kaernten`, Basis `FallbackCaamlV6Provider`): probiert die Adressen der Reihe nach (latest, heute, gestern UTC; de, en), die erste mit gültigem Bulletin gilt, die Protokollzeile „Adresse: …“ nennt sie. Die Datei enthält auch Nachbarregionen (Osttirol, Südtirol), der Provider übernimmt nur `AT-02` |
+| **Status** | ✅ Produktiv; geprüft 04.12.2026 (28 Regionen) |
+| **Lokale Dateien** | `data/avalanche/kaernten.json`, `data/avalanche/kaernten_regions.geojson` |
+
+### Sammeldatei lawinen-warnung.eu — Salzburg, Steiermark, Oberösterreich, Vorarlberg (🇦🇹, Provider `oesterreich`)
+
+| Punkt | Stand |
+|---|---|
+| Quelle | EAWS-Sammeldatei „GEOSPHERE“ bei lawinen-warnung.eu, CAAML v6. Adressen im Provider: `https://static.lawinen-warnung.eu/bulletins/latest/GEOSPHERE_de_CAAMLv6.json`, `https://static.lawinen-warnung.eu/bulletins/{Datum}/{Datum}_GEOSPHERE_de_CAAMLv6.json` sowie dieselben mit `en`. Belegt ist nur die XML-Fassung desselben Namens (über Suchtreffer); die JSON-Adressen und `latest/` folgen dem Muster von avalanche.report und sind nicht belegt. GeoSphere Austria betreibt im Auftrag der Länder die Dienste für Salzburg, Steiermark und Niederösterreich (laut geosphere.at); Oberösterreich und Vorarlberg haben eigene Dienste |
+| Regionen | `AT-04-01…08`, `AT-05-01…21`, `AT-06-01…18`, `AT-08-01…07`; die Datei enthält auch Bayern (`DE-BY-11…60`) und Slowenien (`SI-1…10`), die nicht übernommen werden. Niederösterreich (`AT-03`) ist im Provider vorgesehen, Polygone dürfen fehlen; in der Sammeldatei wurde bisher keine `AT-03`-Region gesehen |
+| Lizenz | **In Klärung.** Die Dateien tragen keine Lizenzangabe. Provider und Fußzeile nennen „CC BY 4.0 (Annahme, Lizenz der Sammeldatei nicht bestätigt)“ bzw. „Lizenz in Klärung“; Namensnennung über lawinen.at |
+| Technik | `AustriaProvider` (Kennung `oesterreich`, Basis `FallbackCaamlV6Provider`, darf leer sein). Tests: `scripts/test_avalanche_austria.py`. Messwerkzeug für die Adressen: Workflow „Lawinen-Adressen messen“ (`.github/workflows/probe-avalanche-urls.yml`, manuell, schreibt nichts) mit `scripts/probe_austria.py` |
+| Status | 🟡 Registriert in `scripts/avalanche_sources.py`, liefert derzeit **keine Daten**: Die Quelle fehlt in `data/avalanche/index.json`, es gibt keine Dateien `oesterreich*.json` |
+
+### Gemeinsame Lawinen-Pipeline
+
+Alle Lawinenquellen laufen durch dieselbe Pipeline und dasselbe Datenmodell (Schema `mountain-radar/avalanche/2`). Architektur, Provider-Konzept, Datenmodell, GeoJSON-Schema und die Anleitung für neue Länder: [AVALANCHE_ARCHITECTURE.md](AVALANCHE_ARCHITECTURE.md). Befunde zu den Daten: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md).
+
+```text
+scripts/avalanche_providers.py    Provider je Quelle: AvalancheProvider (Basis), CaamlV6Provider, FallbackCaamlV6Provider (mehrere Adressen),
+                                  AlbinaProvider (euregio), SLFProvider (slf), AustriaProvider (oesterreich), KaerntenProvider (kaernten)
+scripts/avalanche_sources.py      Registry der Provider (neues Land = eine Klasse + eine Zeile)
+scripts/avalanche_model.py        Normalisierung CAAML v6 -> gemeinsames Modell, Geometrie, Symbolposition
+scripts/avalanche_schema.py       Standardmodell je Region, GeoJSON-Schema, Prüfung
+scripts/fetch_avalanche.py        zentrale Pipeline: Abruf über die Provider, Prüfung, Schreiben (data/avalanche/)
+scripts/test_avalanche_model.py   Tests des Modells
+scripts/test_fetch_avalanche.py   Tests der Pipeline (Netzwerk simuliert)
+scripts/test_avalanche_framework.py  Tests von Standardmodell, GeoJSON-Schema und Provider-Vertrag
+scripts/test_avalanche_austria.py Tests der österreichischen Provider
+scripts/test_avalanche_logic.html, scripts/test_avalanche_frontend.html  JavaScript-Tests, ausgeführt mit scripts/run_js_tests.py
+data/avalanche/index.json         Verzeichnis der Quellen für das Frontend (derzeit euregio, slf, kaernten)
 ```
 
-**Details:** Siehe [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md)
+Polygone aller Länder: https://gitlab.com/eaws/eaws-regions (CC0 1.0).
 
-**Gemeinsame Pipeline:** Alle Lawinenquellen durchlaufen dasselbe Datenmodell, siehe Abschnitt „Gemeinsame Lawinen-Pipeline“ und [AVALANCHE_ARCHITECTURE.md](AVALANCHE_ARCHITECTURE.md):
-```
-scripts/avalanche_providers.py     (Provider je Quelle)
-scripts/avalanche_sources.py       (Registry der Provider)
-scripts/avalanche_model.py         (Normalisierung)
-scripts/avalanche_schema.py        (Standardmodell, GeoJSON-Schema)
-scripts/fetch_avalanche.py         (zentrale Pipeline)
-scripts/test_avalanche_model.py    (Tests)
-data/avalanche/index.json          (Verzeichnis für Frontend)
-```
+### Lawinenlage weitere Länder (Stand)
+
+- **Abgedeckt:** Tirol, Südtirol, Trentino (Euregio), Schweiz (SLF), Kärnten.
+- **Registriert ohne Daten:** Salzburg, Steiermark, Oberösterreich, Vorarlberg (Sammeldatei, siehe oben).
+- **Nicht abgedeckt:** Niederösterreich, Liechtenstein, Bayern und Slowenien (die beiden letzten stehen in der Sammeldatei; die Kennungen der Polygone weichen teils ab, z. B. `SI4`), Frankreich, Italien außerhalb der Euregio, Slowenien über ARSO.
+- Die ALBINA-Website zeigt weitere Regionen als `extraRegions` (u. a. `AT-02`, `AT-03` bis `AT-06`, `AT-08`, `DE-BY`, `IT-21`, `IT-23`, `IT-25`, `IT-34`, `IT-36`, `IT-57`, `SI`) und lädt dafür ebenfalls CAAML. Quelle und Lizenz dieser Bulletins: nicht geprüft.
+- Belegt: ALBINA veröffentlicht täglich eine `ratings.json` mit der höchsten Gefahrenstufe je EAWS-Region (`https://static.avalanche.report/eaws_bulletins/{Datum}/{Datum}.ratings.json`); pyAvaCore (GPL-3.0) parst die Dienste von Météo-France, AINEVA und ARSO. Lizenz und Nutzungsbedingungen der ursprünglichen Warndienste sowie die Bedeutung der Schlüssel `high`/`low`: nicht geklärt. Erste Recherche: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md), Abschnitt 9; Architektur: [AVALANCHE_ARCHITECTURE.md](AVALANCHE_ARCHITECTURE.md), Abschnitt „Weitere Länder“.
 
 ---
 
 # 5b. LAWINENLAGE — FOLGEQUELLEN
 
-### Météo-France — Lawinenbulletin (🇫🇷 geplant)
+### Météo-France — Lawinenbulletin (🇫🇷 Recherche)
 
 | Eigenschaft | Wert |
 |---|---|
 | **URL** | https://meteofrance.com/ |
 | **Beschreibung** | Französisches Lawinenwarnungssystem |
-| **Fachlicher Nutzen** | Lawinenlage in Französischen Alpen |
-| **Geplanter Einsatz** | Erweiterung Coverage auf Frankreich |
-| **Lizenzsituation** | ⚠️ **Zu recherchieren** |
+| **Fachlicher Nutzen** | Lawinenlage in den französischen Alpen |
+| **Lizenzsituation** | Nicht geklärt (Lizenz und Nutzungsbedingungen) |
 | **Priorität** | 🟠 Mittel |
 | **Roadmap-Phase** | Phase 4 (Internationale Expansion) |
-| **Status** | 🔬 Nicht gestartet |
-| **Abhängigkeiten** | ALBINA/SLF-Integration (precedent) |
-| **Notizen** | Regionale Erweiterung; Lizenz und Nutzungsbedingungen zu klären |
+| **Status** | 🔬 Recherche, kein Code |
+| **Abhängigkeiten** | Provider-Muster der Lawinen-Pipeline |
 
-### AINEVA — Italien (🇮🇹 geplant)
+### AINEVA — Italien (🇮🇹 Recherche)
 
 | Eigenschaft | Wert |
 |---|---|
 | **URL** | https://www.aineva.it/ |
-| **Beschreibung** | Italienische Lawinen-Datenbank und Warnsystem |
-| **Fachlicher Nutzen** | Lawinenlage in italienischen Alpen |
-| **Geplanter Einsatz** | Erweiterung Coverage auf Italien |
-| **Lizenzsituation** | ⚠️ **Zu recherchieren** |
+| **Beschreibung** | Italienische Lawinen-Datenbank und Warnsystem (zusätzlich Meteomont als möglicher Dienst genannt) |
+| **Fachlicher Nutzen** | Lawinenlage in den italienischen Alpen außerhalb der Euregio |
+| **Lizenzsituation** | Nicht geklärt |
 | **Priorität** | 🟠 Mittel |
 | **Roadmap-Phase** | Phase 4 (Internationale Expansion) |
-| **Status** | 🔬 Nicht gestartet |
-| **Abhängigkeiten** | ALBINA/SLF-Integration |
+| **Status** | 🔬 Recherche, kein Code |
 
-### ARSO — Slowenien (🇸🇮 geplant)
+### ARSO — Slowenien (🇸🇮 Recherche)
 
 | Eigenschaft | Wert |
 |---|---|
 | **URL** | https://www.arso.gov.si/ |
 | **Beschreibung** | Slowenisches Lawinenwarnungssystem |
-| **Fachlicher Nutzen** | Lawinenlage in slowenischen Alpen |
-| **Geplanter Einsatz** | Erweiterung Coverage auf Slowenien |
-| **Lizenzsituation** | ⚠️ **Zu recherchieren** |
+| **Fachlicher Nutzen** | Lawinenlage in den slowenischen Alpen |
+| **Lizenzsituation** | Nicht geklärt |
 | **Priorität** | 🟠 Mittel |
 | **Roadmap-Phase** | Phase 4 (Internationale Expansion) |
-| **Status** | 🔬 Nicht gestartet |
+| **Status** | 🔬 Recherche, kein Code |
 
 ### SLF Forschungsdaten — Lawinenunfälle (🇨🇭 historisch)
 
@@ -385,17 +529,19 @@ data/avalanche/index.json          (Verzeichnis für Frontend)
 | **Beschreibung** | Historische Datenbank von Lawinenunfällen und Ereignissen |
 | **Fachlicher Nutzen** | Unfall-Hotspots, historische Analyse, Häufungen nach Exposition/Höhe |
 | **Geplanter Einsatz** | Unfallanalyse, Lawinengefahr-Hotspots, Alpine Risk Engine |
-| **Lizenzsituation** | 🔬 Zu klären |
+| **Lizenzsituation** | Nicht geklärt |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 3 (Gefahrenmodellierung) |
 | **Zugeordnete Module** | Unfallanalyse, Alpine Risk Engine |
-| **Status** | 🔬 Geplant |
+| **Status** | 🔬 Recherche, kein Code |
 | **Abhängigkeiten** | DEM, OSM (Kontext) |
-| **Notizen** | Enables evidence-based risk calibration |
+| **Notizen** | Grundlage für eine empirisch kalibrierte Risikobewertung |
 
 ---
 
-# 6. UNFÄLLE & EREIGNISSE
+# 6. UNFÄLLE, EREIGNISSE & ABSTURZRISIKO
+
+Geplante Verwendung aller Unfallquellen: Unfalllayer und **Unfall-Heatmap** (Status: Konzept) mit den Ebenen Gesamtunfälle, Lawinenunfälle, Absturzunfälle, Rettungseinsätze; dazu Risikobewertung und Tourenanalyse. Geplante Felder: Unfallort, Unfalltyp, Datum, Beschreibung, Schweregrad. Keine dieser Quellen ist angebunden.
 
 ### BMI Alpinpolizei — Alpinstatistik (🇦🇹 jährlich)
 
@@ -403,16 +549,12 @@ data/avalanche/index.json          (Verzeichnis für Frontend)
 |---|---|
 | **URL** | https://www.bmi.gv.at/202/alpinpolizei/ |
 | **Beschreibung** | Jährliche Statistik von Alpin- und Bergunfällen in Österreich |
-| **Fachlicher Nutzen** | Alpine Unfallstatistiken, Unfalltypen (Sturz, Absturz, Erfrierung, etc.) |
-| **Geplanter Einsatz** | Unfallanalyse, Risikokalibrierung, Warnsysteme |
-| **Lizenzsituation** | Open Data ✅ |
+| **Fachlicher Nutzen** | Alpine Unfallstatistiken, Unfalltypen (Sturz, Absturz, Erfrierung usw.) |
+| **Lizenzsituation** | Nicht geklärt (frühere Angabe „Open Data“ unbelegt) |
 | **Priorität** | 🟠 Hoch |
 | **Roadmap-Phase** | Phase 3 (Gefahrenmodellierung) |
-| **Zugeordnete Module** | Unfallanalyse, Alpine Risk Engine |
 | **Status** | 🔬 Recherche |
-| **Abhängigkeiten** | Georeferenzierung notwendig |
-| **Offen** | Gibt es georeferenzierte Unfalldaten? (nur PDF-Reports verfügbar?) |
-| **Notizen** | Statistiken werden ca. März des Folgejahrs veröffentlicht |
+| **Bekannte Grenzen** | Ob georeferenzierte Unfalldaten existieren oder nur PDF-Berichte, ist nicht bekannt; Statistiken erscheinen ca. im März des Folgejahrs |
 
 ### Kuratorium für Alpine Sicherheit (Österreich)
 
@@ -420,58 +562,118 @@ data/avalanche/index.json          (Verzeichnis für Frontend)
 |---|---|
 | **URL** | https://alpinesicherheit.at/ |
 | **Beschreibung** | Österreichische Unfalldatenbank |
-| **Geplanter Einsatz** | Unfalllayer, Unfall-Heatmap |
-| **Lizenzsituation** | 🔬 Zu recherchieren |
+| **Lizenzsituation** | Nicht geklärt |
+| **Zugang (API, Export)** | Nicht bekannt |
+| **Aktualisierungsintervall** | Nicht bekannt |
 | **Priorität** | 🟠 Hoch |
 | **Status** | 🔬 Recherche |
-| **Abhängigkeiten** | API oder Datenexport erforderlich |
+
+### Bayerisches Kuratorium für Alpine Sicherheit
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | nicht ermittelt |
+| **Lizenzsituation, Zugang, Aktualisierung** | nicht bekannt |
+| **Priorität** | 🟡 Mittel |
+| **Status** | 🔬 Recherche |
+
+### Digiway — Ausgesetztheitskarte (Euregio)
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | https://www.europaregion.info/euregio/projekte/nachhaltigkeit/digiway-geodaten-fuer-sicherheit-am-berg/ausgesetztheitskarte/ |
+| **Beschreibung** | Euregio (Tirol, Südtirol, Trentino), Projekt DIGIWAY „Geodaten für Sicherheit am Berg“. Ansprechpartner laut Seite: Matthias Fink (Generalsekretär der Euregio); Fachkontakte: Land Tirol (Abteilung Forstorganisation), Provinz Trient (Dienststelle für Sport und Tourismus) |
+| **Methode** | Geoinformations-Berechnung mit vier Klassen (gering, mäßig, hoch, sehr hoch) und Markierung potenzieller Absturzbereiche. Nicht enthalten: technische Schwierigkeit, Wegoberfläche, Sicherungen. Die Übergänge zwischen den Klassen sind fließend |
+| **Zugang** | Laut Seite: Web-Karte, Desktop- und Mobil-Anwendung (ArcGIS), Kartendienst ArcGIS MapServer auf gis.tirol.gv.at. Download oder WMS nicht genannt. Abruf, CORS und Abdeckung Südtirol und Trentino nicht geprüft |
+| **Geometrie** | vermutlich Linien (Wegsegmente), nicht belegt |
+| **Lizenzsituation** | Nicht angegeben (weder Lizenz noch Nutzungsbedingungen auf der Seite) |
+| **Aktualisierungsintervall** | nicht bekannt |
+| **Geplante Verwendung** | Risikolayer, GPX-Analyse, Routing, Tourenbewertung |
+| **Status** | 🔬 Zugang bekannt, Lizenz offen (Stand 04.12.2026) |
 
 ---
 
 # 7. KARTOGRAPHISCHE GRUNDLAGEN
 
-### Basemap.at (🇦🇹 Kartografik)
+Alle Kachelebenen sind in `js/map.js` definiert. Leaflet lädt Kartenkacheln als Bilder (`<img>`), dafür ist **kein CORS** nötig; CORS betrifft nur Abrufe per `fetch` (Beschreibungen, Höhenraster).
+
+### OpenStreetMap — Kacheln (🌍 im Einsatz)
 
 | Eigenschaft | Wert |
 |---|---|
-| **URL** | https://basemap.at/#anwendungen |
-| **Beschreibung** | Österreichische Grundkarten und Hintergrundlayer |
-| **Fachlicher Nutzen** | Hintergrundkarten, Orthofotos, Schummerung, Terrain-Kontext |
-| **Geplanter Einsatz** | Kartendarstellung, UI/UX-Kontext |
-| **Lizenzsituation** | Open Government Data Austria, CC BY 4.0; „for any purpose, even commercially“ ✅ (belegt UX6, siehe unten) |
-| **Priorität** | 🟡 Mittel |
-| **Roadmap-Phase** | Phase 1 (Grundlagen) |
-| **Zugeordnete Module** | GPX Analyse (UI) |
-| **Status** | Umgesetzt: Schummerung Gelände (UX7a), Karte Österreich, Luftbild Österreich und Schummerung Oberfläche (UX7f). Kachelvorlagen: `bmaphidpi/normal`, `bmaporthofoto30cm/normal` (jeweils `google3857`, JPEG, Zoom 0–19, 256 px), `bmapoberflaeche/grau` (Zoom bis 17). Host `maps.wien.gv.at` (ohne Ziffer). Die nummerierten Hosts `maps1` bis `maps4` wurden im Netz des Nutzers per Proxy blockiert (ERR_TUNNEL_CONNECTION_FAILED), `maps` funktioniert |
-| **Notizen** | Ergänzt OSM-Daten mit amtlichen Kartographien |
+| **URL** | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` |
+| **Verwendung** | Basiskarte „Straßenkarte“ (Standard), bis Zoom 18 |
+| **Lizenzsituation** | Daten ODbL 1.0; Namensnennung „© OpenStreetMap“ mit Link auf openstreetmap.org/copyright |
+| **Grenzen** | OpenStreetMap verlangt eine Herkunftsangabe der Seite; ohne sie antworten die Server mit 403 „Access blocked“ (die App warnt nach drei Ladefehlern ohne geladene Kachel) |
+| **Status** | ✅ Produktiv |
 
-### Weitere Kartenquellen für das Kartenmenü (UX6, Recherche am 01.12.2026, kein Code in der Anwendung)
-
-Maßstab laut Arbeitsplan: keine Karte ohne belegte Nutzungserlaubnis. Wichtig vorab: Leaflet lädt Kartenkacheln als Bilder (`<img>`), dafür ist **kein CORS** nötig; CORS betrifft nur Abrufe per `fetch` (Beschreibungen, Höhenraster). Die Kachel-URLs wurden aus dem Arbeitsrechner nicht abgerufen (Netzwerk gesperrt), die Messung im Browser übernimmt `scripts/spike_tile_sources.html`. **Messung 04.12.2026** (headless Chrome, Herkunft 127.0.0.1): OpenStreetMap und Freemap laden in Innsbruck, Zillertal, Dolomiten und Zürich; basemap.at Gelände und Oberfläche über `mapsneu.wien.gv.at` in den drei Orten in Österreich (Zürich erwartungsgemäß nicht); die OpenSlopeMap-WMTS-Beschreibung ist aus dem Browser nicht abrufbar. `maps1` bis `maps4` waren in dieser Umgebung nicht erreichbar, die Anwendung nutzt `maps.wien.gv.at` (geprüft, lädt mit und ohne Referrer).
-
-| Quelle | Kachelschema und URL | Zoom, Abdeckung | Lizenz, Namensnennung | Nutzungsbedingungen, Kosten, Last | Aktualität | Entscheidung |
-|---|---|---|---|---|---|---|
-| **basemap.at Gelände** (Schummerung) und **Oberfläche** (Höhe von Bäumen und Gebäuden) | WMTS, `google3857` (Web-Mercator), JPEG, Graustufen: `https://maps1.wien.gv.at/basemap/bmapgelaende/grau/google3857/{z}/{y}/{x}.jpeg` (bzw. `bmapoberflaeche`). Die offizielle Seite nennt als Endpunkt der Beschreibung `https://mapsneu.wien.gv.at/basemapneu/1.0.0/WMTSCapabilities.xml`; die abgerufene ältere Beschreibung (`…/basemap/1.0.0/…`) nennt die Hosts `maps1` bis `maps4.wien.gv.at`. Welcher Host gilt, klärt der Spike | Zoom 0 bis 17 (1 m Auflösung); Österreich mit Randgebieten (Länge 8,78 bis 17,5 Ost, Breite 46,36 bis 49,04 Nord), also ohne Schweiz, Trentino und Südtirol südlich von Bozen | Open Government Data Austria und CC BY 4.0, „for any purpose, even commercially“; Namensnennung „Datenquelle: basemap.at“ mit Link auf basemap.at | Keine Gebühren; keine eigenen Bedingungen für Kachelabruf aus Webanwendungen, keine Ratenbegrenzung angegeben; gemeinsame Infrastruktur aller Nutzer, Verfügbarkeit 99,985 %, kein Exklusivvertrag | Gelände und Oberfläche jährlich | **Ja**, seit UX7a als Layer „Schummerung Österreich“ eingebaut (Host `maps.wien.gv.at`, Grenzen Österreich, Zoom 17 nativ); Browsermessung offen; nur für Österreich |
-| **Freemap** (freemap.eu, Freemap Slovakia), Ebene Outdoor | `https://outdoor.tiles.freemap.sk/{z}/{x}/{y}` (auch `@2x` bis `@4x`) | Zoombereich nicht dokumentiert; Premium-Nutzer erhalten „higher zoom levels on selected map layers“; Outdoor-Karte für 46 europäische Länder, Relief aus nationalen Geländemodellen in 18 Ländern | Kartografie CC BY-SA 2.0; vorgeschrieben: „Mapový vizuál: (c) Freemap Slovakia, CC-BY-SA 2.0“ und „© OpenStreetMap contributors“, bei Kacheln mit ODbL- und CC-BY-SA-Hinweis; DMR20-Relief nur als Bitmap zusammen mit der Freemap-Karte weitergebbar | „The tile sets are free, but please contact the team before using them in larger or high-traffic projects.“ Eine Kachel-API mit Bedingungen wird nicht beschrieben | laufend (OSM-basiert) | **Später**: erst nach Rückfrage beim Team (Betrieb, erwartete Last) und Messung, ob die Zoomstufen ohne Premium reichen und die Alpen abgedeckt sind |
-| **OpenSlopeMap** (openslopemap.org, Hangneigung für Skitouren) | WMTS `https://wmts.openslopemap.org/wmts`; Kartenbezeichnungen und Kachelvorlage stehen nicht auf den gelesenen Seiten, sie kommen aus der Beschreibung (Spike) | Zoom nicht genannt; Österreich, Südtirol, Trentino, Bayern, Slowenien (Projektbericht 2017/18 und Lizenzseite; Schweiz separat); Höhendaten je Land 5 bis 50 m aus offenen Landesdaten | CC BY-SA; Namensnennung „OpenSlopeMap.org“ (Link) | „Eine entgeltliche Weitergabe oder Verwendung in sonstigen Projekten/Webangeboten/Webseiten“ ist ohne ausdrückliche Zustimmung nicht erlaubt; privater Gebrauch frei; keine Lastgrenzen genannt; kostenlos | Datenstände je Land, ohne Datum | **Später**: Zustimmung des Betreibers einholen (Verwendung in einem Webangebot), danach Beschreibung lesen und Layer festlegen. Hängt davon ab, ob Mountain Radar als nicht-kommerzielles Projekt auftritt (Betreiberstatus bestätigen) |
-| **Freizeitkarte OSM** (freizeitkarte-osm.de) | **kein Online-Kachelserver**; angeboten werden Downloads (Garmin, Android/Mapsforge) | – | Karten frei für beliebige Zwecke, Daten ODbL, Höhendaten Sonny (CC BY 4.0), USGS (Public Domain), JAXA (CC BY 4.0) | Nutzung auf eigene Gefahr; Spenden freiwillig | Download-Stände | **Nein** für das Kartenmenü (keine Kacheln zum Abruf; eigene Kachelerzeugung nicht im Umfang) |
-
-**Schummerungskarten Österreich:** Der Wunsch wurde als basemap.at Gelände (Schummerung) gelesen. Ein gleichnamiger Beitrag steht in den Neuigkeiten von OpenSlopeMap, der Inhalt war nicht abrufbar; die Schummerung der Länder (z. B. Steiermark als WMS) wäre ein anderer Weg und ist nicht Teil dieser Entscheidung.
-
-**Quellen der Recherche:** basemap.at (Startseite, Rasterprodukte, Produkte), WMTS-Beschreibung `mapsneu.wien.gv.at/basemap/1.0.0/WMTSCapabilities.xml`, OSM-Wiki „AT/basemap“; Freemap (Wiki `wiki.freemap.sk/Copyright`, OSM-Wiki „Freemap Slovakia“, `freemap.sk/llms.txt`); OpenSlopeMap (Seiten „Lizenzen“ und „OpenSlopeMap via WMTS“, Powderguide-Bericht, ODIN-Handbuch); Freizeitkarte (Impressum der Android-Seite). Das Netzwerk des Arbeitsrechners erreicht die Kachelserver nicht; die Aussagen stammen aus den gelesenen Seiten und sind vor dem Einbau einer Karte durch den Spike und, wo nötig, durch Anfrage beim Betreiber zu bestätigen.
-
-### Leaflet Plugins
+### OpenTopoMap (🌍 im Einsatz)
 
 | Eigenschaft | Wert |
 |---|---|
-| **URL** | https://leafletjs.com/plugins.html |
-| **Beschreibung** | Umfangreiche Plugin-Bibliothek für Kartenvisualisierung |
-| **Fachlicher Nutzen** | Kartenfunktionen, GPX-Import, Analysewerkzeuge, Layer-Management |
-| **Geplanter Einsatz** | Frontend-Komponenten für GPX-Visualisierung und -Analyse |
-| **Lizenzsituation** | Gemischt (meist Open Source) ✅ |
+| **URL** | `https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png` (Subdomains a, b, c) |
+| **Verwendung** | Basiskarte „Topokarte“, bis Zoom 17 |
+| **Lizenzsituation** | Kartendaten © OpenStreetMap, SRTM; Darstellung © OpenTopoMap (CC-BY-SA), so in der Namensnennung der Ebene. Nutzungsbedingungen des Kachelservers im Projekt nicht dokumentiert |
+| **Status** | ✅ Produktiv |
+
+### Freemap Outdoor (🇸🇰, im Einsatz seit UX7b)
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | `https://outdoor.tiles.freemap.sk/{z}/{x}/{y}` (auch `@2x` bis `@4x`) |
+| **Verwendung** | Basiskarte „Outdoorkarte“; nativ bis Zoom 18, darüber vergrößert |
+| **Abdeckung** | Outdoor-Karte für 46 europäische Länder, Relief aus nationalen Geländemodellen in 18 Ländern; Zoombereich nicht dokumentiert (Premium-Nutzer erhalten „higher zoom levels on selected map layers“) |
+| **Lizenzsituation** | Kartografie CC BY-SA 2.0, Daten ODbL; vorgeschrieben: „Mapový vizuál: (c) Freemap Slovakia, CC-BY-SA 2.0“ und „© OpenStreetMap contributors“; DMR20-Relief nur als Bitmap zusammen mit der Freemap-Karte weitergebbar |
+| **Nutzungsbedingungen** | „The tile sets are free, but please contact the team before using them in larger or high-traffic projects.“ Eine Kachel-API mit Bedingungen wird nicht beschrieben. Rückfrage beim Team: nicht erfolgt |
+| **Messung** | 04.12.2026 (headless Chrome, Herkunft 127.0.0.1): lädt in Innsbruck, Zillertal, Dolomiten und Zürich |
+| **Status** | 🟡 Eingebaut; vor einer Veröffentlichung fehlt die Rückfrage beim Betreiber |
+
+### Basemap.at (🇦🇹, im Einsatz seit UX7a und UX7f)
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | https://basemap.at/ |
+| **Beschreibung** | Österreichische Grundkarten, Orthofotos und Schummerungen |
+| **Ebenen in der App** | Karte Österreich `https://maps.wien.gv.at/basemap/bmaphidpi/normal/google3857/{z}/{y}/{x}.jpeg` und Luftbild Österreich `…/bmaporthofoto30cm/normal/…` (Zoom 6 bis 20, nativ bis 19); Schummerung Gelände `…/bmapgelaende/grau/…` und Schummerung Oberfläche `…/bmapoberflaeche/grau/…` (Zoom 6 bis 18, nativ bis 17, als Layer mit Multiplikation über der Basiskarte, Deckkraft 0,7). Alle `google3857`, JPEG, 256 px |
+| **Abdeckung** | Österreich mit Randgebieten (Länge 8,78 bis 17,5 Ost, Breite 46,36 bis 49,04 Nord), also ohne Schweiz, Trentino und Südtirol südlich von Bozen; die App fragt außerhalb dieser Grenzen nichts an |
+| **Host** | `maps.wien.gv.at` (ohne Ziffer). Die nummerierten Hosts `maps1` bis `maps4` (aus der älteren WMTS-Beschreibung `…/basemap/1.0.0/WMTSCapabilities.xml`) waren im Netz des Nutzers per Proxy blockiert (ERR_TUNNEL_CONNECTION_FAILED) und in der Messumgebung nicht erreichbar. Die offizielle Seite nennt als Beschreibung `https://mapsneu.wien.gv.at/basemapneu/1.0.0/WMTSCapabilities.xml` |
+| **Messung (04.12.2026)** | Im Browser über `maps.wien.gv.at` geprüft, lädt mit und ohne Referrer; Gelände und Oberfläche laden zusätzlich über `mapsneu.wien.gv.at` in Innsbruck, Zillertal und Dolomiten (Zürich erwartungsgemäß nicht) |
+| **Lizenzsituation** | Open Government Data Austria, CC BY 4.0; „for any purpose, even commercially“ ✅; Namensnennung „Datenquelle: basemap.at“ mit Link (in Ebene und Fußzeile) |
+| **Nutzungsbedingungen** | Keine Gebühren; keine eigenen Bedingungen für Kachelabruf aus Webanwendungen, keine Ratenbegrenzung angegeben; gemeinsame Infrastruktur aller Nutzer, Verfügbarkeit 99,985 %, kein Exklusivvertrag |
+| **Aktualität** | Gelände und Oberfläche jährlich |
 | **Priorität** | 🟡 Mittel |
-| **Status** | In Umsetzung |
-| **Abhängigkeiten** | Keine |
+| **Status** | ✅ Produktiv |
+
+### Weitere Kartenquellen (Recherche UX6, 01.12.2026)
+
+Maßstab: keine Karte ohne belegte Nutzungserlaubnis.
+
+| Quelle | Kachelschema | Abdeckung | Lizenz | Nutzungsbedingungen | Entscheidung |
+|---|---|---|---|---|---|
+| **OpenSlopeMap** (openslopemap.org, Hangneigung für Skitouren) | WMTS `https://wmts.openslopemap.org/wmts`; Kartenbezeichnungen und Kachelvorlage stehen nicht auf den gelesenen Seiten; die WMTS-Beschreibung war aus dem Browser nicht abrufbar (Messung 04.12.2026) | Österreich, Südtirol, Trentino, Bayern, Slowenien (Projektbericht 2017/18 und Lizenzseite; Schweiz separat); Höhendaten je Land 5 bis 50 m aus offenen Landesdaten | CC BY-SA; Namensnennung „OpenSlopeMap.org“ (Link) | „Eine entgeltliche Weitergabe oder Verwendung in sonstigen Projekten/Webangeboten/Webseiten“ ist ohne ausdrückliche Zustimmung nicht erlaubt; privater Gebrauch frei; kostenlos | ⏸ **Zurückgestellt**: Verwendung nur mit Zustimmung des Betreibers. Die Hangneigung kommt stattdessen aus eigener Berechnung (Layer Hangneigung Schweiz) |
+| **Freizeitkarte OSM** (freizeitkarte-osm.de) | **kein Online-Kachelserver**; nur Downloads (Garmin, Android/Mapsforge) | – | Karten frei für beliebige Zwecke, Daten ODbL, Höhendaten Sonny (CC BY 4.0), USGS (Public Domain), JAXA (CC BY 4.0) | Nutzung auf eigene Gefahr | ❌ **Nein** (keine Kacheln zum Abruf; eigene Kachelerzeugung nicht im Umfang) |
+
+Schummerungen der Bundesländer (z. B. Steiermark als WMS) sind ein anderer Weg und nicht untersucht.
+
+**Quellen der Recherche:** basemap.at (Startseite, Rasterprodukte, Produkte), WMTS-Beschreibung, OSM-Wiki „AT/basemap“; Freemap (Wiki `wiki.freemap.sk/Copyright`, OSM-Wiki „Freemap Slovakia“, `freemap.sk/llms.txt`); OpenSlopeMap (Seiten „Lizenzen“ und „OpenSlopeMap via WMTS“, Powderguide-Bericht, ODIN-Handbuch); Freizeitkarte (Impressum der Android-Seite).
+
+### Leaflet
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | https://leafletjs.com/ |
+| **Einsatz** | Leaflet 1.9.4, selbst gehostet in `vendor/leaflet/` (`leaflet.js`, `leaflet.css`, Bilder); **keine Plugins** |
+| **Lizenzsituation** | BSD-2-Clause laut Leaflet-Projekt; im Repository liegt keine eigene Lizenzdatei, der Urheberhinweis steht im Kopf von `leaflet.js` |
+| **Status** | ✅ Produktiv |
+
+### Symbole im Popup (UX9)
+
+| Satz | Lizenz | Pflicht | Verwendung |
+|------|--------|---------|------------|
+| Lucide (lucide.dev, Paket `lucide-static` 0.544.0) | ISC | Urheberhinweis und Lizenztext beibehalten | Tiere, Regeln; Pfade in `js/icon_set.js` |
+| Tabler Icons (tabler.io/icons, Paket `@tabler/icons` 3.34.0) | MIT | Urheberhinweis und Lizenztext beibehalten | Hirsch, Wildschwein, Fledermaus, Schmetterling, Spinne, Pfote, Pferd, Pilz, Gleitschirm, Schwimmen, Angelhaken |
+
+Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright (c) Cole Bemis 2013–2023 (Feather, MIT). Tabler: Copyright (c) 2020–2024 Paweł Kuna. Beide Lizenzen erlauben Nutzung, Kopie und Änderung auch ohne Entgelt; der Hinweis steht im Kopf von `js/icon_set.js` (erzeugt mit `scripts/build_icons.py`). Die Symbole sind keine Daten Dritter und lösen keine Anfragen aus (eingebettet, keine Nachladung).
 
 ---
 
@@ -484,13 +686,25 @@ Maßstab laut Arbeitsplan: keine Karte ohne belegte Nutzungserlaubnis. Wichtig v
 | **URL** | https://www.meteomatics.com/en/weather-api/ |
 | **Beschreibung** | Kommerzielle erweiterte Wetterdaten und Prognosen |
 | **Fachlicher Nutzen** | Hochauflösende Wetter-Prognosen, Windmodelle, Temperaturgradienten |
-| **Geplanter Einsatz** | Alternative/Ergänzung zu GeoSphere, Mikroklima-Modellierung |
 | **Lizenzsituation** | Kommerziell 💰 |
-| **Priorität** | 🟢 Niedrig-Mittel |
+| **Priorität** | 🟢 Niedrig |
 | **Roadmap-Phase** | Phase 3+ (Optional) |
-| **Status** | Alternative Quelle |
-| **Abhängigkeiten** | GeoSphere (Primär) |
-| **Notizen** | Fallback/Ergänzung; höhere Granularität, aber kommerziell |
+| **Status** | 📝 Optional, kein Code |
+
+### Weitere Wetterdienste im Alpenraum (Kurzrecherche 03.12.2026)
+
+Nicht im Browser geprüft, Lizenzen laut Anbieterseiten, rechtliche Bewertung nicht erfolgt. Nutzen für Berg und Skitour: genauere Vorhersage in den Tälern, Radar, Stationen.
+
+| Dienst | Was | Zugang und Lizenz | Anmerkung |
+|---|---|---|---|
+| **MeteoSwiss** (Schweiz) | Seit Mai 2025 Open Government Data: Niederschlagsradar (RZC alle 5 min, CombiPrecip stündlich mit Messnetz), Vorhersagemodell ICON-CH1 (1 km), Stationen | STAC-Schnittstelle (data.geo.admin.ch), Dateien (ODIM-HDF5, Koordinaten LV95), 14 Tage rollierend; frei nutzbar mit Quellenangabe „Quelle: MeteoSchweiz“ | ICON-CH1 auch über Open-Meteo (`meteoswiss`-Modelle); Radar nur als Datei, nicht als Kartenbild |
+| **DWD** (Deutschland) | Radar RADOLAN, Vorhersagemodelle ICON-D2 (2 km, Alpen Nordseite) und ICON-EU, Stationen, Warnungen | Open Data (opendata.dwd.de), WMS/WFS; CC BY 4.0 laut Nutzungsbedingungen, Quellenangabe nach dwd.de/copyright | ICON-D2 ist über Open-Meteo schon Teil von „best match“; Radar deckt Deutschland und Randgebiete (Bayern) |
+| **GeoSphere Austria** | C-LAEF 1 km, Nowcast 15 min, Beobachtungen, Klima (siehe Abschnitt 1) | Data Hub, CC BY 4.0, 240 Anfragen/Stunde | schon eingebaut (Modell über Open-Meteo, Nowcast direkt) |
+| **Provinz Bozen (Südtirol)** | Radarbilder (15 Bilder, 5-Minuten-Takt, auch HD), Wetterstationen, Temperaturtrend, Lawinenbericht | Open-Data-Webservice (api-weather.services.siag.it), JSON/XML, **CC0**; neues Portal „Meteo Alto Adige“ seit 21.01.2026 | Radar nur für Südtirol und Umgebung; Standardversion wird abgeschaltet, HD nutzen |
+| **Météo-France** (Frankreich) | AROME France (1,5 bis 2,5 km), ARPEGE; Radar | Offene Daten (Lizenz Ouverte), Portal und data.gouv.fr; über Open-Meteo als eigene Modelle | deckt nur die französischen Alpen und Nachbargebiete; Nullgrenze nicht als Variable aufgeführt |
+| **Meteotrentino, ARPA (Italien), ARSO (Slowenien)** | Stationen, Radar, Vorhersagen | nicht geprüft | Euregio-Wetterbericht (Tirol, Südtirol, Trentino) als Textquelle denkbar |
+
+Einordnung: Für Vorhersagewerte ist der Weg über Open-Meteo am kleinsten (eine Schnittstelle, viele Modelle: GeoSphere, MeteoSwiss, DWD, Météo-France). Eigene Anbindungen lohnen nur für Daten, die Open-Meteo nicht bietet: Radar, Stationen (Messwerte statt Modell), amtliche Warnungen.
 
 ---
 
@@ -504,29 +718,21 @@ Datenquellen speziell für die Mountain Radar Toolbox (Website + Mobile App).
 |---|---|
 | **Beschreibung** | Standard-Browser-API für Standorterkennung |
 | **Fachlicher Nutzen** | Nutzer-Standort für Entfernungsmessung |
-| **Geplanter Einsatz** | WEB-T4 umgesetzt (nur auf Knopfdruck, nicht gespeichert); MOB-T4, MOB-T5 geplant — Standort-basierte Werkzeuge |
+| **Einsatz** | WEB-T4 umgesetzt (nur auf Knopfdruck, nicht gespeichert); MOB-T4, MOB-T5 geplant |
 | **Lizenzsituation** | Open Standard (W3C Geolocation API) ✅ |
 | **Priorität** | 🔴 Sehr hoch |
-| **Roadmap-Phase** | Phase 1 (Website Toolbox) |
-| **Zugeordnete Module** | Mountain Radar Toolbox (Website) |
 | **Status** | ✅ Verfügbar in allen modernen Browsern |
 | **Abhängigkeiten** | HTTPS-Verbindung, Nutzer-Erlaubnis |
-| **Notizen** | Genauigkeit 10-100m je nach Device/Location |
+| **Notizen** | Genauigkeit 10–100 m je nach Gerät und Ort |
 
-### Ephemeris-Daten für Sonnenstand & Mondphasen
+### Sonnenstand (eigene Berechnung, keine Datenquelle)
 
 | Eigenschaft | Wert |
 |---|---|
-| **URL** | https://github.com/mourner/suncalc |
-| **Beschreibung** | Berechnung von Sonnenaufgang, Sonnenuntergang, Mondphasen |
-| **Fachlicher Nutzen** | Touren-Planung nach Lichtverhältnissen, Fotografie |
-| **Geplanter Einsatz** | MOB-T6 (Sonnenstand), Mondphase, Golden Hour |
-| **Lizenzsituation** | MIT ✅ (Open Source) |
-| **Priorität** | 🟢 Niedrig-Mittel |
-| **Roadmap-Phase** | Phase 5 (Mobile App Erweiterte Werkzeuge) |
-| **Status** | 🟡 Geplant |
-| **Abhängigkeiten** | Keine (nur Koordinaten + Zeit) |
-| **Notizen** | SunCalc.js ist leicht und offline-fähig. Für die Route-Intelligence-Linie (RI15f) wurde entschieden, den Sonnenstand im eigenen Code zu berechnen (E16 im Route Intelligence Plan); SunCalc wird dort nicht eingebunden. Umgesetzt in `js/sun_logic.js` (RI15f, Näherung nach Meeus, ohne externe Daten). Die Hangbesonnung (RI15g, `js/slope_sun_logic.js`) nutzt dieselbe eigene Berechnung und keine neue Datenquelle. Für MOB-T6 (Phase 5) ist die Wiederverwendung des Moduls möglich |
+| **Umsetzung** | `js/sun_logic.js` (RI15f): Näherung niedriger Genauigkeit nach Meeus, „Astronomical Algorithms“, Kapitel 25 und 28; ohne externe Daten, ohne Bibliothek. SunCalc ist nicht im Einsatz (Entscheidung E16) |
+| **Verwendung** | Hangbesonnung (RI15g, `js/slope_sun_logic.js`), Sonne und Schatten entlang der Route (RI15i, RI15j), Layer Sonne und Schatten Schweiz (CT-3b, Höhen aus swissALTI3D) |
+| **Grenzen** | ohne Fernschatten (Horizont), ohne Bewölkung |
+| **Status** | ✅ Produktiv; für MOB-T6 (Phase 5) wiederverwendbar |
 
 ### OSM Emergency Tags & Rettungspunkte
 
@@ -539,9 +745,7 @@ Datenquellen speziell für die Mountain Radar Toolbox (Website + Mobile App).
 | **Lizenzsituation** | ODbL 1.0 ✅ (wie OSM) |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 4 (Mobile App) |
-| **Status** | ✅ Bereits in OSM vorhanden |
-| **Abhängigkeiten** | OSM Overpass API |
-| **Notizen** | Kritisch für Notfall-Szenarien |
+| **Status** | 📝 Geplant; die Daten sind in OSM vorhanden, der Abruf setzt Overpass voraus (nicht im Einsatz) |
 
 ### Smartphone Sensor APIs
 
@@ -553,41 +757,48 @@ Datenquellen speziell für die Mountain Radar Toolbox (Website + Mobile App).
 | **Lizenzsituation** | Native APIs (Android, iOS) ✅ |
 | **Priorität** | 🔴 Sehr hoch |
 | **Roadmap-Phase** | Phase 4 (Mobile App) |
-| **Status** | 🟡 Geplant |
-| **Abhängigkeiten** | Mobile App Framework (React Native, Flutter o.ä.) |
-| **Notizen** | Erfordert OS-Erlaubnis, Batterieintensiv |
+| **Status** | 📝 Geplant |
+| **Abhängigkeiten** | Mobile App Framework (React Native, Flutter o. ä.) |
+| **Notizen** | Erfordert OS-Erlaubnis, batterieintensiv |
 
 ---
 
-# Abhängigkeitsmatrix
+# Abhängigkeitsmatrix und Zielarchitektur
+
+✓ = produktiv im Einsatz; ohne Zeichen = geplant oder Recherche.
 
 ```
 Alpine Risk Engine (Zielmodul)
 ├── Geländeanalyse
-│   ├── DEM ✓ (Foundation)
-│   ├── Meteostat (Steinschlag/Muren)
-│   └── Exposition (aus DEM)
+│   ├── Copernicus GLO-30 ✓ (alpenweit), AWS Terrain Tiles ✓ (Rückfall)
+│   ├── swissALTI3D ✓ (Schweiz), BEV (Österreich, nicht im Einsatz)
+│   ├── Land Cover (WorldCover, CLC+)
+│   └── Meteostat (Steinschlag/Muren)
 │
 ├── Wetterrisiko
-│   ├── GeoSphere ✓ (Primary)
-│   └── Meteostat (Historisch)
+│   ├── Open-Meteo ✓, GeoSphere C-LAEF ✓ (über Open-Meteo), GeoSphere Nowcast ✓
+│   └── Meteostat (historisch)
 │
 ├── Lawinenlage
-│   ├── ALBINA ✓ (Euregio)
-│   ├── SLF ✓ (Schweiz)
-│   ├── Météo-France (Frankreich)
-│   ├── AINEVA (Italien)
-│   └── ARSO (Slowenien)
+│   ├── Euregio ✓, SLF ✓, Kärnten ✓
+│   ├── Sammeldatei Österreich (registriert, ohne Daten)
+│   └── Météo-France, AINEVA, ARSO
 │
-├── Infrastruktur
-│   ├── OSM ✓ (Primary)
-│   ├── Tirol Data Hub (Regional)
-│   └── Basemap.at (Context)
+├── Schutzgebiete, Sperrungen
+│   └── Digitize the Planet ✓ (Schutzgebiete, Wildlife, Regeln, Sperrungen)
 │
-└── Unfallanalyse
-    ├── SLF Forschungsdaten ✓
-    └── BMI Alpinpolizei (AT)
+├── Infrastruktur und Wege
+│   ├── OSM-Kacheln ✓, BRouter/OSRM ✓ (Routing), OSM Overpass
+│   ├── Tirol Data Hub
+│   └── basemap.at ✓ (Kontext)
+│
+└── Unfallanalyse und Absturzrisiko
+    ├── SLF Forschungsdaten, BMI Alpinpolizei
+    ├── Kuratorien Österreich und Bayern
+    └── Digiway Ausgesetztheitskarte
 ```
+
+Zielbild: Wetter, Sperrungen, Schutzgebiete, Wildlife, Regeln, Lawinenlage, Unfallereignisse und Absturzrisiko fließen in die Tourenanalyse und später in einen KI-Assistenten.
 
 ---
 
@@ -595,114 +806,43 @@ Alpine Risk Engine (Zielmodul)
 
 | Quelle | Lizenz | Status |
 |---|---|---|
-| DEM AT (BEV ALS 1 m) | CC BY 4.0 ✅ | Klar; DGM 10 m: CC BY 3.0 AT, Stand unbestätigt |
-| DEM swissALTI3D | OGD, Quellenangabe Pflicht ✅ | Frei, auch kommerziell; Zugang bei übermäßiger Nutzung einschränkbar |
-| DEM Copernicus (OpenTopography) / Terrain Tiles | je Quelle, siehe oben | Nutzungsbedingungen von OpenTopography und Namensnennung vor Einbau zu bestätigen |
-| OSM | ODbL 1.0 ✅ | Klar |
-| GeoSphere | CC BY 4.0 ✅ | Klar |
-| Basemap.at | CC BY 4.0 und OGD Austria, auch kommerziell ✅ | Klar (UX6), Namensnennung „Datenquelle: basemap.at“ |
-| Freemap (Kacheln) | CC BY-SA 2.0 (Kartografie), ODbL (Daten) | Nutzung frei, Rückfrage bei größerem Einsatz; eingebaut mit UX7b, Anfrage vor Veröffentlichung nachholen |
-| OpenSlopeMap | CC BY-SA | Verwendung in Webangeboten nur mit Zustimmung (UX6) |
-| Freizeitkarte OSM | frei, ODbL | keine Kacheln (UX6) |
-| ALBINA/SLF | CC BY 4.0 ✅ | Klar |
-| Meteostat | CC0 ✅ | Klar |
-| Tirol Hub | CC BY 4.0 (meist) ✅ | Klar |
-| Leaflet | MIT/gemischt ✅ | Klar |
-| Browser APIs | Open Standards ✅ | Klar |
-| Ephemeris-Daten | MIT ✅ | Klar |
-| **Digitize The Planet** | ⚠️ **Zu recherchieren** | Offen |
-| **Closures** | ⚠️ **Zu recherchieren** | Offen |
-| **Météo-France** | ⚠️ **Zu recherchieren** | Offen |
-| **AINEVA** | ⚠️ **Zu recherchieren** | Offen |
-| **ARSO** | ⚠️ **Zu recherchieren** | Offen |
-| **BMI** | ⚠️ **Zu recherchieren** | Offen |
-| Meteomatics | Kommerziell 💰 | Klar |
+| Open-Meteo | kostenlos nur nicht kommerziell; Datenlizenz im Projekt nicht dokumentiert | im Einsatz unter der Voraussetzung nicht kommerzieller Nutzung |
+| GeoSphere Austria (C-LAEF, Nowcast) | CC BY 4.0 ✅ | geklärt, Namensnennung in der Fußzeile |
+| Copernicus GLO-30 (OpenTopography) | Copernicus-GLO-30-Lizenz, Haftungshinweis, DOI | Haftungshinweis und DOI in der Fußzeile; Nutzungsbedingungen von OpenTopography nicht dokumentiert |
+| AWS Terrain Tiles | mehrere Namensnennungen (u. a. DGM Österreich CC BY 3.0 AT) | genannt in der Fußzeile; Lizenz abgeleiteter Kartenebenen nicht geklärt |
+| swissALTI3D | OGD, Quellenangabe Pflicht ✅ | geklärt; frei, auch kommerziell; Zugang bei übermäßiger Nutzung einschränkbar |
+| BEV Höhenraster 5 m / ALS 1 m | CC BY 4.0 laut Metadatensatz | nicht bestätigt (Produktblatt ohne Lizenz; AT-1) |
+| OSM (Kacheln, Daten) | ODbL 1.0 ✅ | geklärt |
+| OpenTopoMap | CC-BY-SA (Darstellung), ODbL (Daten) | Namensnennung in der Ebene; Server-Nutzungsbedingungen nicht dokumentiert |
+| BRouter / OSRM (FOSSGIS) | Daten ODbL; BRouter MIT; FOSSGIS-Nutzungsbedingungen | geprüft 06.12.2026 |
+| basemap.at | CC BY 4.0 und OGD Austria, auch kommerziell ✅ | geklärt, Namensnennung „Datenquelle: basemap.at“ |
+| Freemap (Kacheln) | CC BY-SA 2.0 (Kartografie), ODbL (Daten) | eingebaut; Rückfrage beim Betreiber vor Veröffentlichung nicht erfolgt |
+| OpenSlopeMap | CC BY-SA | Verwendung in Webangeboten nur mit Zustimmung; zurückgestellt |
+| Freizeitkarte OSM | frei, ODbL | abgelehnt (keine Kacheln) |
+| Euregio, SLF, Kärnten | CC BY 4.0 ✅ | geklärt |
+| Sammeldatei lawinen-warnung.eu | keine Angabe in den Dateien | in Klärung |
+| EAWS-Regionen (Polygone) | CC0 1.0 ✅ | geklärt |
+| ALBINA-Symbole | AGPL-3.0 (Website-Code) | Grafiklizenz nicht geklärt |
+| Digitize the Planet, Sperrungen | CC0 1.0 ✅ | geklärt (Skript, Datei, README, Fußzeile) |
+| Digitize the Planet, Schutzgebiete | – | nicht geklärt |
+| Leaflet | BSD-2-Clause | geklärt |
+| Lucide, Tabler | ISC, MIT ✅ | geklärt |
+| Browser APIs | Open Standards ✅ | geklärt |
+| Tirol Data Hub | meist CC BY 4.0 | je Datensatz nicht geprüft |
+| Meteostat | – | nicht geprüft (frühere Angaben widersprüchlich) |
+| Meteomatics | kommerziell 💰 | geklärt |
+| Météo-France, AINEVA, ARSO | – | nicht geklärt |
+| SLF Forschungsdaten, BMI, Kuratorien | – | nicht geklärt |
+| Digiway | keine Angabe | nicht geklärt |
 
 ---
 
 # Priorisierungslogik
 
-🔴 **Sehr hoch**: Foundation (DEM, OSM, GeoSphere, ALBINA/SLF, Browser APIs)  
-🟠 **Hoch**: Unfallanalyse, Erweiterung (Météo-France, AINEVA, ARSO)  
-🟡 **Mittel**: Kontext/Verfeinerung (Basemap, Tirol Hub, Meteostat, Leaflet)  
-🟢 **Niedrig**: Optional/Zukunft (Meteomatics, Ephemeris für Toolbox)
-
----
-
-# Offene Rechercheaufgaben
-
-## Sehr hohe Priorität
-- [x] ALBINA Euregio
-- [x] SLF Schweiz
-- [ ] Digitize The Planet Lizenz
-- [ ] Closures Details
-- [ ] GeoSphere Integration
-
-## Hohe Priorität
-- [ ] SLF Forschungsdaten Lizenz
-- [ ] BMI Daten Georeferenzierung
-- [ ] Méteo-France Lizenz & API
-- [ ] AINEVA Lizenz & API
-- [ ] ARSO Lizenz & API
-
-## Mittlere Priorität
-- [ ] Tirol Data Hub Details
-- [ ] Zusätzliche DEM für andere Länder (Kandidaten und Lizenzfragen: siehe RI11)
-- [ ] Kuratorium für Alpine Sicherheit
-
-## Hangneigung selbst berechnen (UX7d, Spike)
-
-| Punkt | Stand 03.12.2026 |
-|---|---|
-| Idee | Neigung im Browser aus den Höhenkacheln rechnen (Horn-Verfahren, `js/slope_logic.js`), farbig ab 30° (30–35, 35–40, 40–45, über 45°); keine Kacheln Dritter, deshalb keine Zustimmung eines Kartenbetreibers nötig (anders als OpenSlopeMap, zurückgestellt) |
-| Datenbasis | AWS Terrain Tiles (Terrarium-PNG, CORS ist in der Anwendung schon bestätigt, Zoom 12 ca. 26 m Zelle), gemischtes Höhenmodell; Copernicus GLO-30 (Oberflächenmodell, 30 m) |
-| Lizenz abgeleiteter Darstellung | **Nicht abschließend geklärt.** Die Terrain Tiles verlangen mehrere Namensnennungen (u. a. DGM Österreich CC BY 3.0 AT); eine daraus berechnete Ebene ist eine abgeleitete Darstellung und trüge diese Namensnennungen mit. Copernicus erlaubt Nutzung und Ableitungen mit Quellenangabe („Contains modified Copernicus Sentinel/DEM data“, Wortlaut vor Einbau prüfen). Rechtsprüfung vor einem Einbau (UX7e). |
-| swissALTI3D 2 m, GeoTIFF, LZW, CORS * (`data.geo.admin.ch`) | Nutzung ab 05.12.2026 als Höhenquelle des Kartenlayers Hangneigung Schweiz (CT-3a), davor als Referenz in HN-1. Neue externe Anfragen des Browsers an data.geo.admin.ch, nur solange der Layer eingeschaltet ist und ab Zoomstufe 15: (a) Kachelliste (STAC) je 5-km-Block: GET `https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=<west>,<süd>,<ost>,<nord>&limit=100` (JSON, klein; je Kachel die neueste Ausgabe, Jahr wechselt je Kachel, 2019 bis 2023 beobachtet); (b) Kacheln: GET `https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_<Jahr>_<E>-<N>/swissalti3d_<Jahr>_<E>-<N>_2_2056_5728.tif` (1 km², etwa 1,1 bis 1,2 MB, GeoTIFF mit LZW, 500 x 500 Zellen zu 2 m). Mengen am Desktop (1440 x 900): Zoom 15 etwa 30 Kacheln (etwa 35 MB, 9 bis 10 s), Zoom 14 etwa 100 Kacheln (24 s), mobil (390 px) Zoom 15 etwa 12 Kacheln. Zwischenspeicher im Arbeitsspeicher (64 Kacheln), kein Dauerspeicher. Datenschutz: swisstopo erhält IP-Adresse und die Rechtecke der angefragten Kacheln (Kartenausschnitt), keine Cookies, keine Nutzerdaten. Außerhalb eines groben Rechtecks um die Schweiz (45,80 bis 47,85 N, 5,90 bis 10,60 O) erfolgt keine Anfrage. Lizenz Open Government Data, Quellenangabe 'swisstopo swissALTI3D' in Kartenquelle, Fußzeile und Legende. Bei übermäßiger Nutzung kann swisstopo den Zugang einschränken; Dienstverfügbarkeit nicht zugesichert; bei Ausfall zeigt der Layer 'Höhendaten nicht abrufbar'. Seit CT-3b nutzt auch der Kartenlayer Sonne und Schatten Schweiz dieselben Kacheln wie der Layer Hangneigung (gemeinsamer Abruf und Zwischenspeicher, STAC je 5-km-Block und 2-m-GeoTIFF unter data.geo.admin.ch); die Kacheln werden blockweise (256 m) erst bei Bedarf entpackt. Keine neue Quelle. |
-| Fachliche Grenzen | Zellgröße 26 bis 30 m glättet Rinnen und Kanten (lawinenrelevante Hänge werden eher unterschätzt); Oberflächenmodell: Wald und Gebäude erscheinen steiler; Zellen am Kartenrand brauchen Nachbarkacheln (3×3 Abrufe je Kachel). Die Ebene ist **keine Lawinenlage** und darf nicht so benannt werden („Hangneigung (Gelände ca. 30 m)“, Hinweis in der Legende). |
-| Vergleich | swisstopo „Hangneigung ab 30°“ (`ch.swisstopo.hangneigung-ueber_30`, Open Government Data) gilt als Referenz für die Schweiz; die Messseite vergleicht 8 Stichpunkte |
-| Messung 1 (03.12.2026, Browser, Pages) | AWS-Höhenkacheln per CORS lesbar; Holen 300–400 ms (kalt) bzw. 40 ms (Cache), Rechnen ca. 60 ms je Kachel. Vergleich mit swisstopo „ab 30°“ an 8 Punkten: 5 stimmen überein (Eiger-Nordwand und vier flache Punkte); Bernina-Flanke wird unterschätzt (16° statt über 30°, Glättung durch 26-m-Zellen), Matterhorn-Nordseite überschätzt (35° gegen „nicht über 30°“), der Punkt „Engadin Talboden“ liegt vermutlich am Hang (Koordinate zu prüfen). (Die Anteile je Kachel bei z12 und z13 sind nicht vergleichbar, die Kacheln decken verschiedene Ausschnitte ab.) Die swisstopo-Abfrage über „identify“ ist nicht möglich („No GeoTable“), der Vergleich läuft über das Pixel der WMTS-Kachel. Fazit: für Übersicht brauchbar, als Lawinenhinweis zu grob. |
-
-### Bessere Daten für Österreich (Recherche 03.12.2026)
-
-| Quelle | Auflösung, Zugang | Lizenz | Befund |
-|---|---|---|---|
-| BEV Digitales Geländehöhenmodell, Höhenraster 5 m (`EL.GridCoverage_R5`) | 5 m, ganz Österreich, photogrammetrisch, Stand 2020, nicht mehr aktualisiert. Download `https://data.bev.gv.at/download/DGM/Hoehenraster/DGM_R5.tif` (COG, 20 GB, EPSG:31287); öffentlicher WMS `https://data.bev.gv.at/geoserver/INSdataEL/wms` (EPSG:31287, laut Fähigkeitenabruf auch 3857; Ausgabe `image/geotiff` und `image/tiff`) | CC BY 4.0 laut Metadatensatz (data.bev.gv.at), das Produktblatt nennt keine Lizenz und verweist auf UrhG und BEV-Bedingungen; WMS: `Fees NONE`, `AccessConstraints NONE`; Wortlaut der Namensnennung nicht angegeben | Kandidat für eine Ebene (WMS rechnet nach 3857 um, kein eigenes Reprojizieren nötig); CORS und Rasterwerte stehen mit `scripts/spike_hangneigung_at.html` aus |
-| BEV ALS DTM 1 m (Laserscan) | Kacheln zu 50 km, EPSG:3035, 8 GB je Kachel, Schema `https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN<N>E<E>.tif`; CORS und Range früher gemessen. Der WMS `EL-ALS-DTM` verlangt eine **Registrierung** (wsa.bev.gv.at) und scheidet für eine freie Ebene aus | CC BY 4.0 (Standardlizenz laut Metadaten) | feinste Daten; Kompression und Übersichtsstufen noch zu prüfen (Spike); für ganz Österreich nicht in einem statischen Webauftritt auslieferbar |
-| Land Tirol Laserscan (DGM/DOM bis 50 cm) | Download je Blatt (GeoTIFF), landesweit als GeoTIFF, WCS ohne Kachelraster (Adresse auf der Seite nicht genannt) | „frei und kostenlos“; Open-Data-Bedingungen des Landes: CC BY 4.0, Namensnennung „Datenquelle: Land Tirol - data.tirol.gv.at“, Hinweis an opendata@tirol.gv.at, wo Anwendungen mit den Daten zu finden sind; ob die Laserscandaten darunter fallen, ist nicht belegt | nur Tirol; zusätzliche Option, sobald Lizenz und Dienst bestätigt sind |
-| geoland DGM 10 m (alte Länder-Zusammenstellung) | 10 m | CC BY 3.0 AT | durch das BEV-Raster ersetzt, nicht weiter verfolgt |
-
-**Annahme zu prüfen:** Das BEV-Raster 5 m steht laut Metadatensatz unter CC BY 4.0; das Produktblatt widerspricht dem nicht ausdrücklich, nennt aber die Lizenz nicht. Vor einem Einbau BEV anschreiben (kundenservice@bev.gv.at) oder die Lizenz im Metadatensatz bestätigen.
-
-**Messung 3 (03.12.2026, swisstopo-Vergleich bei z12/13/14):** je 6 von 9 Punkten, immer dieselben drei Abweichungen (Matterhorn-Nordseite überschätzt, Bernina-Flanke unterschätzt, Engadin-Punkt vermutlich falsch gelegt); feinere Zoomstufen helfen nicht, weil die Quelldaten etwa 10 m auflösen. **Thema zurückgestellt; vollständige Übergabe (Optionen, Aufwand, Startvorlage): `docs/HANGNEIGUNG_UEBERGABE.md`.**
-
-**Messung 2 (03.12.2026, zweiter Lauf):** Weder WMS (`image/geotiff`, `image/tiff`; 16-Bit-PNG nicht unterstützt) noch WCS (1.0.0 und 2.0.1 liefern Fehler, keine Abdeckungen aufgelistet) geben echte Höhenwerte des 5-m-Rasters heraus; alles per CORS erreichbar, aber nur 8-Bit-Bilder. Der Weg über den BEV-Dienst entfällt damit. Offen: direktes Lesen der COG-Dateien (5 m: EPSG:31287; 1 m: BigTIFF, EPSG:3035) mit eigener Umrechnung, oder feinere AWS-Zoomstufen (z13/z14, Messung `spike_hangneigung.html` erweitert).
-
-**Messung 2 (03.12.2026, erster Lauf):** Der BEV-WMS ist aus dem Browser erreichbar (CORS), liefert als `image/tiff` aber nur **8-Bit-Bilder** (gestylt, keine Höhenwerte). Das 1-m-Laser-COG ist **BigTIFF** (Kachelname `N2650000E4400000` für Innsbruck, Datei vorhanden), `js/dem_tiff.js` unterstützt BigTIFF nicht. Zweiter Lauf prüft 16-Bit-PNG, WCS 1.0.0/2.0.1 und weitere Formate (Messseite erweitert). Ursprünglich vorgesehen war: `scripts/spike_hangneigung_at.html` (WMS 5 m: CORS, Format, Zeit, Neigung gegen AWS; ALS 1 m: Kopf, Kompression, Fenster, Anteil über 30° bei 1, 5, 13, 26 m).
-
----
-
-## Symbole im Popup (UX9)
-
-| Satz | Lizenz | Pflicht | Verwendung |
-|------|--------|---------|------------|
-| Lucide (lucide.dev, Paket `lucide-static` 0.544.0) | ISC | Urheberhinweis und Lizenztext beibehalten | Tiere, Regeln; Pfade in `js/icon_set.js` |
-| Tabler Icons (tabler.io/icons, Paket `@tabler/icons` 3.34.0) | MIT | Urheberhinweis und Lizenztext beibehalten | Hirsch, Wildschwein, Fledermaus, Schmetterling, Spinne, Pfote, Pferd, Pilz, Gleitschirm, Schwimmen, Angelhaken |
-
-Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright (c) Cole Bemis 2013–2023 (Feather, MIT). Tabler: Copyright (c) 2020–2024 Paweł Kuna. Beide Lizenzen erlauben Nutzung, Kopie und Änderung auch ohne Entgelt; der Hinweis steht im Kopf von `js/icon_set.js`. Die Symbole sind keine Daten Dritter und lösen keine Anfragen aus (eingebettet, keine Nachladung).
-
----
-
-### Lawinenlage Österreich (UX-Folge, 04.12.2026)
-
-| Punkt | Stand |
-|---|---|
-| Ziel | Alle österreichischen Warngebiete anzeigen (bisher nur Tirol über Euregio), danach der Alpenbogen |
-| Quelle Salzburg, Steiermark, Oberösterreich, Vorarlberg | EAWS-Sammeldatei „GEOSPHERE“ bei lawinen-warnung.eu: `https://static.lawinen-warnung.eu/bulletins/{Datum}/{Datum}_GEOSPHERE_{de\|en}_CAAMLv6.json` (CAAML v6; die XML-Fassung desselben Namens ist über Suchtreffer belegt, die JSON-Adresse und `latest/` sind Annahmen nach dem Muster von avalanche.report). Regionen: `AT-04-01…08`, `AT-05-01…21`, `AT-06-01…18`, `AT-08-01…07`; die Datei enthält auch Bayern (`DE-BY-11…60`) und Slowenien (`SI-1…10`). GeoSphere Austria betreibt im Auftrag der Länder die Dienste für Salzburg, Steiermark und Niederösterreich (laut geosphere.at); Oberösterreich und Vorarlberg haben eigene Dienste |
-| Quelle Kärnten | `https://static.avalanche.report/bulletins/{Datum}/{Datum}_AT-02_{de\|en}_CAAMLv6.json` (belegt für `en`), CC BY 4.0 wie die übrigen Daten von avalanche.report; die Datei enthält auch Nachbarregionen (Osttirol, Südtirol), die der Provider herausfiltert |
-| Lizenz Sammeldatei | **Nicht bestätigt.** Die Dateien tragen keine Lizenzangabe. Annahme: CC BY 4.0 wie bei avalanche.report; im Provider und in der Fußzeile als „Lizenz in Klärung“ gekennzeichnet. Vor einer Veröffentlichung klären (Anfrage an die Betreiber über avalanche.report bzw. die Länder-Warndienste) |
-| Technik | `FallbackCaamlV6Provider` probiert mehrere Adressen (latest, heute, gestern; de, en); erste mit Bulletin gewinnt, Protokollzeile „Adresse: …“ zeigt, welche. Optionale Polygondateien (`AT-03`) dürfen fehlen. Tests: `scripts/test_avalanche_austria.py` |
-| Nicht prüfbar aus der Entwicklungsumgebung | Alle Adressen (Netz gesperrt). Der erste Lauf des Workflows „Lawinenlage“ entscheidet: Protokoll lesen (welche Adresse, wie viele Regionen mit Bericht, „Polygone ohne Bericht“) |
-| Offen | Niederösterreich (`AT-03`: bisher keine Region in der Sammeldatei gesehen), Liechtenstein, Bayern und Slowenien aus derselben Sammeldatei (Kennungen der Polygone abgleichen: `SI`-Polygone heißen teils `SI4`), Frankreich (Météo-France), Italien (AINEVA, Meteomont), Details siehe Architektur, Abschnitt „Weitere Länder“ |
+🔴 **Sehr hoch**: Grundlage (Höhenmodell, OSM, Wetter, Lawinenlage, Schutzgebiete, Browser APIs)  
+🟠 **Hoch**: Routing, Unfallanalyse, Erweiterung der Lawinenlage (Météo-France, AINEVA, ARSO)  
+🟡 **Mittel**: Kontext und Verfeinerung (basemap.at, Freemap, Tirol Data Hub, Meteostat, Leaflet)  
+🟢 **Niedrig**: Optional (Meteomatics, OpenSlopeMap, Symbole)
 
 ---
 
@@ -710,6 +850,7 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.6 | 2026-12-06 | Aufräumen: doppelte zweite Hälfte zusammengeführt, Aufgabenlisten entfernt (Aufgaben jetzt nur in der ROADMAP), Status aller Quellen auf den Stand vom 06.12.2026, Wetterdienste-Tabelle aus der IDEENSAMMLUNG übernommen. Ältere Einträge nennen teils gelöschte Messseiten und Pläne; sie dokumentieren nur den Verlauf |
 | 4.5 | 2026-12-06 | TP-1 Prüfung: Nutzungsbedingungen der FOSSGIS eingetragen (höchstens 1 Anfrage je Sekunde, Protokollierung, Link „Fehler in der Karte melden“); Warteschlange im Planer (höchstens 2 parallel, Abstand BRouter 250 ms, OSRM 1,1 s), Zeitgrenze 20 s inklusive Antworttext; brouter.de nennt keine Nutzungsregeln (geprüft 06.12.2026) |
 | 4.4 | 2026-12-05 | TP-1 Tourenplaner: Routingdienste BRouter (brouter.de, hiking-mountain) und OSRM der FOSSGIS (Ersatz) als neue Quelle mit Lizenz, Datenschutz (nur Endpunkte je Abschnitt), Grenzen und Messung |
 | 4.3 | 2026-12-05 | CT-3b: Layer Sonne und Schatten Schweiz nutzt die swissALTI3D-Kacheln von CT-3a mit; keine neue Datenquelle, gleiche Anfragen an data.geo.admin.ch |
@@ -737,658 +878,3 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 | 2.1 | 2026-10-31 | Abschnitt „Zeitstempel und Datenstatus“ (D5) |
 | 2.0 | 2026-10-29 | Konsolidation: Neue strukturierte Datenquellen mit allen Details + alte Workflow-Informationen |
 | 1.0 | 2026-10 | Initial Bergbedingungen Datenquellen |
-
-
-
----
-
-# 1. Digitize The Planet (DTP)
-
-## Status
-
-✅ Produktiv
-
----
-
-## Quelle
-
-Website:
-
-https://digitizetheplanet.org/
-
-Plattform:
-
-https://platform.digitizetheplanet.org/
-
-API:
-
-https://platform.digitizetheplanet.org/api/v2/
-
----
-
-## Lizenz
-
-🔬 Lizenzbedingungen dokumentieren
-
-Zu prüfen:
-
-- Nutzungsbedingungen
-- Veröffentlichungsrechte
-- Kartenintegration
-- Attribution
-
----
-
-## Aktualisierungsintervall
-
-Quelle:
-
-Unbekannt
-
-Projektseitig:
-
-Manuelle Aktualisierung über GitHub Action.
-
----
-
-## Aktualisierung
-
-### Workflow
-
-```text
-GitHub Actions
-↓
-Schutzgebiete aktualisieren
-↓
-Run workflow
-```
-
-### Status
-
-✅ Funktioniert
-
-### Automatisch
-
-❌ Nein
-
-### Manuell
-
-✅ Ja
-
----
-
-## Verwendete Daten
-
-### Schutzgebiete
-
-- UUID
-- Name
-- Kategorie
-- Beschreibung
-
-### Kategorien
-
-- Nationalpark
-- Naturschutzgebiet
-- Wildruhezone
-- Winterruhezone
-- weitere Kategorien
-
-### Wildlife
-
-- Verknüpfungen Schutzgebiet → Schutzgut (`protected_entity_id`) über `GET /wildlife` (`id` = Verknüpfung, `protected_area_uuid`, `protected_entity_id`). Die `id` eines Wildlife-Eintrags in den Gebietsdetails ist die Verknüpfungs-ID.
-- Namen und Art der Schutzgüter (`type`: `FAUNA`, `FLORA`, `HABITAT`) über `GET /protected-entities` (8079 Einträge, alle 564 benötigten aufgelöst)
-- Details, Prüfung der Zuordnung an echten Daten und Grenzen: [WILDLIFE_ANALYSE.md](WILDLIFE_ANALYSE.md), Abschnitt 7
-
-### Regeln
-
-- Verhaltensregeln
-- Schutzvorschriften
-
----
-
-## Lokale Dateien
-
-```text
-data/protected_areas_alps.geojson
-```
-
-```text
-data/wildlife_entities.json
-```
-
-```text
-data/wildlife_probe.json
-```
-
----
-
-## Skripte
-
-```text
-scripts/fetch_wildlife.py
-```
-
-```text
-scripts/fetch_protected_area_details_v2.py
-```
-
-```text
-scripts/build_geojson.py
-```
-
-```text
-scripts/test_build_geojson.py
-```
-
----
-
-## Verwendung im Projekt
-
-- Schutzgebietslayer
-- Popupinformationen
-- Wildlife
-- Regeln
-- Tourenanalyse (zukünftig)
-
----
-
-# 2. Closures
-
-## Status
-
-✅ Produktiv
-
----
-
-## Quelle
-
-🔬 Dokumentation ergänzen
-
----
-
-## Lizenz
-
-🔬 Recherche erforderlich
-
----
-
-## API
-
-🔬 Dokumentation ergänzen
-
----
-
-## Aktualisierungsintervall
-
-✅ Automatisch
-
----
-
-## Verwendete Daten
-
-- Sperrungen
-- Wegsperren
-- Einschränkungen
-
----
-
-## Verwendung im Projekt
-
-- Closures Layer
-- Popupinformationen
-- Tourenanalyse (zukünftig)
-
----
-
-# 3. Wetter
-
-## Status
-
-✅ Produktiv
-
----
-
-## Quelle
-
-🔬 Dokumentation ergänzen
-
----
-
-## Lizenz
-
-🔬 Recherche erforderlich
-
----
-
-## API
-
-🔬 Dokumentation ergänzen
-
----
-
-## Aktualisierungsintervall
-
-✅ Automatisch
-
----
-
-## Verwendete Daten
-
-- Temperatur
-- Niederschlag
-- Wind
-- Wetterlage
-
----
-
-## Verwendung im Projekt
-
-- Wetterlayer
-- Tourenanalyse
-- KI-Auswertung
-
----
-
-# 4. Lawinenlage Euregio Tirol, Südtirol, Trentino (ALBINA)
-
-## Status
-
-🟡 Umgesetzt. Pipeline, Workflow und Frontend sind getestet (Frontend mit archivierten Berichten vom 15.03.2026 in einem Headless-Browser). Der Test mit aktuellen Berichten steht aus, weil der Lawinenwarndienst die Saison 2026/27 noch nicht begonnen hat: Der aktuell veröffentlichte Bericht ist der letzte des Winters 2025/26 (gültig bis 03.05.2026).
-
-Analyse, Datenmodell, Unterschiede zur Schweiz: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md)
-
----
-
-## Quellen
-
-| Quelle | URL | Lizenz |
-|---|---|---|
-| Bulletin (CAAML v6, deutsch) | https://static.avalanche.report/bulletins/latest/EUREGIO_de_CAAMLv6.json | CC BY 4.0 |
-| Bulletin-Archiv | `https://static.avalanche.report/bulletins/{Datum}/{Datum}_EUREGIO_de_CAAMLv6.json` | CC BY 4.0 |
-| Mikroregion-Polygone | https://gitlab.com/eaws/eaws-regions (`public/micro-regions/{AT-07,IT-32-BZ,IT-32-TN}_micro-regions.geojson.json`) | CC0 1.0 |
-| Symbole, Bezeichnungen, Farben | https://gitlab.com/albina-euregio/albina-website (`public/images/pro/`, `app/i18n/caaml/de.json`) | AGPL-3.0, Grafiklizenz offen |
-| Open-Data-Übersicht | https://lawinen.report/more/open-data | |
-
-Namensnennung: „Lawinenwarndienste Tirol, Südtirol und Trentino (Euregio, avalanche.report)“, CC BY 4.0. Sie steht in Legende, Popup, Kartenquellenangabe und Seitenfuß.
-
-## Aktualisierungsintervall
-
-Quelle: Regelbericht täglich um 17:00 Ortszeit für den Folgetag (beobachtet), bei Bedarf außerplanmäßige Updates. Außerhalb der Wintersaison keine neuen Berichte, `latest` bleibt auf dem letzten Bericht stehen.
-
-Projektseitig: GitHub Action `Lawinenlage aktualisieren` (`.github/workflows/update-avalanche.yml`) für alle Lawinenquellen gemeinsam, täglich 07:20 und 16:20 UTC sowie manuell. ✅ Automatisch, ✅ Manuell.
-
-## Verwendete Daten
-
-- Region (`regionID`, Name), Mikroregion-Polygone
-- Gefahrenstufen (1 bis 5, `no_snow`, `no_rating`) mit Höhengrenze (Meter oder Waldgrenze) und Tageszeit
-- Lawinenprobleme mit Höhenbereich, Expositionen, Schneedeckenstabilität, Gefahrenstellen, Lawinengröße
-- Gültigkeit und Veröffentlichungszeit, außerplanmäßige Berichte
-- Texte: Kernaussage, Zusammenfassung, Lawinensituation, Schneedecke, Tendenz, Wetter, Tourenempfehlung, Gefahrenmuster
-
-Nicht übernommen: Kärnten (`AT-02`) und weitere Regionen der EUREGIO-Datei, Sprachen außer Deutsch.
-
-## Lokale Dateien
-
-```text
-data/avalanche/euregio.json
-data/avalanche/euregio_regions.geojson
-```
-
-## Wichtige Erkenntnisse
-
-- Ein Bericht liefert je Gefahrenstufe **eine** Höhengrenze (Zahl oder Waldgrenze ohne Wert). Eine echte Höhenaufteilung der Polygone ist nicht möglich, ALBINA färbt selbst nach der höchsten Stufe.
-- Die Polygon-Gültigkeit heißt in den Daten `start_date` / `end_date` (nicht `valid_from` / `valid_until` wie im README von eaws-regions).
-
----
-
-# 4a. Lawinenlage Schweiz (SLF)
-
-## Status
-
-🟡 Umgesetzt wie Euregio. Der SLF-Dienst liefert derzeit keinen aktiven Bericht (`{"bulletins":[]}`, Saisonpause); mit archivierten Berichten (`activeAt`) getestet.
-
-## Quelle
-
-WSL-Institut für Schnee- und Lawinenforschung SLF, https://www.slf.ch, Datenservice: https://www.slf.ch/en/services-and-products/slf-data-service/ (Kontakt data@slf.ch).
-
-## API-Endpunkte
-
-| Zweck | URL |
-|---|---|
-| Bulletin CAAML v6, V4 (verwendet) | `https://aws.slf.ch/api/bulletin/caaml/v4/{lang}/json` |
-| Bulletin V3 (Standardversion) | `https://aws.slf.ch/api/bulletin/caaml/{lang}/json` |
-| Bulletin als GeoJSON | `https://aws.slf.ch/api/bulletin/caaml/{lang}/geojson`, `.../caaml/v4/{lang}/geojson` |
-| frühere Bulletins | Parameter `?activeAt=<ISO-Zeitpunkt>` |
-| Liste veröffentlichter Bulletins | `https://aws.slf.ch/api/bulletin-list/caaml/{lang}/json` |
-| Warnregionen (Namen, verwendet) | `https://aws.slf.ch/api/warningregion/warnregionDefinition/current` |
-| Warnregionen GeoJSON / KML | `https://aws.slf.ch/api/warningregion/warnregionDefinition/current/geojson`, `.../current/kml` |
-| Polygone (verwendet, identisch zur SLF-Geometrie) | https://gitlab.com/eaws/eaws-regions, `public/micro-regions/CH_micro-regions.geojson.json` (CC0 1.0) |
-| API-Dokumentation | https://aws.slf.ch/api/bulletin/caaml (OpenAPI), https://aws.slf.ch/api/warningregion/ (Swagger UI) |
-
-Sprachen `de`, `fr`, `it`, `en`, verwendet wird `de`. Keine Anmeldung.
-
-## Lizenz und Pflichten
-
-CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Verlangt: ein deutlich sichtbarer Verweis auf die Datenquelle (WSL-Institut für Schnee- und Lawinenforschung SLF), bei digitalen Produkten als Link auf www.slf.ch. Weitere Bedingungen: Das Bulletin ist eine sicherheitsrelevante Warnung des Bundes, die Inhalte sind korrekt und aktuell zu halten. Keine Haftung des SLF, kein Bereitschaftsdienst. **Die Schnittstellen sind nicht dafür ausgelegt, Anfragen aus Informationssystemen der Kunden direkt zu bedienen.** Deshalb holt nur die GitHub Action die Daten, der Browser fragt das SLF nie ab. Namensnennung in Legende, Popup, Kartenquellenangabe und Seitenfuß.
-
-Offen: eine Nachricht an data@slf.ch, um in die Mailingliste „Avalanche Bulletin“ (Hinweise zu Änderungen und Unterbrüchen) aufgenommen zu werden.
-
-## Aktualisierungsintervall
-
-Quelle: Regel-Ausgabe täglich 17 Uhr, gültig bis 17 Uhr des Folgetags. Update um 8 Uhr vor allem im Winter, im Sommer und Herbst nur bei starkem Schneefall. Beobachtet: Veröffentlichung 07:00Z, 16:00Z (Winter), 15:00Z (Sommerzeit).
-
-Projektseitig: dieselbe GitHub Action wie Euregio (07:20 und 16:20 UTC). ✅ Automatisch, ✅ Manuell.
-
-## Verwendete Daten
-
-- Region (`CH-<sector_id>`, Name), Polygone
-- Gefahrenstufe je Region und Tageszeit mit Teilstufe (`-`, `=`, `+`), **ohne Höhengrenze**
-- Lawinenprobleme mit Höhe, Expositionen, eigener Gefahrenstufe, Beschreibung und Kernzonen-Text, Gruppierung nach trockenen und nassen Lawinen
-- Gültigkeit, Veröffentlichung, nächste Aktualisierung
-- Texte (HTML): Schneedecke, Wetter-Prognose, Wetter-Rückblick, Tendenz
-
-Nicht vorhanden: Zusammenfassung, Lawinengröße, Stabilität, Häufigkeit, Tourenempfehlung.
-
-## Lokale Dateien
-
-```text
-data/avalanche/slf.json
-data/avalanche/slf_regions.geojson
-```
-
-## Unterschiede zu Euregio
-
-Siehe [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md), Abschnitt 3.
-
----
-
-# Gemeinsame Lawinen-Pipeline
-
-Alle Lawinenquellen laufen durch dieselbe Pipeline und dasselbe Datenmodell (Schema `mountain-radar/avalanche/2`). Architektur, Provider-Konzept, Datenmodell, GeoJSON-Schema und die Anleitung für neue Länder: [AVALANCHE_ARCHITECTURE.md](AVALANCHE_ARCHITECTURE.md). Befunde zu den Daten: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md).
-
-```text
-scripts/avalanche_providers.py    Provider je Quelle (AvalancheProvider, CaamlV6Provider, AlbinaProvider, SLFProvider)
-scripts/avalanche_sources.py      Registry der Provider (neues Land = eine Klasse + eine Zeile)
-scripts/avalanche_model.py        Normalisierung CAAML v6 -> gemeinsames Modell, Geometrie, Symbolposition
-scripts/avalanche_schema.py       Standardmodell je Region, GeoJSON-Schema, Prüfung
-scripts/fetch_avalanche.py        zentrale Pipeline: Abruf über die Provider, Prüfung, Schreiben (data/avalanche/)
-scripts/test_avalanche_model.py   Tests des Modells
-scripts/test_fetch_avalanche.py   Tests der Pipeline (Netzwerk simuliert)
-scripts/test_avalanche_framework.py  Tests von Standardmodell, GeoJSON-Schema und Provider-Vertrag
-scripts/test_avalanche_logic.html, scripts/test_avalanche_frontend.html  JavaScript-Tests, ausgeführt mit scripts/run_js_tests.py
-data/avalanche/index.json         Verzeichnis der Quellen für das Frontend
-```
-
----
-# 4b. Lawinenlage weitere Länder
-
-## Status
-
-🔬 Recherche (Österreich: umgesetzt am 04.12.2026, siehe „Lawinenlage Österreich“)
-
-## Regionen
-
-- ~~Österreich (übrige Bundesländer)~~ umgesetzt
-- Frankreich
-- Italien (außerhalb der Euregio)
-- Slowenien
-
-## Hinweis
-
-Die ALBINA-Website zeigt weitere Regionen als `extraRegions` (u. a. `AT-02`, `AT-03` bis `AT-06`, `AT-08`, `DE-BY`, `IT-21`, `IT-23`, `IT-25`, `IT-34`, `IT-36`, `IT-57`, `SI`) und lädt dafür ebenfalls CAAML. Die Quelle und Lizenz dieser Bulletins ist nicht geprüft.
-
-Erste Recherche und Empfehlung für Frankreich, Italien und Slowenien: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md), Abschnitt 9. Belegt: ALBINA veröffentlicht täglich eine `ratings.json` mit der höchsten Gefahrenstufe je EAWS-Region (`https://static.avalanche.report/eaws_bulletins/{Datum}/{Datum}.ratings.json`), und pyAvaCore (GPL-3.0) parst die Dienste von Météo-France, AINEVA und ARSO. 🔬 Offen: Lizenz und Nutzungsbedingungen der ursprünglichen Warndienste, Bedeutung der Schlüssel `high`/`low`.
-
----
-# 5. Kuratorium für Alpine Sicherheit (Österreich)
-
-## Status
-
-🔬 Recherche
-
----
-
-## Quelle
-
-https://alpinesicherheit.at/
-
----
-
-## Lizenz
-
-🔬 Recherche erforderlich
-
----
-
-## API
-
-🔬 Recherche erforderlich
-
----
-
-## Aktualisierungsintervall
-
-🔬 Recherche erforderlich
-
----
-
-## Geplante Datenfelder
-
-- Unfallort
-- Unfalltyp
-- Datum
-- Beschreibung
-- Schweregrad
-
----
-
-## Geplante Verwendung
-
-- Unfalllayer
-- Unfall-Heatmap
-- Tourenanalyse
-
----
-
-# 6. Bayerisches Kuratorium für Alpine Sicherheit
-
-## Status
-
-🔬 Recherche
-
----
-
-## Quelle
-
-🔬 Recherche erforderlich
-
----
-
-## Lizenz
-
-🔬 Recherche erforderlich
-
----
-
-## API
-
-🔬 Recherche erforderlich
-
----
-
-## Aktualisierungsintervall
-
-🔬 Recherche erforderlich
-
----
-
-## Geplante Datenfelder
-
-- Unfallort
-- Unfalltyp
-- Datum
-- Beschreibung
-
----
-
-## Geplante Verwendung
-
-- Unfalllayer
-- Unfall-Heatmap
-- Tourenanalyse
-
----
-
-# 7. Unfall-Heatmap
-
-## Status
-
-📝 Konzept
-
----
-
-## Datenbasis
-
-Geplant:
-
-- Österreichische Unfalldaten
-- Bayerische Unfalldaten
-
----
-
-## Geplante Layer
-
-- Gesamtunfälle
-- Lawinenunfälle
-- Absturzunfälle
-- Rettungseinsätze
-
----
-
-## Verwendung
-
-- Risikobewertung
-- Tourenanalyse
-- KI-Auswertung
-
----
-
-# 8. Digiway Absturzrisiko
-
-## Status
-
-🔎 Zugang bekannt, Lizenz offen (Stand 04.12.2026)
-
----
-
-## Quelle
-
-Euregio (Europaregion Tirol, Südtirol, Trentino), Projekt DIGIWAY „Geodaten für Sicherheit am Berg“, Ausgesetztheitskarte: https://www.europaregion.info/euregio/projekte/nachhaltigkeit/digiway-geodaten-fuer-sicherheit-am-berg/ausgesetztheitskarte/
-
-Ansprechpartner laut Seite: Matthias Fink (Generalsekretär der Euregio). Fachkontakte: Land Tirol (Abteilung Forstorganisation), Provinz Trient (Dienststelle für Sport und Tourismus).
-
----
-
-## Lizenz
-
-🔬 Nicht angegeben. Die Seite nennt weder Lizenz noch Nutzungsbedingungen. Vor Nutzung im Kartenlayer Rückfrage bei der Euregio.
-
----
-
-## API
-
-Zugang laut Seite: Web-Karte, Desktop- und Mobil-Anwendung (ArcGIS), Kartendienst ArcGIS MapServer auf gis.tirol.gv.at. Ein Download oder WMS wird nicht genannt. Technische Prüfung (Abruf, CORS, Abdeckung Südtirol und Trentino) steht aus.
-
----
-
-## Methode
-
-Geoinformations-Berechnung mit vier Klassen (gering, mäßig, hoch, sehr hoch) und Markierung potenzieller Absturzbereiche. Nicht enthalten: technische Schwierigkeit, Wegoberfläche, Sicherungen. Die Übergänge zwischen den Klassen sind fließend.
-
----
-
-## Aktualisierungsintervall
-
-🔬 Recherche erforderlich
-
----
-
-## Geplante Datenfelder
-
-- Risikoklasse
-- Wegsegment
-- Geometrie
-- Bewertung
-
----
-
-## Geplante Geometrie
-
-Vermutlich:
-
-- Liniengeometrien
-- Wegsegmente
-
-🔬 Verifizieren
-
----
-
-## Verwendung
-
-- Risikolayer
-- GPX Analyse
-- Routing
-- Tourenbewertung
-
----
-
-# Offene Rechercheaufgaben
-
-## Hohe Priorität
-
-- [x] Lawinenlage Euregio Tirol, Südtirol, Trentino (siehe 4.)
-- [x] Lawinenlage Schweiz (siehe 4a.)
-- [ ] Lawinenlage Österreich (übrige Bundesländer)
-- [ ] Lawinenlage Frankreich
-- [ ] Lawinenlage Italien
-- [ ] Lawinenlage Slowenien
-
----
-
-## Mittlere Priorität
-
-- [ ] Kuratorium für Alpine Sicherheit
-- [ ] Bayerisches Kuratorium für Alpine Sicherheit
-
----
-
-## Danach
-
-- [ ] Digiway Absturzrisiko
-
----
-
-# Zielarchitektur
-
-```text
-Wetter
-+
-Sperrungen
-+
-Schutzgebiete
-+
-Wildlife
-+
-Regeln
-+
-Lawinenlage
-+
-Unfallereignisse
-+
-Absturzrisiko
-↓
-Tourenanalyse
-↓
-KI-Assistent
-```

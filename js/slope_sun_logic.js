@@ -2,7 +2,7 @@
 // Eingang: Sonnenstand aus sun_logic.js (RI15f) und ein Hang aus Neigung (RI13a) und Azimut der Hangrichtung (RI14a), z. B. eine Probe aus routeAspect
 // ({ slope, azimuthDeg, flat }) oder das Ergebnis von terrainAspect.
 //
-// Methode (Text für die Anzeige: METHOD_TEXT; Begründung im Plan, RI15g):
+// Methode (Text für die Anzeige: METHOD_TEXT; Begründung in docs/METHODEN.md, Hangbesonnung RI15g):
 // - Die Fläche des Hangs hat die Neigung slope (0 = waagrecht) und schaut in die Richtung azimuthDeg (bergab gesehen, 0 = Nord, 90 = Ost). Die Sonne trifft sie, wenn
 //   der Winkel zwischen Sonnenstrahl und Flächennormale unter 90 Grad liegt (incidenceAngle in sun_logic.js) und die Sonne über dem Horizont steht. Liegt der Winkel
 //   darüber, steht die Sonne hinter dem Hang: Eigenschatten.

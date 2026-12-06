@@ -11,15 +11,15 @@ import { formatRange } from './route_context_logic.js';
 import { DEFAULT_TIME_ZONE, parseQuery, describeTimeZone, localParts } from './route_sun_logic.js';
 
 export const TITLE = 'Sonne und Schatten';
-// Dauerhafter Hinweis, wörtlich wie im Plan (ROUTE_INTELLIGENCE_PLAN.md, RI15j). Er steht im Block (immer) und bei der Legende des Bandes im Profil.
+// Dauerhafter Hinweis, wörtlich wie in docs/METHODEN.md (Sonne und Schatten entlang der Route). Er steht im Block (immer) und bei der Legende des Bandes im Profil.
 export const HINT = 'Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
 export const IDLE_TEXT = 'Welche Abschnitte der Route liegen an einem gewählten Tag zu einer Uhrzeit oder in einem Zeitfenster in der Sonne und welche im Schatten? Die Berechnung startet auf Knopfdruck.';
 export const PRIVACY_NOTE = 'Beim Berechnen lädt der Browser Kacheln des Höhenmodells (Copernicus GLO-30 über OpenTopography, ersatzweise AWS Terrain Tiles). Abgerufen wird nach Kachel, nicht nach Streckenverlauf; die GPX-Datei wird nicht übertragen. Datum und Uhrzeit lassen sich danach ohne neuen Abruf ändern.';
 export const TIME_NOTE = 'Die gewählte Uhrzeit gilt für die ganze Route, es gibt keine Gehzeitprognose. Zeiten aus der GPX-Datei werden nicht verwendet.';
 export const NO_DATA_NOTE = 'Das heißt nicht, dass dort Sonne oder Schatten herrscht.';
 
-// Die Methode steht im Plan zu RI15i. Fällt der Plan nach vollständiger Umsetzung weg, wandert die Methode in ein bleibendes Dokument und dieser Link folgt ihr.
-export const METHOD_URL = 'https://github.com/purple-lettuce/Bergbedingungen/blob/main/docs/ROUTE_INTELLIGENCE_PLAN.md#ri15i--sonne-und-schatten-entlang-der-route';
+// Die Methode steht in docs/METHODEN.md; wird der Abschnitt umbenannt, muss dieser Link (Anker) mitgezogen werden.
+export const METHOD_URL = 'https://github.com/purple-lettuce/Bergbedingungen/blob/main/docs/METHODEN.md#sonne-und-schatten-entlang-der-route-ri15i-ri15j';
 export const METHOD_LINK_TEXT = 'Methode und Prüfung (RI15i)';
 
 export const MODES = [{ id: 'time', label: 'Uhrzeit' }, { id: 'window', label: 'Zeitfenster' }];

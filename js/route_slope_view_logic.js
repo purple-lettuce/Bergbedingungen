@@ -19,8 +19,8 @@ export const CLASSES = [
 ];
 export const UNKNOWN_LABEL = 'unbekannt';
 
-// Die Methode steht im Plan zu RI13. Fällt der Plan nach vollständiger Umsetzung weg, wandert die Methode in ein bleibendes Dokument und dieser Link folgt ihr.
-export const METHOD_URL = 'https://github.com/purple-lettuce/Bergbedingungen/blob/main/docs/ROUTE_INTELLIGENCE_PLAN.md#ri13--steigung-entlang-der-route';
+// Die Methode steht in docs/METHODEN.md; wird der Abschnitt umbenannt, muss dieser Link (Anker) mitgezogen werden.
+export const METHOD_URL = 'https://github.com/purple-lettuce/Bergbedingungen/blob/main/docs/METHODEN.md#hangneigung-entlang-der-route-ri13';
 export const METHOD_LINK_TEXT = 'Methode und Prüfung (RI13)';
 
 export const TITLE = 'Steigung entlang der Route';

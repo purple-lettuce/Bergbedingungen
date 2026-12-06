@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Führt die JavaScript-Tests (scripts/test_*.html: Lawinenlage, Schutzgebiete, Datenstatus-Leiste, Layout, Bottom Sheet, globale Suche, Landing Page, GPX-Parser, Routenmodell, Route laden, Routenstatistik, Höhenprofil, Routenverwaltung, Routenschnitt, Route entlang, Lawinenlage entlang, Lawinentexte, Wetter entlang, Wettertexte, Steigung entlang, Steigung Anzeige, Sonne und Schatten Anzeige, Hangneigung Layer) in einem Headless-Browser aus.
+"""Führt alle JavaScript-Testseiten aus PAGES (scripts/test_*.html) in einem Headless-Browser aus; Seiten aus REALTIME_PAGES laufen in echter Zeit
+über scripts/cdp_client.py. Neue Testseiten werden in PAGES eingetragen.
 
 Gebraucht wird Chrome, Chromium oder Edge. Ohne Browser endet das Skript mit Hinweis (Exit 0), mit
---require-browser mit Fehler. Aufruf: python3 scripts/run_js_tests.py [--require-browser] [test_seite.html ...] (ohne Seiten: alle aus PAGES)
+--require-browser mit Fehler. Aufruf: python scripts/run_js_tests.py [--require-browser] [test_seite.html ...] (ohne Seiten: alle aus PAGES)
 """
 import functools
 import http.server

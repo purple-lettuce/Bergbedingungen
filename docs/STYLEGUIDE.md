@@ -101,17 +101,27 @@ Die Karte soll als operative Arbeitsfläche dienen. Sie darf nicht überladen wi
 
 ## Basiskarten
 
-Empfohlene Kombination:
+Im Menü „Karten & Layer“ (Abschnitt „Basiskarte“, `js/layers.js`, Kachelebenen in `js/map.js`), Name und darunter Quelle:
 
-- OpenStreetMap für Standardansicht
-- OpenTopoMap für bergbezogene Orientierung und Gelände-Referenz
+- **Straßenkarte** (OpenStreetMap), Standardansicht
+- **Topokarte** (OpenTopoMap, Höhenlinien) für bergbezogene Orientierung und Gelände-Referenz
+- **Outdoorkarte** (Freemap, Wanderwege)
+- **Karte Österreich** und **Luftbild Österreich** (basemap.at, Luftbild 30 cm), nur Österreich mit Randgebieten
+
+Dazu kommen als Layer über der Basiskarte: **Schummerung Österreich** (Gelände 1 m) und **Schummerung Oberfläche** (Bäume und Gebäude 1 m), beide basemap.at und per Multiplikation über die Basiskarte gelegt (`.mr-relief`), sowie **Hangneigung Schweiz** und **Sonne und Schatten Schweiz** (swisstopo, nur Schweiz).
 
 ## Kartenlogik
 
 - Funktionale Informationen haben Vorrang vor dekorativen Kartenelementen
 - Warnungen werden farblich und durch Muster sofort erfassbar
 - Layer werden als separate Ebenen strukturiert, nicht als überlagerte „Visuelle Massen“
-- Kartenbezogene Filter werden ausschließlich über das Menü „Karten & Layer“ gesteuert (Abschnitte „Filter …“). Das rechte Seitenpanel enthält keine Filterschalter; die Textsuche bleibt dort.
+- Kartenbezogene Filter werden ausschließlich über das Menü „Karten & Layer“ gesteuert (Abschnitte „Filter …“). Die Seitenleiste enthält keine Filterschalter und kein eigenes Suchfeld (seit UX2 entfernt); gesucht wird nur über die globale Suche im Header (`#gs`, siehe „Globale Suche“).
+
+## Benennung (UX5)
+
+- Im Menü und in der Oberfläche heißt es **„Layer“**, nicht „Overlay“; der Abschnitt der Grundkarte heißt „Basiskarte“ (nicht „Kartenstil“) und steht vor „Layer“, weil die Basiskarte unten liegt.
+- Der Name sagt zuerst, was die Karte ist (Straßenkarte, Topokarte); die Quelle steht in der zweiten Zeile und stimmt mit der Namensnennung überein.
+- In Bezeichnungen (Menü, Legende, Filter, Datenstatus-Leiste) steht **„&“** („Sperrungen & Hinweise“, „Karten & Layer“), im Fließtext **„und“** („Sperrungen und Hinweise“). Die Namen der Layer sind in Menü, Filter, Legende und Datenstatus-Leiste gleich.
 
 ---
 
@@ -258,7 +268,7 @@ Legenden erklären die Bedeutung der Layer und Warnstufen sachlich und schnell. 
 
 # Design Tokens (seit D2)
 
-Alle Oberflächenwerte stehen als CSS-Variablen `--mr-*` am Anfang von `style.css` (`:root`, Dunkelmodus per `prefers-color-scheme: dark` darunter). Neue Komponenten (ab D3) verwenden **nur** diese Tokens und keine festen Hexwerte, Radien oder Abstände. Die bisherigen Namen (`--bg`, `--panel`, `--fg`, `--muted`, `--line`, `--accent`, `--accent-fg`, `--closure`, `--notice`, `--upcoming`, `--ok`, `--font-body`, `--font-display`) bleiben als Alias auf die neuen Tokens bestehen.
+Alle Oberflächenwerte stehen als CSS-Variablen `--mr-*` am Anfang von `style.css` (`:root`, Dunkelmodus per `prefers-color-scheme: dark` darunter). Komponenten verwenden **nur** diese Tokens und keine festen Hexwerte, Radien oder Abstände. Die bisherigen Namen (`--bg`, `--panel`, `--fg`, `--muted`, `--line`, `--accent`, `--accent-fg`, `--closure`, `--notice`, `--upcoming`, `--ok`, `--font-body`, `--font-display`) bleiben als Alias auf die neuen Tokens bestehen.
 
 ## Farben
 
@@ -266,11 +276,11 @@ Alle Oberflächenwerte stehen als CSS-Variablen `--mr-*` am Anfang von `style.cs
 |---|---|---|---|
 | `--mr-primary` | `#16324F` | gleich | Deep Alpine Blue: Header, Bedienfeld-Kopf, Primärbutton |
 | `--mr-primary-hover` | `#17374B` | gleich | Hover von Primärflächen (Abstufung aus dem Mockup) |
-| `--mr-primary-soft` | `#E6EDF4` | `#1D2D3F` | helle Tönung für Flächen (ab D3) |
+| `--mr-primary-soft` | `#E6EDF4` | `#1D2D3F` | helle Tönung für Flächen: Hover in Listen und Suche, eingeschalteter Layer |
 | `--mr-on-primary` | `#FFFFFF` | gleich | Text auf Primärflächen |
 | `--mr-secondary` | `#2F6B4F` | gleich | Mountain Green: positive Zustände, Wetter-Pin |
 | `--mr-secondary-bright` | `#1E7464` | gleich | Abstufung (Mockup-Teal) |
-| `--mr-secondary-soft` | `#E7F0EB` | `#1B2D25` | helle Tönung (ab D3) |
+| `--mr-secondary-soft` | `#E7F0EB` | `#1B2D25` | helle Tönung; derzeit in keiner Regel verwendet |
 | `--mr-on-secondary` | `#FFFFFF` | gleich | Text auf Sekundärflächen |
 | `--mr-bg` | `#F5F7F6` | `#0E1620` | Seitenhintergrund |
 | `--mr-surface` | `#FFFFFF` | `#16212C` | Karten, Panels, Eingaben |
@@ -279,26 +289,26 @@ Alle Oberflächenwerte stehen als CSS-Variablen `--mr-*` am Anfang von `style.cs
 | `--mr-text-muted` | `#566574` | `#9AA9B6` | Nebentext |
 | `--mr-link` | `#16324F` | `#8DB4DB` | Links, Fokusrahmen, Auswahlelemente (Alias `--accent`) |
 | `--mr-success` | `#2F6B4F` | `#6FBF98` | Status „aktuell“ (Alias `--ok`) |
-| `--mr-closure` / `--mr-notice` / `--mr-upcoming` | `#C2351F` / `#B7791F` / `#3B6EA5` | `#F0705A` / `#E3A93F` / `#7FB0E3` | Warnfarben, **unverändert seit vor D2** |
+| `--mr-closure` / `--mr-notice` / `--mr-upcoming` | `#C2351F` / `#B7791F` / `#3B6EA5` | `#F0705A` / `#E3A93F` / `#7FB0E3` | Warnfarben (Sperrung, Hinweis, geplant) |
 | `--mr-slope-flat` / `--mr-slope-s30` / `--mr-slope-s35` / `--mr-slope-s40` | `#C5CED6` / `#E6B800` / `#E07B00` / `#C42020` | `#4A5B6B` / `#F2C500` / `#F29A2E` / `#F0554A` | Datenfarben der Neigungsklassen (unter 30°, 30° bis 35°, 35° bis 40°, über 40°) wie die Hangneigungs-Ebene; Band im Höhenprofil und Klassenfelder der Steigung entlang der Route (RI13b); nie alleiniger Träger, die Klasse steht immer als Text daneben |
 | `--mr-sunshade-sun` / `-mixed` / `-shade` / `-night` | hell `#9BEBFF` / `#4FB3DE` / `#1F5C93` / `#161E2B` | dunkel `#B4F0FF` / `#43B0E0` / `#2A6CAA` / `#05080C` | Datenfarben für sonnig, gemischt, schattig und Nacht (Sonne und Schatten entlang der Route, RI15j); Blautöne von hell nach dunkel, eigene Palette: Abstand zu den Neigungsfarben, den Lawinenstufen 1 bis 4 und der Routenfarbe ΔE76 ≥ 20 (gerechnet, in Hell und Dunkel, im Test geprüft); „unbekannt“ ist gestrichelt ohne Füllung; sehr helle (sonnig, hell) und sehr dunkle (Nacht, dunkel) Felder tragen eine Umrandung in `--mr-text-muted` (6,0 : 1 bzw. 6,8 : 1 auf der Fläche); Kontrast der Füllungen zur Fläche: sonnig 1,3 : 1 hell, Nacht 1,2 : 1 dunkel (deshalb Umrandung), nie alleiniger Träger, der Zustand steht immer als Text daneben |
 
 Die Lawinenfarben (Gefahrenstufen, siehe Abschnitt „Lawinengefahrenstufen“), die Kartenlayer-Farben in `js/` und die festen Farben der hellen Popups gehören nicht zu den Tokens und bleiben unverändert.
 
-Kontraste (WCAG, gerechnet): Text auf Fläche hell 15,2 : 1, dunkel 13,7 : 1; Nebentext 6,0 : 1 bzw. 6,8 : 1; Link 13,1 : 1 bzw. 7,5 : 1; Weiß auf `#16324F` 13,1 : 1; Weiß auf `#2F6B4F` 6,3 : 1. Bekannte Ausnahme: `--mr-notice` (`#B7791F`) erreicht auf Weiß 3,6 : 1 (Warnfarbe, laut Vorgabe unverändert; Entscheidung für eine dunklere Variante bleibt offen).
+Kontraste (WCAG, gerechnet): Text auf Fläche hell 15,2 : 1, dunkel 13,7 : 1; Nebentext 6,0 : 1 bzw. 6,8 : 1; Link 13,1 : 1 bzw. 7,5 : 1; Weiß auf `#16324F` 13,1 : 1; Weiß auf `#2F6B4F` 6,3 : 1. Bekannte Ausnahme: `--mr-notice` (`#B7791F`) erreicht auf Weiß 3,6 : 1 (Warnfarbe, bewusst unverändert; eine dunklere Variante gibt es nicht).
 
 ## Radien, Abstände, Schatten
 
 | Token | Wert | Verwendung heute |
 |---|---|---|
 | `--mr-radius-xs` / `-sm` / `-md` | 4 / 6 / 8 px | Badges / Buttons, Eingaben, Listeneinträge / Karten, Bedienfeld |
-| `--mr-radius-lg` / `-xl` / `-pill` | 12 / 16 / 999 px | vorbereitet für schwebende Karten und Panels (ab D3), noch nicht verwendet |
+| `--mr-radius-lg` / `-xl` / `-pill` | 12 / 16 / 999 px | `-lg`: schwebende Karten, Dock, Routenmenü, Planerleiste; `-xl`: Bottom Sheet und mobiles Layer-Sheet; `-pill`: Schalter, Statuspunkte, Schilder der Wildlife-Liste |
 | `--mr-space-2xs` … `-2xl` | 2 / 4 / 8 / 12 / 16 / 24 / 32 px | Seitenleiste, Karten, Header, Zeilen und Listen |
-| `--mr-shadow-sm` / `-md` | siehe `style.css` | Bedienfeld (`-sm`); `-md` für schwebende Karten (D10) |
-| `--mr-shadow-up` | `0 -4px 16px` (hell .18, dunkel .6) | Schatten nach oben für Sheets am unteren Rand (D11) |
-| `--mr-scrim` | `rgba(0,0,0,.45)` (dunkel .65) | Abdunklung hinter dem Layer-Sheet (D11) |
+| `--mr-shadow-sm` / `-md` | siehe `style.css` | Bedienfeld (`-sm`); `-md` für schwebende Karten, Popups und Suchliste |
+| `--mr-shadow-up` | `0 -4px 16px` (hell .18, dunkel .6) | Schatten nach oben für Sheets und Panels am unteren Rand |
+| `--mr-scrim` | `rgba(0,0,0,.45)` (dunkel .65) | Abdunklung hinter dem mobilen Layer-Sheet |
 
-Einzelne Zwischenwerte (6 px, 10 px, 5 px Rand) bleiben bewusst als feste Werte, bis die betroffene Komponente in D3 oder später umgebaut wird.
+Einzelne Zwischenwerte (6 px, 10 px, 5 px Rand) sind bewusst feste Werte.
 
 ## Typografie
 
@@ -317,43 +327,28 @@ Dateien: `vendor/inter/inter-latin-wght-normal.woff2` und `inter-latin-ext-wght-
 
 Gemeinsame, wiederverwendbare UI-Bausteine in `style.css`, Abschnitt „Gemeinsame Komponenten (D3)“. Sie bauen ausschließlich auf den Tokens aus „Design Tokens“ auf (keine festen Farben, Radien oder Abstände; erlaubt sind nur Linienstärken von 1–2 px und das Touchziel von 44 px). Namensschema: `.mr-<name>`, `.mr-<name>--<variante>`, `.mr-<name>__<teil>`. Jede Komponente funktioniert hell und dunkel. Sichtbare Referenz mit allen Zuständen: [design/komponenten.html](design/komponenten.html) (über einen Webserver öffnen; gehört nicht zur Anwendung).
 
-| Komponente | Zweck | Einsatz (geplant) | Abhängigkeiten |
+| Komponente | Zweck | Einsatz | Abhängigkeiten |
 |---|---|---|---|
-| `.mr-card` (`--tight`, `--raised`) | Fläche mit Rahmen, Radius `md`, Innenabstand `md` | Seitenleistenkarten (D6), später schwebende Karten (D10) | `--mr-surface`, `--mr-line`, `--mr-text`, `--mr-radius-md`, `--mr-space-md`, `--mr-shadow-sm` |
-| `.mr-label` | Mikro-Label: 12 px, gesperrte Großbuchstaben, gedämpft | Abschnittstitel, „AKTIVE OVERLAYS · N AKTIV“ (D7), Statuszeilen (D5) | `--mr-text-muted`, `--mr-text-xs`, `--mr-tracking-label` |
-| `.mr-badge` (`--closure`, `--notice`, `--upcoming`, `--success`) | Kurzes Statusschild, Farbe = Rahmen = Text | Popup-Kopf (D8), Listen, Statusleiste (D5) | Statusfarben, `--mr-radius-xs`, `--mr-text-xs` |
-| `.mr-switch` (`__track`, `__text`) | Schalter an/aus auf Basis einer echten Checkbox (`role="switch"`), Tastatur und Screenreader unverändert | Layer-Menü „Intelligence Layers“ (D7) | `--mr-link`, `--mr-line`, `--mr-text-muted`, `--mr-surface`, Radien, Abstände |
-| `.mr-kv` (`--stacked`, `__item`) | Beschriftung und Wert; `dt`/`dd` in zwei Spalten, oder gestapelt im Raster | Wetterwerte (D6), Popups (D8), Statusleiste (D5) | `--mr-text-muted`, `--mr-text-xs`, Abstände |
-| `.mr-segment` (`__opt`) | Auswahl genau einer Option als Radio-Gruppe (`role="radiogroup"`) | Kartenstil OSM/Topo (D7) | `--mr-primary`, `--mr-on-primary`, `--mr-link`, `--mr-bg`, `--mr-line` |
-| `.mr-button` (`--primary`) | Link, der wie ein Primärbutton aussieht (Navigation, nicht Aktion auf der Karte): Deep Alpine Blue, weiße Schrift, mind. 44 px hoch, Rand `--mr-link` | Landing Page (LP1) | `--mr-primary`, `--mr-primary-hover`, `--mr-on-primary`, `--mr-link`, `--mr-radius-md`, Abstände |
-| Zeitwahl „Sonne und Schatten“: `.mr-sun__fields`, `.mr-sun__field`, Umschalter `.mr-segment`, Hinweis `.mr-sun__hint` | Datum, Uhrzeit oder Zeitfenster wählen, Zeitzone daneben; der Umschalter wechselt zwischen Uhrzeit und Zeitfenster, der Hinweis steht dauerhaft darunter (RI15j) | Block „Sonne und Schatten“ in der Routenansicht | `--mr-text-muted`, `--mr-line`, `--mr-surface`, Abstände, `.mr-segment` |
+| `.mr-card` (`--tight`, `--raised`) | Fläche mit Rahmen, Radius `md`, Innenabstand `md` | Seitenleistenkarten, schwebende Karten, Layer im Bedienfeld, Legendenkarte, Routenmenü, Startseite | `--mr-surface`, `--mr-line`, `--mr-text`, `--mr-radius-md`, `--mr-space-md`, `--mr-shadow-sm` |
+| `.mr-label` | Mikro-Label: 12 px, gesperrte Großbuchstaben, gedämpft | Abschnittstitel, „Aktive Layer · N von M“, Namen in der Datenstatus-Leiste | `--mr-text-muted`, `--mr-text-xs`, `--mr-tracking-label` |
+| `.mr-badge` (`--closure`, `--notice`, `--upcoming`, `--success`) | Kurzes Statusschild, Farbe = Rahmen = Text | Popup-Kopf, Listeneinträge, Layer („Aktiv“/„Aus“), Startseite („Noch nicht verfügbar“) | Statusfarben, `--mr-radius-xs`, `--mr-text-xs` |
+| `.mr-switch` (`__track`, `__text`) | Schalter an/aus auf Basis einer echten Checkbox (`role="switch"`), Tastatur und Screenreader unverändert | Layer und Filter im Menü „Karten & Layer“ | `--mr-link`, `--mr-line`, `--mr-text-muted`, `--mr-surface`, Radien, Abstände |
+| `.mr-kv` (`--stacked`, `__item`) | Beschriftung und Wert; `dt`/`dd` in zwei Spalten, oder gestapelt im Raster | Wetterwerte, Popups, Punktinfo, Routenstatistik, Wetter entlang der Route | `--mr-text-muted`, `--mr-text-xs`, Abstände |
+| `.mr-segment` (`__opt`) | Auswahl genau einer Option als Radio-Gruppe (`role="radiogroup"`) | Basiskarte im Menü „Karten & Layer“, Zeitwahl „Sonne und Schatten“, Tourenplaner („Routing auf Wegen“ oder „Luftlinie“) | `--mr-primary`, `--mr-on-primary`, `--mr-link`, `--mr-bg`, `--mr-line` |
+| `.mr-button` (`--primary`) | Link, der wie ein Primärbutton aussieht (Navigation, nicht Aktion auf der Karte): Deep Alpine Blue, weiße Schrift, mind. 44 px hoch, Rand `--mr-link` | Startseite („Zur Karte“) | `--mr-primary`, `--mr-primary-hover`, `--mr-on-primary`, `--mr-link`, `--mr-radius-md`, Abstände |
+| Zeitwahl „Sonne und Schatten“: `.mr-sun__fields`, `.mr-sun__field`, Umschalter `.mr-segment`, Hinweis `.mr-sun__hint` | Datum, Uhrzeit oder Zeitfenster wählen, Zeitzone daneben; der Umschalter wechselt zwischen Uhrzeit und Zeitfenster, der Hinweis steht dauerhaft darunter (RI15j; Wortlaut des Hinweises in [METHODEN.md](METHODEN.md)) | Block „Sonne und Schatten“ in der Routenansicht | `--mr-text-muted`, `--mr-line`, `--mr-surface`, Abstände, `.mr-segment` |
 | Kartenmarkierung `path.mr-route-sunmark` | Hervorhebung eines Abschnitts auf der Karte über dem Knopf „Auf der Karte zeigen“ (RI15j); nicht anklickbar | Karte | `--mr-sunshade-*`, `--mr-surface` |
-| Karte „Sonne und Schatten“ auf der Karte (CT-3b): `.mr-sunmap-note`, `.mr-sunshade-layer`, `.mr-sunshade-sw` | `.mr-sunmap-note` (Karte links oben, Klassen `mr-card mr-card--tight`) mit Datum und Uhrzeit (`.mr-sun__fields`, Eingabefelder mindestens 44 px), Zeitzone, Zustand (`role="status"`), Sonnenstand, Hinweistext (`.mr-sun__hint`, wörtlich aus RI15j) und Modellhinweis; Layerkacheln `.mr-sunshade-layer` mit `image-rendering: pixelated` (Zellen von 20 m bleiben sichtbar), Legendenfelder `.mr-sunshade-sw` | Karte (Layer „Sonne und Schatten Schweiz“); `js/sun_layer.js`, `js/sun_legend.js` | `--mr-sunshade-sun` (sonnig, Alpha 110 von 255), `--mr-sunshade-shade` (Schatten), `--mr-sunshade-night` (Nacht), ohne Höhenwert gestrichelt ohne Füllung |
+| Karte „Sonne und Schatten“ auf der Karte (CT-3b): `.mr-sunmap-note`, `.mr-sunshade-layer`, `.mr-sunshade-sw` | `.mr-sunmap-note` (Karte links oben, Klassen `mr-card mr-card--tight`) mit Datum und Uhrzeit (`.mr-sun__fields`, Eingabefelder mindestens 44 px), Zeitzone, Zustand (`role="status"`), Sonnenstand, Hinweistext (`.mr-sun__hint`, Wortlaut in [METHODEN.md](METHODEN.md)) und Modellhinweis; Layerkacheln `.mr-sunshade-layer` mit `image-rendering: pixelated` (Zellen von 20 m bleiben sichtbar), Legendenfelder `.mr-sunshade-sw` | Karte (Layer „Sonne und Schatten Schweiz“); `js/sun_layer.js`, `js/sun_legend.js` | `--mr-sunshade-sun` (sonnig, Alpha 110 von 255), `--mr-sunshade-shade` (Schatten), `--mr-sunshade-night` (Nacht), ohne Höhenwert gestrichelt ohne Füllung |
 | `.mr-stack`, `.mr-cluster`, `.mr-gap-*` | Anordnung: Spalte bzw. umbrechende Zeile mit Abstand | überall | Abstands-Tokens |
 | `.mr-mt-*`, `.mr-mb-0` | Abstand oben bzw. unten 0, nur Skalenwerte | ersetzt Inline-Styles | Abstands-Tokens |
 | `.mr-text-muted`, `.mr-text-sm`, `.mr-tabular`, `.mr-visually-hidden` | Text-Hilfen | überall | Text-Tokens |
 
 Regeln für die Verwendung:
 
-- Neue Oberflächenteile verwenden Komponenten und Tokens, keine neuen Inline-Styles. Ausnahme: Werte, die aus Daten kommen (Farbfelder der Schutzgebiets-Legende).
-- Die Komponenten in `.mr-*` ersetzen alte Klassen erst, wenn der jeweilige Bereich umgebaut wird (D5–D9). Bis dahin bleiben die alten Klassen (`.badge`, `.wx-grid`, `.kl-*`, `.status`) unverändert, damit nichts bricht.
-- `.mr-badge` ist mit 12 px bewusst größer als das bisherige `.badge` (11 px, Mindestgröße laut Migrationsplan). Die Umstellung der Listeneinträge auf `.mr-badge` geschieht in D6.
+- Neue Oberflächenteile verwenden Komponenten und Tokens, keine neuen Inline-Styles. Ausnahme: Werte, die aus Daten kommen (Farbfelder der Schutzgebiets-Legende und des Popup-Kopfs der Schutzgebiete, `js/protected_areas_legend.js`, `js/protected_areas_filter.js`, `js/protected_areas_popup.js`).
+- Ältere Klassen bestehen nur noch als `kl-*` (Haken für Tests und Layout im Bedienfeld „Karten & Layer“), `.status` (Zählzeile der Liste) sowie die Legenden- und Farbfeldklassen `.pa-*` und `.av-*`; die Farbfelder selbst sind bewusst keine Komponenten.
+- `.mr-badge` hat 12 px (Mindestgröße für Text in der Anwendung).
 - Klassen, die von JavaScript neu gesetzt werden (`el.status.className` in `js/map.js`), bekommen keine Helferklassen, sondern eine CSS-Regel (siehe `#status`).
-
-## Migrationsstand
-
-| Bereich | Stand |
-|---|---|
-| Seitenleistenkarten „Wetter“ und „Sperrungen und Hinweise“ (`app.html`, `js/weather.js`, `js/closures.js`) | seit D6 vollständig auf D3-Komponenten (siehe „Seitenleisten-Karten“) |
-| Inline-Styles in `app.html` (3) und `js/weather.js` (1) | durch `.mr-mt-*`, `.mr-mb-0` bzw. die Regel `#status` ersetzt; Abstände 10 px → 12 px (Skala), 2 px mehr Luft über Schaltflächen und Statuszeile |
-| Layer-Panel „Karten & Layer“ (`js/layer_panel.js`) | seit D7 auf D3-Komponenten (siehe „Layer-Panel“); `kl-*`-Klassen bleiben als Haken für Tests und Layout |
-| Schutzgebiets-Popups (`js/protected_areas_popup.js`) | seit D8a auf D3-Komponenten (siehe „Schutzgebiets-Popup“) |
-| Lawinenlage-Popups (`js/avalanche_popup.js`) | seit D8b auf dem Gerüst von D8a (siehe „Lawinenlage-Popup“) |
-| Popups der Sperrungen und Hinweise (`js/closures.js`) | seit D8c auf dem gemeinsamen Popup-System (siehe „Sperrungen- und Hinweise-Popup“); die alten `.badge`-Klassen sind entfernt |
-| Legendeninhalte (`.pa-*`, `.av-*`) | Zeilen unverändert; seit D9 zusätzlich als kompakte Legendenkarte (siehe „Legendenkarte“), die Farbfelder selbst sind bewusst nicht migriert |
-| Inline-Styles in Popups | seit D8c in keinem Popup mehr (außer den datengetriebenen Farben des Kopf-Farbfelds der Schutzgebiete) |
-| Inline-Styles in Schutzgebiets-Popups (3× `margin`) | seit D8a entfernt; bleiben nur die Farben des Kopf-Farbfelds (datengetrieben) |
-| Inline-Styles mit Datenfarben (`js/protected_areas_legend.js`, `js/protected_areas_filter.js`) | bleiben, da datengetrieben |
 
 ---
 
@@ -368,7 +363,7 @@ Die Karten der Seitenleiste bestehen nur aus D3-Komponenten; eigene Regeln gibt 
 | Wetterwerte (Gefühlt, Wind / Böen, Nullgradgrenze, Standorthöhe) | `.mr-kv.mr-kv--stacked` mit `.mr-kv__item` |
 | Tageskacheln | `.mr-card.mr-card--tight` |
 | Aktionen (Für Kartenmitte, Mein Standort) | `.mr-cluster`, abgesetzt durch `.mr-divider-top`; Hinweistext `.mr-text-muted .mr-text-sm` |
-| Punktinfo-Popup (UX4a) | `.mr-popup.mr-popup--point` mit `.mr-kv` (Breite, Länge, Höhe), Quellenhinweis als `mr-text-muted mr-text-sm`, Knopf „Koordinaten kopieren“ und Statuszeile (`role="status"`); ab UX4b Abschnitt „Wetter“ (`.mr-divider-top`, Mikro-Label, `aria-live="polite"`) mit Temperatur und `.mr-kv`; Zahlen tabellarisch, Fehlertext statt Leerstelle |
+| Punktinfo-Popup (UX4a, UX4b) | `.mr-popup.mr-popup--point` mit `.mr-kv` (Breite, Länge, Höhe), Quellenhinweis als `mr-text-muted mr-text-sm`, Abschnitt „Wetter“ (`.mr-divider-top`, Mikro-Label, `aria-live="polite"`) mit Temperatur und `.mr-kv`, darunter, je durch `.mr-divider-top` abgesetzt, „Entfernung zu meinem Standort“ und „Entfernung messen ab diesem Punkt“ (Messlinie `.mr-measure-line` in `--mr-primary`, gestrichelt, nicht anklickbar), Knopf „Koordinaten kopieren“ und Statuszeile (`role="status"`); Zahlen tabellarisch, Fehlertext statt Leerstelle; Logik `js/point_info.js`, `js/point_info_logic.js` |
 | Routenmenü (UX3a/b) | `section.mr-card.mr-routebar`: Kopf (`.mr-routebar__head`) mit Mikro-Label „Route“, `mr-cluster`-Knöpfen und Einklappknopf, darunter die Routenblöcke als Abschnitte (`.mr-routebar__details`, scrollt für sich, Trennlinie oben); ab 1200 px schwebend am unteren Kartenrand (`--mr-float-gap` Abstand, `--mr-shadow-md`, `--mr-radius-lg`) zwischen Spalte und Dock, darunter normale Karte der Seitenleiste; seit CT-2 mit geladener Route ab 1200 px als Vollbreiten-Panel (`mr-routebar--wide`, Höhenprofil, Befund-Zusammenfassung, Blöcke als Text; siehe „Eigene Route“); `js/route_bar.js` |
 | Dock ausblenden (UX2c) | gleicher Reiter `button.mr-aside-toggle.mr-dock-toggle` am linken Rand des Docks, Pfeil › / ‹, eingeklappt am rechten Kartenrand; Klasse `mr-dock-collapsed` |
 | Seitenleiste ausblenden (UX2b) | `button.mr-aside-toggle` (32×72 px, 44 px bei grobem Zeiger) am rechten Rand der Seitenleiste, mittig; Pfeil ‹ / › per `::before`; eingeklappt am linken Kartenrand; nur ab 1200 px; Fläche `--mr-surface`; Logik `js/side_toggle.js` |
@@ -376,11 +371,17 @@ Die Karten der Seitenleiste bestehen nur aus D3-Komponenten; eigene Regeln gibt 
 | Zählzeile (`#status`) | ruhige Meta-Zeile (gedämpft, ohne Kasten); Fehler (`.status.err`) bleiben als Kasten sichtbar |
 | Listeneintrag | `li.mr-card.mr-stack` mit 5 px Typrand (Sperrung/Hinweis), `.mr-badge` im `.mr-cluster`, Hover `--mr-primary-soft`, aktiv mit Umriss |
 
-Nicht Teil dieser Karten und unverändert: Popups (alte `.badge`-Klassen bis D8), „Karten & Layer“, Legenden, Lawinenlage.
+Popups, „Karten & Layer“, Legenden und Lawinenlage haben eigene Abschnitte.
+
+**Punktinfo: Vorrang (UX4a).** Ein Klick auf die Karte öffnet das Punktinfo-Popup nur auf freier Kartenfläche. Trifft der Klick ein Element mit `leaflet-interactive` (Sperrung, Hinweis, Schutzgebiet, Lawinenregion, Route), öffnet nur dessen eigenes Popup; ein Klick in ein Popup oder auf ein Steuerelement (`leaflet-popup`, `leaflet-control`) öffnet ebenfalls keines (`opensPointInfo` in `js/point_info_logic.js`). Die Höhe wird nachgeladen; ein spät eintreffendes Höhenergebnis überschreibt nie das Popup eines neueren Klicks.
+
+**Routenmenü unter 1200 px (UX3a).** Ab 1200 px schwebt das Routenmenü am unteren Kartenrand. Darunter (klassisches und mobiles Layout) bleibt es eine Karte in der Seitenleiste bzw. im Bottom Sheet: Am unteren Rand liegt mobil das Sheet, ein zweites Menü darüber würde Sheet, Legendenkarte und Quellenangabe überdecken.
+
+**Gespeicherter Zustand (UX2).** Der eingeklappte Zustand der Wetterkarte wird nicht gespeichert; sie startet immer ausgeklappt. Gespeichert werden nur das Ausblenden von Seitenleiste und Dock, je Browser in `localStorage` unter `mr-aside-collapsed` bzw. `mr-dock-collapsed` (Wert `1` oder `0`, `js/side_toggle.js`); ohne Speicher wird nichts gemerkt.
 
 # Schutzgebiets-Popup (seit D8a)
 
-Nur Popups der Schutzgebiete; Inhalt, Reihenfolge und Texte sind unverändert (alle Namen, Beschreibungen, Wildlife- und Regeltexte aller 2551 Gebiete vorher/nachher gleich geprüft). Das Popup trägt `className: "mr-popup"` und folgt wie die Seitenleiste dem Hell-/Dunkelmodus; die übrigen Popups bleiben bis D8b/D8c hell.
+Nur Popups der Schutzgebiete. Das Popup trägt `className: "mr-popup"` und folgt wie alle Popups dem Hell-/Dunkelmodus.
 
 | Bereich | Komponenten |
 |---|---|
@@ -391,11 +392,11 @@ Nur Popups der Schutzgebiete; Inhalt, Reihenfolge und Texte sind unverändert (a
 | Wildlife | `.mr-cluster` aus Schildern mit Symbol und Name; „und n weitere“ gestrichelt |
 | Regeln | Zeile mit Themensymbol, `.mr-badge` (Verbot = `--closure`, Eingeschränkt = `--notice`, Erlaubt = `--success`, sonstige ohne Schild), Regeltext, Zeitraum in eigener Zeile; farbiger Rand wie bisher |
 
-Der Styleguide-Wunsch „Kopfbereich in Deep Alpine Blue“ wird bewusst nicht umgesetzt (Informationen strukturieren, nicht dekorieren). Der gemeinsame Rahmen für D8b/D8c (`mr-popup`, `.pa-pop-head`) ist die Vorlage.
+Der Styleguide-Wunsch „Kopfbereich in Deep Alpine Blue“ wird bewusst nicht umgesetzt (Informationen strukturieren, nicht dekorieren). Der gemeinsame Rahmen (`mr-popup`, `.pa-pop-head`) ist die Vorlage für alle Popups.
 
 # Sperrungen- und Hinweise-Popup (seit D8c)
 
-Gleiches Gerüst wie die Popups der Schutzgebiete (D8a) und der Lawinenlage (D8b), keine dritte Variante. Alle Popups von Mountain Radar tragen `mr-popup` und folgen Hell und Dunkel. Ein Wetter-Pin-Popup gibt es nicht (der Pin ist nicht anklickbar, die Wetterwerte stehen in der Seitenleisten-Karte); dafür wurde nichts angelegt.
+Gleiches Gerüst wie die Popups der Schutzgebiete und der Lawinenlage, keine dritte Variante. Alle Popups von Mountain Radar tragen `mr-popup` und folgen Hell und Dunkel. Ein eigenes Wetter-Pin-Popup gibt es nicht (der Pin ist nicht anklickbar); das Wetter eines angeklickten Punkts steht seit UX4b im Punktinfo-Popup, die Wetterkarte der Seitenleiste zeigt Startwert, Kartenmitte, Standort und den Viertagesausblick.
 
 | Bereich | Komponenten |
 |---|---|
@@ -405,13 +406,13 @@ Gleiches Gerüst wie die Popups der Schutzgebiete (D8a) und der Lawinenlage (D8b
 | Beschreibung | Fließtext |
 | Angaben | `.mr-kv` (Zeitraum, Betrifft, Quelle) nur für vorhandene Felder |
 
-**Farben und Status** sind unverändert: dieselben Tokens und dieselbe Zuordnung wie vor D8c (das Schild trägt die Art, nicht den Status; ein geplanter Eintrag zeigt zusätzlich „Geplant“). Die Liste in der Seitenleiste nutzt dieselben Schilder. Die Zeile „Zeitraum“ hat jetzt eine Beschriftung, der Inhalt ist gleich.
+**Farben und Status:** Das Schild trägt die Art, nicht den Status; ein geplanter Eintrag zeigt zusätzlich „Geplant“. Die Liste in der Seitenleiste nutzt dieselben Schilder. Die Zeile „Zeitraum“ hat eine Beschriftung.
 
 Seit UX1 können Sperrungs- und Hinweis-Popups bis 420 px breit werden, damit Zeiträume lesbar bleiben. Das gemeinsame CSS-Limit beträgt 26 rem; die bestehende Mobilregel `calc(100vw - 58px)` begrenzt die Breite auf kleinen Bildschirmen. Schutzgebiets-Popups bleiben bei Leaflets Standard-Maximum von 300 px, Lawinen-Popups bei ihrem expliziten Maximum von 340 px.
 
 # Lawinenlage-Popup (seit D8b)
 
-Migration auf das Gerüst des Schutzgebiets-Popups, keine zweite Variante. Beide Popups tragen `mr-popup` (Fläche, Radius, Schatten, folgt Hell/Dunkel) und `pa-pop` + `mr-stack`. Inhalt, Reihenfolge, Texte, Links, Piktogramme (Gefahrenstufen, Lawinenprobleme, Höhenbereich, Exposition) und alle Berichtszustände (gültig, abgelaufen, kein Bericht) sind unverändert; geprüft für alle Regionen beider Quellen in allen vier Zuständen.
+Gleiches Gerüst wie das Schutzgebiets-Popup, keine zweite Variante. Beide Popups tragen `mr-popup` (Fläche, Radius, Schatten, folgt Hell/Dunkel) und `pa-pop` + `mr-stack`. Dieselbe Komponente rendert jede Lawinenquelle (`js/avalanche_popup.js`): Piktogramme (Gefahrenstufen, Lawinenprobleme, Höhenbereich, Exposition) und alle Berichtszustände (gültig, „abgelaufen, neuer folgt“, abgelaufen, kein Bericht).
 
 | Bereich | Komponenten |
 |---|---|
@@ -426,7 +427,7 @@ Migration auf das Gerüst des Schutzgebiets-Popups, keine zweite Variante. Beide
 
 # Layer-Panel (seit D7)
 
-Das Bedienfeld „Karten & Layer“ ist nur visuell erneuert; Verhalten, Schnittstelle (`addOverlay`, `addBaseLayer`, `addFilter`, `addLegend`) und Zustände sind unverändert.
+Schnittstelle des Bedienfelds „Karten & Layer“ (`js/layer_panel.js`): `addOverlay`, `addBaseLayer`, `addFilter`, `addLegend`; Basiskarten und Layer trägt `js/layers.js` ein (Name und zweite Zeile mit Inhalt und Quelle, siehe „Benennung“).
 
 | Bereich | Komponenten |
 |---|---|
@@ -438,7 +439,7 @@ Das Bedienfeld „Karten & Layer“ ist nur visuell erneuert; Verhalten, Schnitt
 | Hinweis „Ebene ausgeblendet“ | `.mr-card--tight` mit `.mr-text-muted` |
 | Legenden | ausführliche Fassung als einklappbare Abschnitte, Inhalt und Logik unverändert; kompakte Fassung als Legendenkarte (siehe unten) |
 
-Touch-Ziele: Kopf, Abschnittstitel, Schalter und Segmente mindestens 44 px bei `pointer: coarse` und im mobilen Layout (bis 820 px) immer; die Filterschalter (.kl-filter .mr-switch) sind seit D11 ebenfalls 44 px hoch (vorher 24 px). Mobile Darstellung des Bedienfelds: siehe 
+Touch-Ziele: Kopf, Abschnittstitel, Schalter und Segmente mindestens 44 px bei `pointer: coarse` und im mobilen Layout (bis 820 px) immer; die Filterschalter (`.kl-filter .mr-switch`) sind ebenfalls 44 px hoch. Mobile Darstellung des Bedienfelds (Knopf oben rechts, aufgeklappt als Sheet über der Karte): siehe Abschnitt „Mobiles Layout und Bottom Sheet“.
 
 ## Symbole (UX9)
 
@@ -450,25 +451,26 @@ Kompakte Legende als eigenes Kartenelement unten rechts (`.mr-card.mr-card--rais
 
 # Gedämpfte Kartenoptik (seit D12)
 
-Die Grundkarte tritt zurück, damit Schutzgebiete, Lawinenlage und Sperrungen die Aufmerksamkeit bekommen. Umsetzung nur per CSS-Filter auf den Kacheln der Grundkarte: keine neue Kartenquelle, keine Satelliten- oder Hybridkarte, keine Änderung an Layerdaten, Layerfarben oder Lawinenfarben.
+Die Grundkarte tritt zurück, damit Schutzgebiete, Lawinenlage und Sperrungen die Aufmerksamkeit bekommen. Umsetzung nur per CSS-Filter auf den Kacheln der Grundkarte: keine Änderung an Layerdaten, Layerfarben oder Lawinenfarben.
 
 | Baustein | Beschreibung |
 |---|---|
-| Hook | `className` der beiden Kachelebenen in `js/map.js`: `mr-basemap mr-basemap--osm` und `mr-basemap mr-basemap--topo` (Leaflet setzt sie am Container der Kachelebene) |
-| Filter | Tokens `--mr-map-filter-osm` und `--mr-map-filter-topo` in `style.css`, einzeln für Hell und Dunkel; angewendet in `.mr-basemap--osm` und `.mr-basemap--topo` |
-| Hell | OSM `saturate(.55) brightness(1.02)`, Topo `saturate(.5) brightness(1.03)` |
-| Dunkel | OSM `saturate(.55) brightness(.82) contrast(1.05)`, Topo `saturate(.5) brightness(.82) contrast(1.05)` (Helligkeit und Kontrast wie vor D12, neu ist die Sättigung) |
+| Hook | `className` jeder Basiskarte in `js/map.js`: `mr-basemap mr-basemap--<name>` mit `osm` (Straßenkarte), `topo` (Topokarte), `freemap` (Outdoorkarte), `at` (Karte Österreich), `ortho` (Luftbild Österreich); Leaflet setzt die Klassen am Container der Kachelebene |
+| Filter | Tokens `--mr-map-filter-osm`, `--mr-map-filter-topo` und `--mr-map-filter-freemap` in `style.css`, einzeln für Hell und Dunkel; angewendet in `.mr-basemap--osm`, `.mr-basemap--topo` und `.mr-basemap--freemap`. Karte Österreich und Luftbild Österreich (`--at`, `--ortho`) haben kein Filtertoken und bleiben ungedämpft |
+| Hell | OSM `saturate(.55) brightness(1.02)`, Topo `saturate(.5) brightness(1.03)`, Freemap `saturate(.6) brightness(1.03)` |
+| Dunkel | OSM `saturate(.55) brightness(.82) contrast(1.05)`, Topo `saturate(.5) brightness(.82) contrast(1.05)`, Freemap `saturate(.6) brightness(.82) contrast(1.05)` |
+
+Die Schummerungs-Layer (Schummerung Österreich, Schummerung Oberfläche) sind keine Basiskarten: Sie tragen `mr-relief` und wirken per `mix-blend-mode: multiply` als Abdunklung der Basiskarte darunter.
 
 Regeln:
 
 - **Warum Sättigung:** Sie nimmt der Karte die Buntheit (OSM-Grünflächen, Topo-Höhenfarben und Schummerung), ohne Helligkeitsunterschiede zu verändern. Labels, Straßen und Höhenlinien unterscheiden sich vor allem durch Helligkeit und bleiben dadurch lesbar. Topo ist von Haus aus deutlich bunter und wird stärker gedämpft.
-- **Kein Kontrastfilter im Hellmodus, kein Weichzeichner:** Der Kontrast der Beschriftung bleibt erhalten. Im Dunkelmodus bleibt `contrast(1.05)` aus der Zeit vor D12.
+- **Kein Kontrastfilter im Hellmodus, kein Weichzeichner:** Der Kontrast der Beschriftung bleibt erhalten. Im Dunkelmodus gilt `contrast(1.05)`.
 - **Nur die Grundkarte:** Der Filter liegt auf den Kachelebenen, nicht auf dem Kartencontainer oder der Tile-Pane. Overlays, Pins, Popups und Bedienelemente haben eigene Panes und werden nicht verändert.
 - **Neue Grundkarte:** erhält dieselbe Klassenform (`mr-basemap mr-basemap--<name>`) und ein Filtertoken für Hell und Dunkel; ohne Filtertoken bleibt sie ungedämpft.
 - **Leistung:** Ein Filter je Kachelebene (eine Compositing-Ebene). Gemessen in Headless-Chrome mit Software-Rendering beim Verschieben der Karte: im Mittel +1 bis 2 ms je Frame (rund 17 auf 19 ms), keine Ruckler. Rückbau: Tokens auf `none` setzen.
-- **Nachweis:** Vorher/Nachher-Bilder (Hell und Dunkel, OSM und Topo, mit Schutzgebieten, Sperrungen und Lawinenlage) in `docs/design/d12/`.
 
-Nicht umgesetzt: Dämpfung der Overlays selbst (Layerfarben bleiben), Kartenstil „Hybrid/Satellit“, einstellbare Stärke.
+Nicht umgesetzt: Dämpfung der Overlays selbst (Layerfarben bleiben), einstellbare Stärke.
 
 # Layout mit schwebenden Karten (seit D10)
 
@@ -490,7 +492,7 @@ Regeln:
 - **Popups und Autopan:** `js/layout.js` setzt `autoPanPaddingTopLeft`/`BottomRight` für alle Popups auf die Breite der verdeckten Streifen (über `L.Popup.mergeOptions`, gilt auch für gebundene Popups). Der Sprung zu einem Listeneintrag hält denselben Abstand. Neue Popups brauchen dafür nichts.
 - **Kartengröße:** Leaflet folgt der Fenstergröße; zusätzlich ruft ein `ResizeObserver` `invalidateSize({ pan: false })`, wenn sich der Container ohne Fensterereignis ändert.
 - **Position von Leaflet:** `#map` hat im Stylesheet ausdrücklich `position: relative`, sonst setzt Leaflet es inline und überschreibt die Positionierung im neuen Layout.
-- **Maßstab (UX8):** Der Leaflet-Maßstabsregler (metrisch, höchstens 100 px breit) steht oben links unter den Zoomknöpfen (`scaleControl` in `js/map.js`). Fläche und Text kommen aus den Tokens `--mr-surface`, `--mr-text`, `--mr-text-muted`, deshalb gilt Hell und Dunkel ohne eigene Regel. Dieser Platz ist frei von Dock, Legendenkarte, Routenmenü und Bottom Sheet; im Zustand „full“ des Sheets wird die ganze obere linke Ecke ausgeblendet. Keine imperialen Einheiten, kein Messwerkzeug (WEB-T4, WEB-T5).
+- **Maßstab (UX8):** Der Leaflet-Maßstabsregler (metrisch, höchstens 100 px breit) steht oben links unter den Zoomknöpfen (`scaleControl` in `js/map.js`). Fläche und Text kommen aus den Tokens `--mr-surface`, `--mr-text`, `--mr-text-muted`, deshalb gilt Hell und Dunkel ohne eigene Regel. Dieser Platz ist frei von Dock, Legendenkarte, Routenmenü und Bottom Sheet; im Zustand „full“ des Sheets wird die ganze obere linke Ecke ausgeblendet. Keine imperialen Einheiten. Der Maßstab ist kein Messwerkzeug; Entfernungen misst das Punktinfo-Popup (WEB-T4, WEB-T5).
 - **Neue schwebende Elemente** gehören in die linke Spalte oder in das Dock, nie als eigenes Kartenelement an den Rand (Überlagerung).
 - Test: `scripts/test_layout.html` (in `scripts/run_js_tests.py`) prüft Anordnung, Überlagerung, Zoom und Autopan bei 1440, 1000 und 390 px. Der Wechsel über 1200 px bei laufender Seite wird im Headless-Browser nicht ausgewertet und ist von Hand zu prüfen.
 
@@ -515,7 +517,7 @@ Bis 820 px Breite (Smartphones und Tablets hochkant; gleiche Grenze in `style.cs
 |---|---|---|
 | `peek` | nur Griff und Titel „Wetter und Sperrungen“ (56 px; höher, solange ein Warnhinweis `#warn` sichtbar ist, der bleibt immer lesbar) | Start; die Karte bleibt das dominierende Element |
 | `half` | halbe Kartenhöhe (mind. Peek + 88 px) | Wetter und Anfang der Liste |
-| `full` | Kartenhöhe minus 56 px (oben bleibt ein Kartenstreifen für den Layer-Knopf) | Liste lesen, suchen |
+| `full` | Kartenhöhe minus 56 px (oben bleibt ein Kartenstreifen für den Layer-Knopf) | Liste lesen |
 
 Bedienung: Wischen am Griff (rastet am nächsten Zustand ein, bei schneller Geste in Richtung der Geste), Tippen auf den Griff (`peek` ↔ `half`), Pfeiltasten am Griff, Esc. Der Griff ist ein `button` mit `aria-expanded`/`aria-controls`; im Zustand `peek` sind die Karten und die Fußzeile `inert` (nicht fokussierbar, nicht vorlesbar). Der Inhalt scrollt im Sheet, der Griff bleibt oben (`position: sticky`). Berechnung der Höhen und Zustände: `js/sheet_logic.js` (rein, getestet).
 
@@ -557,40 +559,40 @@ Regeln:
 
 # Globale Suche (seit D13)
 
-Die globale Suche ist ein Suchfeld im Header mit gruppierter Trefferliste. Sie arbeitet **nur mit bereits geladenen Daten**: kein Netzwerkzugriff, keine Ortssuche, keine Gipfel- oder Adresssuche, kein Geocoding, kein Nominatim.
+Die globale Suche (`#gs`) ist das einzige Suchfeld der Anwendung: ein Suchfeld im Header mit gruppierter Trefferliste. Sie arbeitet **nur mit bereits geladenen Daten**: kein Netzwerkzugriff, keine Ortssuche, keine Gipfel- oder Adresssuche, kein Geocoding, kein Nominatim.
 
-**Platz (Entscheidung):** im Header, zwischen Wortmarke und Slogan (Desktop, max. 420 px breit); mobil (bis 820 px) in einer eigenen Zeile unter Name und Claim, volle Breite. Begründung: Der Header ist in jedem Layout sichtbar (schwebende Karten ab 1200 px, klassisches Layout, Bottom Sheet), konkurriert mit keiner Karte und keinem Bedienelement der Karte und verdeckt keine Kartenfläche. Verworfen: Seitenleiste (mobil im Zustand „peek“ verdeckt), Kartenelement oben links (Zoom und schwebende Karten, mobil Zoom und Layer-Knopf). Das bestehende Textfeld „Sperrungen und Hinweise“ in der Seitenleiste bleibt unverändert: Es filtert Liste und Karte, die globale Suche springt zu einem Treffer.
+**Platz (Entscheidung):** im Header, zwischen Wortmarke und Slogan (Desktop, max. 420 px breit); mobil (bis 820 px) in einer eigenen Zeile unter Name und Claim, volle Breite. Begründung: Der Header ist in jedem Layout sichtbar (schwebende Karten ab 1200 px, klassisches Layout, Bottom Sheet), konkurriert mit keiner Karte und keinem Bedienelement der Karte und verdeckt keine Kartenfläche. Verworfen: Seitenleiste (mobil im Zustand „peek“ verdeckt), Kartenelement oben links (Zoom und schwebende Karten, mobil Zoom und Layer-Knopf). Das frühere Textfeld der Liste „Sperrungen und Hinweise“ in der Seitenleiste ist seit UX2 entfernt; die Liste zeigt immer die Einträge im Kartenausschnitt.
 
-**Durchsucht wird:** Schutzgebiete (Name und Kategorie; Flächen gleichen Namens und gleicher Kategorie sind ein Treffer), Sperrungen (Name und Beschreibung, Typ `CLOSURE`) und Hinweise (Name und Beschreibung, Typ `NOTICE`). Abgelaufene Einträge sind wie in der Liste ausgenommen, geplante (noch nicht gültige) Einträge erscheinen mit „Geplant“. Die Schalter im Filter („Sperrungen“, „Hinweise“, „Geplant“) und das Textfeld der Liste beeinflussen die Suche nicht. **Nicht durchsucht:** Lawinenlage (Warnregionen, keine Orte), Wetter, Regeln und Wildlife der Schutzgebiete, Orte, Gipfel, Routen, Adressen.
+**Durchsucht wird:** Schutzgebiete (Name und Kategorie; Flächen gleichen Namens und gleicher Kategorie sind ein Treffer), Sperrungen (Name und Beschreibung, Typ `CLOSURE`) und Hinweise (Name und Beschreibung, Typ `NOTICE`). Abgelaufene Einträge sind wie in der Liste ausgenommen, geplante (noch nicht gültige) Einträge erscheinen mit „Geplant“. Die Schalter im Filter („Sperrungen“, „Hinweise“, „Geplant“) beeinflussen die Suche nicht. **Nicht durchsucht:** Lawinenlage (Warnregionen, keine Orte), Wetter, Regeln und Wildlife der Schutzgebiete, Orte, Gipfel, Routen, Adressen.
 
 **Vergleich:** ohne Groß-/Kleinschreibung und Akzente („otztal“ findet „Ötztal“, „weisseck“ findet „Weißeck“); alle Wörter müssen vorkommen; ab 2 Zeichen. Reihenfolge je Gruppe: Name beginnt mit der Eingabe, Name enthält sie, alle Wörter im Namen, Wörter in Name und Zusatztext; dann kürzerer Name, dann alphabetisch.
 
 **Trefferliste:** Gruppen „Schutzgebiete“, „Sperrungen“, „Hinweise“ (Mikro-Titel `.mr-label` mit Gesamtzahl), je Gruppe höchstens 5 Treffer und die Zeile „und n weitere, Suchbegriff genauer eingeben“. Treffer: Name (Inter 600) und eine Zeile Meta (Kategorie bzw. Zeitraum, gedämpft). Leere Gruppen entfallen. Leere Eingabe: Hinweistext mit Mindestlänge. Ohne Treffer: „Keine Treffer für …“. Daten noch nicht geladen: „Noch nicht geladen: …“. Fläche `--mr-surface`, Rand `--mr-line`, Schatten `--mr-shadow-md`, über Karte, Dock und Sheet (`z-index: 2000`), höchstens 70 vh (mobil 60 vh), scrollt für sich.
 
-**Klick auf Treffer:** vorhandenes Verhalten. Sperrung oder Hinweis: derselbe Sprung wie ein Klick in der Liste (`focusRecord`: Ausschnitt, Popup, Wetter für den Ort; ist der Eintrag durch Filter oder Listenfilter ausgeblendet, öffnet ein eigenes Popup mit demselben Inhalt). Schutzgebiet: Ausschnitt auf die Flächen, Popup mit demselben Inhalt wie ein Klick auf die Fläche (auch wenn Kategorie oder Ebene ausgeblendet sind; die Ebenen werden nicht verändert). Der Ausschnitt hält Abstand zu schwebenden Karten und Bottom Sheet (`fitPadded` in `js/layout.js`, mobil gibt `revealMap()` zuvor die Karte frei).
+**Klick auf Treffer:** vorhandenes Verhalten. Sperrung oder Hinweis: derselbe Sprung wie ein Klick in der Liste (`focusRecord`: Ausschnitt, Popup, Wetter für den Ort; ist der Eintrag durch einen Filter ausgeblendet, öffnet ein eigenes Popup mit demselben Inhalt). Schutzgebiet: Ausschnitt auf die Flächen, Popup mit demselben Inhalt wie ein Klick auf die Fläche (auch wenn Kategorie oder Ebene ausgeblendet sind; die Ebenen werden nicht verändert). Der Ausschnitt hält Abstand zu schwebenden Karten und Bottom Sheet (`fitPadded` in `js/layout.js`, mobil gibt `revealMap()` zuvor die Karte frei).
 
 **Bedienung:** Combobox mit Listbox (`role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, Gruppen als `role="group"`). Fokus oder Tippen öffnet die Liste; Pfeil ab/auf wählt (mit Umlauf), Enter öffnet den gewählten Treffer (ohne Auswahl den ersten), Esc schließt die Liste und lässt den Text stehen (zweites Esc leert das Feld, nativ). Klick oder Tipp auf einen Treffer öffnet ihn; danach verliert das Feld den Fokus (mobil verschwindet die Tastatur). Der Fokus bleibt beim Klick in die Liste im Feld. Mobil mindestens 44 px für Feld und Treffer. **Kein ⌘K, keine Command Palette, kein globaler Tastaturkürzel** (ein Hinweis darauf erst mit echtem Shortcut).
 
 Klassen: `.mr-search` (`__input`, `__panel`, `__note`, `__list`, `__group`, `__head`, `__items`, `__option`, `__title`, `__meta`, `__more`). Module: `js/search.js` (Oberfläche, ohne Fachdaten), `js/search_logic.js` (reine Logik, `scripts/test_search_logic.html`); die Datenquellen liefern `closures.js` und `protected_areas.js`.
 
-**Später (nicht Teil von D13):** Orts-, Gipfel- und Adresssuche brauchen Geocoding (z. B. Nominatim mit Nutzungsrichtlinie oder eine eigene Gipfeldatenquelle). Das ist eine neue Datenquelle mit Lizenz- und Datenschutzfrage und ein eigenes Arbeitspaket; die Quellen-Schnittstelle in `js/search.js` (`{ id, label, search(q), open(id) }`) nimmt eine weitere Gruppe ohne Umbau auf.
+**Nicht umgesetzt:** Orts-, Gipfel- und Adresssuche. Sie brauchen Geocoding (z. B. Nominatim mit Nutzungsrichtlinie oder eine eigene Gipfeldatenquelle), also eine neue Datenquelle mit Lizenz- und Datenschutzfrage. Die Quellen-Schnittstelle in `js/search.js` (`{ id, label, search(q), open(id) }`) nimmt eine weitere Gruppe ohne Umbau auf.
 
 ---
 
 # Landing Page (seit LP1)
 
-Die Startseite `index.html` ist ein ruhiger Hero ohne JavaScript; die Kartenanwendung liegt seit LP1 unter `app.html`. LP1 ist ein Struktur- und Layoutpaket: ein Hero, ein Link, sonst nichts. Alles Weitere (Produkterklärung, Funktionen, Datenquellen, Vision) gehört zu LP2 bis LP6 und steht bewusst nicht auf der Seite.
+Die Startseite `index.html` ist eine statische Seite ohne JavaScript; die Kartenanwendung liegt unter `app.html`. Oben steht ein ruhiger Hero mit genau einem Link, darunter folgen die Abschnitte „Was ist Mountain Radar?“, „Für wen?“, „Aktuelle Informationsquellen“, „Alpine Risk Intelligence“, „Datenquellen & Transparenz“, „Hinweis“ und „Produktvision“ (siehe „Abschnitte seit LP2“).
 
-**Nutzerführung:** Startseite (`index.html`) → Link „Zur Karte“ → Anwendung (`app.html`). Zurück führt die Marke (Emblem und Name) im Header der Anwendung; sie ist ein echter Link nach `./`. Die Adresse der Seite (Wurzel) zeigt jetzt die Startseite; wer die Karte direkt will, nutzt `app.html`.
+**Nutzerführung:** Startseite (`index.html`) → Link „Zur Karte“ (Hero) oder Navigationseintrag „Karte“ → Anwendung (`app.html`). Zurück führt die Marke (Emblem und Name) im Header der Anwendung; sie ist ein echter Link nach `./`. Die Adresse der Seite (Wurzel) zeigt die Startseite; wer die Karte direkt will, nutzt `app.html`.
 
 | Bereich | Umsetzung |
 |---|---|
-| Header | Derselbe Header wie in der Anwendung (`.mr-header`, `.mr-brand`: Emblem, Wortmarke als `h1`, Claim), ohne Suche und ohne Slogan. Er ist die **einzige** Markenführung der Seite; der Hero wiederholt weder Logo noch Namen noch Claim. |
+| Header | Derselbe Header wie in der Anwendung (`.mr-header`, `.mr-brand`: Emblem, Wortmarke als `h1`, Claim), ohne Suche und ohne Slogan, dazu die Navigation (LP7). Er ist die **einzige** Markenführung der Seite; der Hero wiederholt weder Logo noch Namen noch Claim. |
 | Slogan | „Know before you go.“ als große Überschrift (`.mr-hero__title`, `h2`, Inter 600, 56 px Desktop, 40 px bis 820 px, aus `--mr-text-display` abgeleitet) |
-| Einleitung | ein Satz, gedämpft (`.mr-hero__lead`, `--mr-text-xl`, mobil `--mr-text-lg`): „Die aktuelle Lage für deine Tour im Alpenraum – gebündelt auf einer Karte.“ Keine Funktionsliste, keine technischen Details. |
+| Einleitung | ein Satz (`.mr-hero__lead`, `--mr-text-xl`, mobil `--mr-text-lg`): „Die aktuelle Lage im Alpenraum – gebündelt auf einer Karte.“ Keine Funktionsliste, keine technischen Details. |
 | Aktion | genau ein Link „Zur Karte“ (`.mr-button.mr-button--primary`, siehe Komponenten); bis 560 px volle Breite. Keine zweite Aktion, keine Demo, keine Registrierung. |
-| Fläche | seit LP1b ein Foto (`docs/design/mountain-radar-hero.jpg`) als `background` mit Nachtblau-Overlay von links (Deckkraft 0,6, Dunkelmodus 0,76; mobil gleichmäßig von oben); Text links, bündig mit der Marke, mindestens `clamp(420px, 62vh, 640px)` hoch. Schrift auf dem Bild `--mr-on-primary`, „Zur Karte“ dort weiß mit Deep-Alpine-Blue-Schrift. Vorher (LP1): `--mr-bg` mit weichem Verlauf. |
-| Fußzeile | der Hinweis aus der Anwendung: „Die Angaben ersetzen keine Tourenplanung vor Ort. Aktuelle Lage bei Hütte, Gemeinde oder Behörde prüfen.“ (keine Quellenangaben; die stehen seit LP5 im Abschnitt „Datenquellen & Transparenz“) |
+| Fläche | ein Foto (`docs/design/mountain-radar-hero.jpg`) als `background` mit Nachtblau-Overlay von links (Deckkraft 0,6, Dunkelmodus 0,76; mobil gleichmäßig von oben); Text links, bündig mit der Marke, mindestens `clamp(420px, 62vh, 640px)` hoch (mobil `clamp(380px, 60vh, 520px)`). Schrift auf dem Bild `--mr-on-primary`, „Zur Karte“ dort weiß mit Deep-Alpine-Blue-Schrift. |
+| Fußzeile | der Hinweis aus der Anwendung: „Die Angaben ersetzen keine Tourenplanung vor Ort. Aktuelle Lage bei Hütte, Gemeinde oder Behörde prüfen.“ (keine Quellenangaben; die stehen im Abschnitt „Datenquellen & Transparenz“) |
 
 **Regeln:**
 
@@ -610,7 +612,7 @@ Die Startseite `index.html` ist ein ruhiger Hero ohne JavaScript; die Kartenanwe
 
 Schmale Zeile direkt unter dem Header (`.mr-statusbar`, Fläche `--mr-bg`, unten 1 px Linie). Sie schafft Vertrauen, indem sie je Datenquelle zeigt, ob und wann Daten geladen wurden. Aufbau je Eintrag: Punkt (Zustand), Name als `.mr-label`, Text mit dem echten Wert; Liste als `.mr-cluster`. Seit 06.12.2026 ist die Leiste in jeder Breite einzeilig und scrollt seitlich (vorher brach sie am Desktop um; kamen beim Planen „Route“ und „Höhenmodell“ hinzu, rutschte die Karte um rund 35 px). Ihre Höhe ändert sich nie; keine sichtbare Scrollleiste, der rechte Rand ist ausgeblendet (Hinweis auf weitere Einträge), am Desktop scrollt ein senkrechtes Mausrad die Leiste seitlich (`js/status_bar.js`), mit Fokus die Pfeiltasten. Die Reihenfolge stellt die wichtigsten Quellen nach vorn. Mobil (bis 820 px, D11) läuft die Leiste ebenso einzeilig horizontal (Punkt, Name und Wert nebeneinander, mind. 44 px hoch, die Leiste selbst scrollt, nie die Seite; ein ausgeblendeter rechter Rand zeigt, dass sie weiterläuft; per Tastatur fokussierbar).
 
-Reihenfolge: Sperrungen & Hinweise, Schutzgebiete, Lawinenlage, Wetter (wie im Menü „Karten & Layer“).
+Reihenfolge (`SOURCES` in `js/status_bar.js`): Sperrungen & Hinweise, Schutzgebiete, Lawinenlage, Wetter, Route, Sonne und Schatten, Hangneigung, Sonne und Schatten (Karte), Höhenmodell. Die ersten vier stehen immer da (Lawinenlage vor dem ersten Einblenden mit „wird beim Einblenden geladen“); die übrigen sind verborgen (Zustand `none`), bis es sie gibt: Route nach dem Laden oder Planen einer Route, Sonne und Schatten nach der ersten Berechnung auf einer Route, Hangneigung und Sonne und Schatten (Karte) bei eingeschaltetem Layer, Höhenmodell nach der ersten Höhenabfrage.
 
 | Zustand (`data-state`) | Punkt | Bedeutung | Beispiel |
 |---|---|---|---|
@@ -663,18 +665,18 @@ Mountain Radar verwendet ein hochwertiges, alpine, robuste und professionelle Fa
 
 ---
 
-# Regeln für Design-Änderungen (aus dem Design-Migrationsplan D1–D13)
+# Regeln für Design-Änderungen
 
-Die Design-Migration (D1 bis D13) ist abgeschlossen; ihr Plan ist gelöscht. Diese Regeln gelten für jede weitere Design-Änderung.
+Diese Regeln gelten für jede Design-Änderung.
 
-**Referenzmaterial in `docs/design/`:** `mountain-radar-desktop-mockup.svg` (Desktop-Mockup 1920 × 1080), `mountain-radar-app-icon-m.svg` (App-Icon), `mountain-radar-main-hauptlogo.svg` (Hauptlogo), `mountain-radar-emblem.svg`, `komponenten.html` (Komponentenübersicht). Die Design-Vision als PNG liegt nicht im Repository.
+**Referenzmaterial in `docs/design/`:** `mountain-radar-desktop-mockup.svg` (Desktop-Mockup 1920 × 1080), `mountain-radar-app-icon-m.svg` (App-Icon), `mountain-radar-main-hauptlogo.svg` (Hauptlogo), `mountain-radar-emblem.svg`, `komponenten.html` (Komponentenübersicht).
 
 **Umgang mit dem Mockup:**
 - Es zeigt erfundene Beispieldaten (Courmayeur, Steinadler, „Weather confidence 92 %“). Diese kommen nie in die Anwendung (Projektregel: keine Platzhalterdaten). Übernommen werden Struktur und Optik, nicht Inhalte.
 - Mikro-Labels im Mockup sind 10 bis 11 px und hellgrau; in der Anwendung gelten mindestens 12 px und WCAG-AA-Kontrast (4,5 : 1).
 - Das Mockup ist ein fester 1920-px-Entwurf; Mobile wird separat gestaltet.
 
-**Mockup-Elemente, die zuerst Funktionen brauchen** und bis dahin nicht angezeigt werden, auch nicht als Platzhalter: „Analyze Route“ als eigener Einstieg (die Auswertung läuft heute automatisch je Route), Risk Insights und Risk Analysis (Alpine Risk Engine), Layer „Terrain Risk“ und „Infrastructure“ (DEM-Analyse, OSM), Saved Areas und Avatar (Konto, nicht geplant), Weather confidence und Gewitterrisiko (Modell, Phase 2), Weather Intelligence Popup (WEB-T7, nur bestehende Wetterdaten). Der Route Planner des Mockups ist seit TP-1 (05.12.2026) als Tourenplaner umgesetzt (Abschnitt „Eigene Route“). Entsteht ein solches Feature, bringt es seine Oberfläche gleich im neuen Stil mit (Komponenten aus D3).
+**Mockup-Elemente ohne Funktion dahinter** werden nicht angezeigt, auch nicht als Platzhalter: „Analyze Route“ als eigener Einstieg (die Auswertung läuft automatisch je Route), Risk Insights und Risk Analysis (Alpine Risk Engine), Layer „Terrain Risk“ und „Infrastructure“, Saved Areas und Avatar (Konto), Weather confidence und Gewitterrisiko. Entsteht eine solche Funktion, bringt sie ihre Oberfläche gleich mit Tokens und Komponenten dieses Styleguides mit. Aufgaben dazu stehen nur in [ROADMAP.md](ROADMAP.md), Analyseverfahren und Hinweistexte in [METHODEN.md](METHODEN.md).
 
 **Querschnittsregeln für jeden Design-PR:**
 - Keine Funktionsänderung, keine neuen Datenquellen (Ausnahme: ausdrücklich genannte Mini-PRs).
@@ -684,4 +686,4 @@ Die Design-Migration (D1 bis D13) ist abgeschlossen; ihr Plan ist gelöscht. Die
 - Keine externen Ressourcen (Schriften, Icons) ohne Self-Hosting.
 - Nach jedem PR STYLEGUIDE und ROADMAP (Plattform-Landkarte) prüfen.
 
-**Entscheidungen aus der Migration:** Schrift Inter (selbst gehostet), Farbwerte des Styleguides als Basis, Emblem im Header mit HTML-Text für Wortmarke und Claim, Navigation im Header nur auf der Startseite (LP7), Bottom Sheet mit drei Zuständen mobil (D11).
+**Grundentscheidungen:** Schrift Inter (selbst gehostet), Farbwerte des Styleguides als Basis, Emblem im Header mit HTML-Text für Wortmarke und Claim, Navigation im Header nur auf der Startseite (LP7), Bottom Sheet mit drei Zuständen mobil (D11).

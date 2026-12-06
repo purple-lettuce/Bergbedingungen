@@ -1,39 +1,34 @@
-# Copilot instructions
+# Anweisungen für Agenten (GitHub Copilot, Claude)
 
-## Project shape
+## Woran arbeiten
 
-This is a static, German-language map application. `app.html` (the map application; `index.html` is the static landing page without scripts) loads the vendored Leaflet library as a classic script, then loads `js/app.js` as an ES module. `js/map.js` creates the shared map and exports common DOM/status helpers and Leaflet layers; `js/layers.js` registers layers, base maps and legends in the "Karten & Layer" panel (`js/layer_panel.js`); `app.js` connects UI events and starts the feature loaders. The other modules render closures and notices, weather, and protected areas.
+- Aufgaben stehen ausschließlich in der **Arbeitsliste von `docs/ROADMAP.md`**. Jedes Paket hat Kennung, Status, Abhängigkeiten, Auftrag, Abnahme und Dateien. Nur Pakete umsetzen, deren Abhängigkeiten erledigt sind und die nicht als „blockiert“ oder „Nutzer“ markiert sind.
+- Der Ablauf (Zweig, Tests, Dokumentation, Pull Request, Definition of Done) steht verbindlich in **`docs/WORKFLOW.md`**. Ein Paket, ein Zweig von `main`, ein Pull Request gegen `main`.
+- Fehlt eine Entscheidung oder ist der Auftrag unklar: nicht raten, sondern nachfragen und das Paket als blockiert markieren. Keine eigenen To-do-Listen anlegen; neue Aufgaben als Paket in die Arbeitsliste eintragen.
+- Den aktuellen Stand je Bereich zeigt die Plattform-Landkarte in der Roadmap. Entscheidungen (E1 bis E19) und Produktregeln stehen ebenfalls dort. Analyseverfahren, Konstanten und feste Hinweistexte stehen in `docs/METHODEN.md`, Datenquellen mit Lizenz in `docs/DATENQUELLEN.md`.
 
-The browser fetches committed files under `data/` for closures and protected areas. Closure data is fetched from Digitize the Planet by `scripts/fetch_closures.py` in `.github/workflows/update-data.yml` every three hours; the browser does not call that API. Weather is fetched directly from Open-Meteo. The protected-area data pipeline is `fetch_protected_areas.py` → `fetch_protected_area_details_v2.py` → `build_geojson.py`. Avalanche conditions (Euregio and Switzerland) come from `scripts/fetch_avalanche.py` (twice daily workflow `update-avalanche.yml`) into `data/avalanche/` (one common data model for all sources, new country = one entry in `scripts/avalanche_sources.py`); see `docs/LAWINENLAGE_ANALYSE.md`. The browser never calls the avalanche services directly. JS tests: `python3 scripts/run_js_tests.py` (needs Chrome or Edge).
+## Aufbau des Projekts
 
-## Commands
+Statische, deutschsprachige Kartenanwendung ohne Build-Schritt und ohne Paketverwaltung, veröffentlicht über GitHub Pages aus `main` (`https://purple-lettuce.github.io/Bergbedingungen/`).
 
-There is no package manifest, build step, or configured linter. Tests are browser test pages `scripts/test_*.html` (pure logic modules) and Python tests for the data pipeline, run with `python3 scripts/run_js_tests.py` (needs Chrome, Chromium or Edge) and `python3 scripts/test_*.py`. There is no single-test command; a single test page can be opened via the local server.
+- `index.html`: Startseite ohne Skripte. `app.html`: Kartenanwendung; lädt Leaflet (selbst gehostet in `vendor/leaflet`) klassisch und danach `js/app.js` als ES-Modul.
+- `js/`: ein Modul je Aufgabe; reine Logik (`*_logic.js`, `gpx.js`, `geo.js`, `route_model.js`, `route_stats.js` usw.) ohne DOM und ohne Leaflet, Oberfläche in eigenen Modulen. Die vollständige Liste mit Zuständigkeiten steht in `README.md`, Abschnitt „Aufbau des Programmcodes“.
+- `js/map.js` ist die gemeinsame Grenze für Karte, Ebenen, Warnhinweise und `esc`; `js/layers.js` meldet Layer, Filter und Legenden im Bedienfeld „Karten & Layer“ an.
+- Daten: Sperrungen (`data/closures.json`, Workflow `update-data.yml`), Schutzgebiete (`data/protected_areas_alps.geojson`, Workflow `update-protected-areas.yml`), Lawinenlage (`data/avalanche/`, Workflow `update-avalanche.yml`, Provider in `scripts/avalanche_providers.py`, Architektur in `docs/AVALANCHE_ARCHITECTURE.md`). Live aus dem Browser: Open-Meteo (Wetter), GeoSphere (Nowcast), Höhenmodell (Copernicus über OpenTopography, Terrain Tiles), swisstopo (Hangneigung, Sonne und Schatten Schweiz), BRouter und OSRM der FOSSGIS (Routing im Tourenplaner). Lizenzen, Abrufe und Grenzen: `docs/DATENQUELLEN.md`.
 
-Serve the site from the repository root so ES modules and data files load correctly:
+## Befehle
 
-```sh
-python -m http.server 8000
-```
+- Lokaler Server im Repository-Stamm: `python -m http.server 8000`, dann `http://localhost:8000/app.html`. Nie als `file://` öffnen (ES-Module, Daten).
+- JavaScript-Tests: `python scripts/run_js_tests.py --require-browser` (braucht Chrome, Chromium oder Edge; einzelne Seiten als Argument, z. B. `python scripts/run_js_tests.py --require-browser test_planner.html`). Testseiten sind `scripts/test_*.html` und stehen in `PAGES` in `scripts/run_js_tests.py`.
+- Python-Tests der Datenpipeline: `python scripts/test_avalanche_model.py`, `test_fetch_avalanche.py`, `test_avalanche_framework.py`, `test_avalanche_austria.py`, `test_build_geojson.py`, `test_fetch_wildlife.py`.
+- Datenskripte (`scripts/fetch_*.py`, `scripts/build_geojson.py`) machen Netzabrufe und laufen normalerweise nur in den GitHub-Workflows.
 
-Open `http://localhost:8000`. Do not test by opening `app.html` as a `file://` URL.
+## Regeln im Code
 
-Run the data scripts from the repository root when intentionally refreshing their outputs:
-
-```sh
-python scripts/fetch_closures.py
-python scripts/fetch_protected_areas.py
-python scripts/fetch_protected_area_details_v2.py
-python scripts/build_geojson.py
-```
-
-These scripts make network requests. The protected-area scripts depend on the outputs of the preceding step; review generated data before committing it.
-
-## Repository conventions
-
-- Keep the front end dependency-free beyond the vendored Leaflet library and browser APIs; there is no bundler or package manager workflow.
-- Use relative ES-module imports. `map.js` is the shared boundary for the Leaflet map, layers, DOM references, HTML escaping (`esc`), status, and warnings.
-- The UI text is German. Keep user-facing labels and messages consistent with that language.
-- When building HTML strings from API or data values, escape text with `esc` from `map.js`; do not interpolate untrusted text directly into markup.
-- GeoJSON coordinates are longitude/latitude. Convert to Leaflet's latitude/longitude order when creating map points or bounds.
-- Python data scripts use the standard library and resolve data paths relative to the script directory. Preserve UTF-8 and Unicode when reading or writing JSON.
+- Keine Abhängigkeiten außer dem selbst gehosteten Leaflet und Browser-APIs; keine externen Ressourcen ohne Self-Hosting (Entscheidung E14).
+- Relative ES-Modul-Importe. GeoJSON ist Länge/Breite, Leaflet Breite/Länge.
+- Texte aus Daten oder Dateien nur über `textContent` oder `esc()` (aus `js/html.js` bzw. `js/map.js`) in die Seite.
+- Nur reale Werte: fehlende Werte sind `null` bzw. „unbekannt“, nie 0 oder geschätzt. Keine Bewertungswörter („sicher“, „gefährlich“), keine Empfehlungen.
+- Oberfläche nur mit Tokens (`--mr-*`) und Komponenten (`.mr-*`) aus `docs/STYLEGUIDE.md`; hell und dunkel; Touch-Ziele ab 44 px; Lawinen- und Warnfarben nie ändern.
+- Python-Skripte nutzen nur die Standardbibliothek, Pfade relativ zum Skript, UTF-8.
+- Keine temporären Dateien, Debug-Seiten oder Vorher-Nachher-Screenshots committen; Screenshots gehören in den Pull Request.

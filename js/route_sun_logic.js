@@ -3,7 +3,7 @@
 // kommt aus sun_logic.js (RI15f). Der Höhenabruf kommt wie bei routeAspect über opts.elevationsAlong herein; sunFromAspect rechnet ohne Abruf aus einem fertigen
 // Ergebnis von routeAspect (neues Datum oder neue Uhrzeit, ohne die Kacheln noch einmal zu laden).
 //
-// Methode (Text für die Anzeige: METHOD_TEXT; Begründung im Plan, RI15i):
+// Methode (Text für die Anzeige: METHOD_TEXT; Begründung in docs/METHODEN.md, Abschnitte und Schwellen RI15i):
 // - Nur der Eigenschatten: Pflichtfelder horizon: 'none' (ohne Fernschatten) und clouds: 'none' (ohne Bewölkung). "Sonnig" heißt hier: Die Sonne steht über dem
 //   Horizont und nicht hinter der Hangfläche. Es ist keine Aussage über Sonnenschein, Wetter, Wald oder Gebäude. Im Tal, im Winter und an Nordhängen ist die
 //   tatsächliche Besonnung oft kürzer.
