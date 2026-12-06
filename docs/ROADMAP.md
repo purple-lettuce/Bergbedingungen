@@ -87,7 +87,7 @@ Neue Funktionen sollen möglichst als Layer oder Kartenanalyse eingebunden werde
 
 # Plattform-Landkarte
 
-Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereich. Nach jedem Arbeitspaket wird die Zeile des betroffenen Bereichs aktualisiert (docs/WORKFLOW.md).
+Stand: 06.12.2026 (Abschluss der Crunchtime). Dies ist die einzige Stelle mit dem aktuellen Stand je Bereich. Nach jedem Arbeitspaket wird die Zeile des betroffenen Bereichs aktualisiert (docs/WORKFLOW.md).
 
 | Bereich | Stand heute | Als Nächstes | Detail |
 |---|---|---|---|
@@ -110,6 +110,8 @@ Stand: 04.12.2026. Dies ist die einzige Stelle mit dem aktuellen Stand je Bereic
 
 Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsreihenfolge, von oben nach unten. Zeitfenster der Crunchtime: rund drei Tage ab 04.12.2026. Keine neuen Datenquellen.
 
+**Crunchtime abgeschlossen am 06.12.2026.** Erledigt: CT-1, CT-2, CT-3a, RI13a, RI13b, RI14a, RI15f, RI15g, RI15i, RI15j, HN-1, LA-1, LP-1, WEB-T4, WEB-T5; dazu außerhalb der Liste TP-1 (Tourenplaner). Umgesetzt mit offenem Rest: CT-3b (Messung auf einem echten Handy). Offen und ab jetzt im normalen Ablauf nach docs/WORKFLOW.md (ein Paket, ein Pull Request gegen `main`): PF-1, QA-1, DEMO-1 (Nutzer), AT-1 (wartet auf die Lizenzbestätigung des BEV). Der Integrationszweig `crunchtime` ist vollständig in `feature/tourenplaner` enthalten; mit dessen Merge nach `main` ist alles in `main`. Die Agenten-Skripte bleiben für eine spätere Crunchtime (docs/AGENTEN_WORKFLOW.md).
+
 **Regeln für Agenten und Entwickler**
 
 - Ein Paket startet erst, wenn alle Pakete unter „Abhängig von“ den Status *erledigt* haben.
@@ -117,7 +119,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - Die Abnahme ist verbindlich. *Erledigt* heißt: Abnahme erfüllt, Tests grün (JavaScript mit `python scripts/run_js_tests.py --require-browser`, betroffene Python-Tests) und Dokumentation nach docs/WORKFLOW.md.
 - Kann ein Paket nicht abgeschlossen werden (fehlende Entscheidung, fehlende Daten), bekommt es den Status *blockiert* mit Begründung. Nachfolger warten dann.
 
-**Sofort startbar:** CT-1, RI13a, RI15f, LA-1, PF-1, LP-1. WEB-T4 wartet auf den Merge nach main durch den Nutzer.
+**Nach der Crunchtime offen:** PF-1, QA-1, DEMO-1, AT-1 (siehe oben).
 
 ## Übersicht
 
@@ -126,8 +128,8 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 | 1 | CT-1 Fehler „Entlang der Route“ (erledigt) | – |
 | 2 | RI13a Steigung aus dem Höhenmodell (erledigt) | RI12 (erledigt) |
 | 3 | RI15f Sonnenstand (erledigt) | – |
-| 4 | LA-1 Lawinenlage-Test mit aktuellen Berichten | – |
-| 5 | PF-1 Performance messen | – |
+| 4 | LA-1 Lawinenlage-Test mit aktuellen Berichten (erledigt 04.12.2026) | – |
+| 5 | PF-1 Performance messen (offen, nach der Crunchtime) | – |
 | 6 | LP-1 Landing-Texte (erledigt) | – |
 | 7 | WEB-T4 Entfernung zum Standort (erledigt) | Merge nach main (erledigt) |
 | 8 | CT-2 Vollbreiten-Panel mit Befund-Zusammenfassung (erledigt) | CT-1 |
@@ -140,15 +142,15 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 | 15 | RI15j Sonne und Schatten in der Anzeige (erledigt) | RI15i, RI5, CT-2 |
 | 16 | CT-3b Kartenlayer Sonne und Schatten (umgesetzt, Handy-Messung offen) | RI15i, RI15j, Entscheidung 05.12.2026 |
 | 17 | WEB-T5 Entfernung zwischen zwei Punkten | WEB-T4 (gemergt) (erledigt) |
-| 18 | DEMO-1 Demo-Ablauf mit Rückfall (Nutzer) | CT-2, LA-1, PF-1 |
-| 19 | AT-1 BEV-Höhenquelle für Österreich: Messung und Lizenz | Lizenzbestätigung BEV (Nutzer) |
-| 20 | QA-1 Testsuite-Befunde klären (Netz, Zeit, Nowcast) | – |
-| 21 | TP-1 Tourenplaner (umgesetzt) | RI1–RI10, CT-2 (erledigt) |
+| 18 | DEMO-1 Demo-Ablauf mit Rückfall (Nutzer, offen) | CT-2, LA-1, PF-1 |
+| 19 | AT-1 BEV-Höhenquelle für Österreich: Messung und Lizenz (offen) | Lizenzbestätigung BEV (Nutzer) |
+| 20 | QA-1 Testsuite-Befunde klären (offen) | – |
+| 21 | TP-1 Tourenplaner (erledigt, Merge nach main durch den Nutzer) | RI1–RI10, CT-2 (erledigt) |
 
 ## Pakete
 
 ### CT-1 Fehler „Entlang der Route“ beheben
-- **Status:** umgesetzt, im Review
+- **Status:** erledigt (in `main`; Zeile „Datenbestand gesamt“, Anzahl nur bei Treffern)
 - **Abhängig von:** –
 - **Auftrag:** Der Abschnitt „Entlang der Route“ nennt die Gesamtzahlen des Datenbestands (z. B. „Schutzgebiete: 2.551 Gebiete“). Er soll nur Treffer auf der Route nennen. Der Gesamtbestand mit Datenstand steht in einer eigenen Zeile „Datenbestand gesamt“.
 - **Abnahme:** Ohne Treffer steht „Keine Überschneidung mit der Route.“ Eine Anzahl erscheint nur bei Treffern. Gesamtzahl und Stand nur in „Datenbestand gesamt“. Tests `scripts/test_route_context*.html` angepasst und grün.
@@ -169,14 +171,14 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Dateien:** neues Modul `js/sun_logic.js`, Test
 
 ### LA-1 Lawinenlage-Test mit aktuellen Berichten
-- **Status:** offen
+- **Status:** erledigt am 04.12.2026: Euregio, SLF und Kärnten mit aktuellen Berichten im Browser geprüft (267 Regionen, Popups, Statusleiste, keine Fehler; Versionshistorie 4.63, Landkarte Zeile Lawinenlage). Offen geblieben und eigene Punkte: Standard-Sichtbarkeit der Ebene (Entscheidung Nutzer), Salzburg, Steiermark, Oberösterreich und Vorarlberg (Lizenz der Sammeldatei in Klärung).
 - **Abhängig von:** –
 - **Auftrag:** Lawinenlage im Browser mit aktuellen Berichten prüfen: Euregio, SLF, Österreich (Salzburg, Steiermark, Oberösterreich, Vorarlberg, Kärnten). Abruf, Popup und Anzeige entlang der Route (RI9b).
 - **Abnahme:** Ergebnis je Quelle mit Datum, Stand und Befund (in Ordnung oder Abweichung). Abweichungen als eigene Befunde beschreiben. Ergebnis in der Plattform-Landkarte (Zeile Lawinenlage) festgehalten.
 - **Dateien:** `docs/ROADMAP.md`. Code nur ändern, wenn ein Befund es verlangt, und dann als eigenes Paket.
 
 ### PF-1 Performance messen
-- **Status:** offen
+- **Status:** offen, nach der Crunchtime im normalen Ablauf. Ein Entwurf des Messskripts (`scripts/measure_performance.py`, CDP-Client, ungeprüft, ohne Ergebnisse) liegt nur im Agenten-Arbeitsordner `D:\Bergbedingungen-wt\pf-1` und ist dort auf `ap/pf-1` als Entwurf gesichert.
 - **Abhängig von:** –
 - **Auftrag:** `app.html` mit Lighthouse oder dem CDP-Client messen, Desktop und mobile Emulation. Dazu die Größe der beim Start geladenen Dateien.
 - **Abnahme:** Zahlen (LCP, Gesamtgewicht, Anzahl Requests) in der Roadmap eingetragen. Keine Optimierung in diesem Paket; Befunde als eigene Pakete vorschlagen.
@@ -190,8 +192,8 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Dateien:** `index.html`, `scripts/test_landing.html`
 
 ### WEB-T4 Entfernung zum Standort
-- **Status:** umgesetzt auf `feature/web-t4-entfernung-standort` (Commit cfc4a44), noch nicht in main
-- **Abhängig von:** Merge nach main durch den Nutzer. Danach wird `crunchtime` von main aktualisiert.
+- **Status:** erledigt (in `main`)
+- **Abhängig von:** –
 
 ### CT-2 Routenansicht als Vollbreiten-Panel mit Befund-Zusammenfassung
 - **Status:** umgesetzt, im Review: Vollbreiten-Panel ab 1200 px mit geladener Route (Höhenprofil, Befund-Zusammenfassung „Was erwartet mich?“, Blöcke als Text im Raster; Höhe höchstens 55 % der Karte, scrollbar). Zusammenfassung nur aus vorhandenen Ergebnissen (Schutzgebiete, Sperrungen, Lawinenlage, Wetter) mit Abschnitt in km, Quelle und Stand; nicht geladene Quellen werden genannt; keine Bewertung, keine Empfehlung. Unter 1200 px unverändert. Neu: js/route_summary.js, js/route_summary_logic.js, scripts/test_route_summary_logic.html; geändert: route_bar.js, route.js, route_context.js, route_avalanche_view.js, route_weather_view.js, app.html, style.css, scripts/test_routebar.html.
@@ -277,7 +279,7 @@ Dies ist der Fahrplan für die Umsetzung. Die Pakete stehen in Abhängigkeitsrei
 - **Dateien:** `scripts/spike_hangneigung_at.html`, Dokumentation
 
 ### QA-1 Testsuite-Befunde klären
-- **Status:** offen. Drei Befunde auf `crunchtime`, die nicht durch Merges entstehen: `test_route_weather.html` („Echter Abruf“, Netz), zwei Nowcast-Tests in `test_point_info.html` (Netz oder Zeit), `test_scale.html` (zeitabhängig, im Einzelaufruf grün).
+- **Status:** offen. Drei Befunde auf `crunchtime`, die nicht durch Merges entstehen: `test_route_weather.html` („Echter Abruf“, Netz), zwei Nowcast-Tests in `test_point_info.html` (Netz oder Zeit), `test_scale.html` (zeitabhängig, im Einzelaufruf grün). Stand 06.12.2026 (volle Suite, 46 Seiten, 1201 Prüfungen bestanden): nur noch „Echter Abruf“ in `test_route_weather.html` schlägt fehl (die Antwort enthält keine Nullgradgrenze; passt zum Befund aus Version 4.65, dass das Modell `geosphere_seamless` keine Nullgradgrenze liefert); `test_point_info.html` und `test_scale.html` waren in diesem Lauf grün.
 - **Abhängig von:** –
 - **Auftrag:** Jeden Befund auf die Ursache prüfen (Netz, Zeit, Logik). Netzabhängige Tests nicht löschen und nicht abschwächen, sondern getrennt führen: eigene Liste für Live-Tests im Runner, die nicht den Pflichtlauf bestimmt. Zeitabhängige Tests stabil machen, ohne die geprüfte Aussage zu ändern.
 - **Abnahme:** Pflichtlauf `python scripts/run_js_tests.py --require-browser` ohne Netz grün. Live-Tests laufen über eine eigene Liste und sind als Befund ausgewiesen. Ursachen je Befund in dieser Roadmap festgehalten.
@@ -622,6 +624,7 @@ Technische Grundlage aller aktuellen und künftigen Lawinenquellen. Details: [AV
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.71 | 2026-12-06 | Crunchtime abgeschlossen: Bilanz in der Arbeitsliste (15 Pakete erledigt, dazu TP-1; CT-3b mit offener Handy-Messung; PF-1, QA-1, DEMO-1, AT-1 gehen in den normalen Ablauf), veraltete Stände bereinigt (CT-1, LA-1, WEB-T4), QA-1 mit dem Ergebnis der vollen Suite vom 06.12.2026; ab jetzt gilt wieder docs/WORKFLOW.md |
 | 4.70 | 2026-12-06 | Datenstatus-Leiste in jeder Breite einzeilig mit seitlichem Scrollen (D5 geändert, Entscheidung des Nutzers): kein Kartensprung mehr beim Planen, Mausrad scrollt die Leiste; Test in `test_layout.html`, STYLEGUIDE und README angepasst |
 | 4.69 | 2026-12-06 | TP-1 geprüft und überarbeitet: Echtlauf mit echten Maus- und Touch-Ereignissen und BRouter, 17 Fehler behoben (u. a. Abschluss vor Höhen, Abbrechen mit Rückkehr, Doppelklick, Popup-Schließklick, Weiterplanen ohne neuen Abruf, Planer am Desktop in der linken Spalte, mobile Planerleiste, Drosselung nach FOSSGIS-Bedingungen); Testprofile von `cdp_client.py` werden jetzt gelöscht; Befund Statusleiste (Kartensprung) offen |
 | 4.68 | 2026-12-05 | TP-1 Tourenplaner: Route per Klick planen (Routing auf Wegen über BRouter, Ersatz OSRM/FOSSGIS; Luftlinie mit Höhen aus dem Höhenmodell), Punkte ziehen, einfügen, entfernen, Rückgängig/Wiederholen, Umkehren, Name; Auswertung wie bei einer Datei; Abschluss, Speichern, GPX-Download mit Planung (`mr:plan`), „Weiter planen“; Module `js/planner.js`, `js/planner_logic.js`, `js/routing_api.js`, `js/gpx_write.js`; Tests `test_planner_logic.html` (16), `test_routing_api.html` (10), `test_gpx_write.html` (7), `test_planner.html` (44); Echtlauf mit BRouter (Igls–Patscherkofel), Screenshots; Entscheidung E19 (Routingdienst) im Route Intelligence Plan |

@@ -1,6 +1,10 @@
 # Agenten-Workflow (Crunchtime)
 
-> Stand: 05.12.2026. Rollen- und Prompt-Details stehen in `.claude/workflows/rollen/`, die Skripte in `.claude/workflows/`. Der Standardablauf für Änderungen steht weiter in `docs/WORKFLOW.md`.
+> **Abgeschlossen am 06.12.2026.** Seitdem gilt wieder `docs/WORKFLOW.md`: ein Paket, ein Pull Request gegen `main`, Merge durch den Nutzer. Bilanz und offene Pakete stehen in `docs/ROADMAP.md`, Abschnitt „Arbeitsliste“. Der Zweig `crunchtime` ist vollständig in `feature/tourenplaner` enthalten und gelangt mit dessen Merge nach `main`. Die Skripte in `.claude/workflows/` und dieses Dokument bleiben für eine spätere Crunchtime; beim nächsten Einsatz `crunchtime` neu von `main` anlegen (Abschnitt „Einmaliges Setup“).
+>
+> Erkenntnisse aus dieser Crunchtime für den nächsten Einsatz: Testläufe mit `scripts/cdp_client.py` müssen ihr Chrome-Profil löschen (behoben am 06.12.2026, vorher füllten 448 Profile mit 14 GB das Laufwerk C:); Agenten-Arbeitsordner nach der Integration aufräumen (Entwürfe und Hilfsdateien blieben in `D:\Bergbedingungen-wt\*` liegen); Pakete, deren Status nur in der Landkarte nachgezogen wurde (LA-1), auch in der Arbeitsliste schließen.
+>
+> Stand der Beschreibung: 05.12.2026. Rollen- und Prompt-Details stehen in `.claude/workflows/rollen/`, die Skripte in `.claude/workflows/`. Der Standardablauf für Änderungen steht weiter in `docs/WORKFLOW.md`.
 
 ## Ziel
 
