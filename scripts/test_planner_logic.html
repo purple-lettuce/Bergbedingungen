@@ -1,0 +1,295 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests planner_logic.js (Tourenplaner TP-1: Plan, Änderungen, Verlauf, Geometrie, Höhen, Zusammenbau, Texte)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+import * as P from '../js/planner_logic.js';
+import { haversine } from '../js/geo.js';
+import { routeStats } from '../js/route_stats.js';
+
+var results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+function near(actual, expected, tol) { if (Math.abs(actual - expected) > tol) throw new Error('erwartet ' + expected + ' ± ' + tol + ', erhalten ' + actual); }
+
+var A = { lat: 47.2, lon: 11.4 }, B = { lat: 47.21, lon: 11.41 }, C = { lat: 47.22, lon: 11.43 }, D = { lat: 47.2, lon: 11.45 };
+
+test('emptyPlan, addWaypoint: Punkte anhängen, Abschnitt im übergebenen Modus, Eingabe unverändert', function () {
+  var p0 = P.emptyPlan(), p1 = P.addWaypoint(p0, A, 'route');
+  eq(p0, { waypoints: [], legs: [] });
+  eq(p1, { waypoints: [A], legs: [] });
+  var p2 = P.addWaypoint(p1, B, 'straight');
+  eq(p2.legs, [{ mode: 'straight' }]);
+  eq(p1.legs.length, 0);
+  var p3 = P.addWaypoint(p2, C, 'unsinn');
+  eq(p3.legs, [{ mode: 'straight' }, { mode: 'route' }]);   // unbekannter Modus wird Routing
+  eq(P.addWaypoint(p3, { lat: 91, lon: 0 }, 'route'), p3);   // ungültige Koordinate: unverändert
+  eq(P.isValidPlan(p3), true);
+});
+
+test('addWaypoint: Höchstzahl', function () {
+  var p = P.emptyPlan();
+  for (var i = 0; i < P.MAX_WAYPOINTS + 5; i++) p = P.addWaypoint(p, { lat: 47 + i * 0.001, lon: 11 }, 'straight');
+  eq(p.waypoints.length, P.MAX_WAYPOINTS);
+  eq(p.legs.length, P.MAX_WAYPOINTS - 1);
+});
+
+test('insertWaypoint: teilt den Abschnitt, beide Teile erben den Modus', function () {
+  var p = P.addWaypoint(P.addWaypoint(P.addWaypoint(P.emptyPlan(), A, 'route'), B, 'straight'), C, 'route');
+  var q = P.insertWaypoint(p, 0, { lat: 47.205, lon: 11.405 });
+  eq(q.waypoints.length, 4);
+  eq(q.waypoints[1], { lat: 47.205, lon: 11.405 });
+  eq(q.legs, [{ mode: 'straight' }, { mode: 'straight' }, { mode: 'route' }]);
+  eq(P.insertWaypoint(p, 5, D), p);   // ungültiger Abschnitt: unverändert
+  eq(P.insertWaypoint(p, -1, D), p);
+});
+
+test('moveWaypoint und removeWaypoint: Zusammenlegen der Abschnitte mit dem Modus davor (am Start danach)', function () {
+  var p = P.addWaypoint(P.addWaypoint(P.addWaypoint(P.addWaypoint(P.emptyPlan(), A, 'route'), B, 'straight'), C, 'route'), D, 'straight');
+  eq(P.moveWaypoint(p, 1, { lat: 47.3, lon: 11.3 }).waypoints[1], { lat: 47.3, lon: 11.3 });
+  eq(P.moveWaypoint(p, 9, A), p);
+  var r1 = P.removeWaypoint(p, 1);
+  eq(r1.waypoints, [A, C, D]);
+  eq(r1.legs, [{ mode: 'straight' }, { mode: 'straight' }]);   // Abschnitt A→B (straight) führt jetzt bis C
+  var r0 = P.removeWaypoint(p, 0);
+  eq(r0.waypoints, [B, C, D]);
+  eq(r0.legs, [{ mode: 'route' }, { mode: 'straight' }]);
+  var r3 = P.removeWaypoint(p, 3);
+  eq(r3.waypoints, [A, B, C]);
+  eq(r3.legs, [{ mode: 'straight' }, { mode: 'route' }]);
+  var one = P.removeWaypoint(P.addWaypoint(P.emptyPlan(), A, 'route'), 0);
+  eq(one, { waypoints: [], legs: [] });
+  eq(P.removeWaypoint(p, 7), p);
+});
+
+test('setLegMode, setAllModes, reversePlan', function () {
+  var p = P.addWaypoint(P.addWaypoint(P.addWaypoint(P.emptyPlan(), A, 'route'), B, 'straight'), C, 'route');
+  eq(P.setLegMode(p, 0, 'route').legs, [{ mode: 'route' }, { mode: 'route' }]);
+  eq(P.setLegMode(p, 4, 'route'), p);
+  eq(P.setAllModes(p, 'straight').legs, [{ mode: 'straight' }, { mode: 'straight' }]);
+  var r = P.reversePlan(p);
+  eq(r.waypoints, [C, B, A]);
+  eq(r.legs, [{ mode: 'route' }, { mode: 'straight' }]);
+  eq(p.waypoints[0], A);
+});
+
+test('isValidPlan: Längen, Koordinaten, Modi', function () {
+  eq(P.isValidPlan(null), false);
+  eq(P.isValidPlan({ waypoints: [A, B], legs: [] }), false);
+  eq(P.isValidPlan({ waypoints: [A, B], legs: [{ mode: 'x' }] }), false);
+  eq(P.isValidPlan({ waypoints: [A, { lat: 0, lon: 200 }], legs: [{ mode: 'route' }] }), false);
+  eq(P.isValidPlan({ waypoints: [A, B], legs: [{ mode: 'route' }] }), true);
+});
+
+test('legKey: 5 Nachkommastellen und Modus; legEndpoints; canRoute', function () {
+  eq(P.legKey(A, B, 'route'), 'route:47.20000,11.40000>47.21000,11.41000');
+  eq(P.legKey({ lat: 47.200001, lon: 11.4 }, B, 'straight'), 'straight:47.20000,11.40000>47.21000,11.41000');
+  eq(P.legEndpoints({ waypoints: [A, B, C], legs: [{ mode: 'route' }, { mode: 'route' }] }, 1), [B, C]);
+  eq(P.canRoute(A, B), true);
+  eq(P.canRoute(A, { lat: 48.2, lon: 11.4 }), false);   // rund 111 km
+});
+
+test('Verlauf: pushHistory, undoHistory, redoHistory, Grenze', function () {
+  var h = P.createHistory(3), p0 = P.emptyPlan(), p1 = P.addWaypoint(p0, A, 'route'), p2 = P.addWaypoint(p1, B, 'route');
+  eq(P.undoHistory(h, p0), null);
+  h = P.pushHistory(h, p0);
+  h = P.pushHistory(h, p1);
+  var u = P.undoHistory(h, p2);
+  eq(u.plan, p1);
+  eq(u.history.past.length, 1);
+  eq(u.history.future.length, 1);
+  var r = P.redoHistory(u.history, u.plan);
+  eq(r.plan, p2);
+  eq(r.history.future.length, 0);
+  eq(P.redoHistory(r.history, r.plan), null);
+  // neue Änderung verwirft Wiederholen; Grenze hält die Liste kurz
+  var h2 = P.pushHistory(u.history, u.plan);
+  eq(h2.future.length, 0);
+  for (var i = 0; i < 10; i++) h2 = P.pushHistory(h2, p2);
+  eq(h2.past.length, 3);
+});
+
+test('straightPoints: Großkreis mit Schritt, Anfang und Ende exakt, ohne Höhe, Höchstzahl', function () {
+  var pts = P.straightPoints(A, B, 50);
+  var d = haversine(A, B);
+  eq(pts[0], { lat: A.lat, lon: A.lon, ele: null });
+  eq(pts[pts.length - 1], { lat: B.lat, lon: B.lon, ele: null });
+  eq(pts.length, Math.ceil(d / 50) + 1);
+  near(P.pointsLength(pts), d, 0.5);
+  var mid = pts[Math.floor(pts.length / 2)];
+  near(mid.lat, (A.lat + B.lat) / 2, 0.0005);
+  var same = P.straightPoints(A, A, 50);
+  eq(same.length, 2);
+  var far = P.straightPoints(A, { lat: 48.2, lon: 12.4 }, 50, 100);
+  eq(far.length, 100);
+  eq(P.straightPoints(A, B, 50, 2).length, 2);
+});
+
+test('elevationTargets: alle 50 m, Anfang und Ende, Schritt wächst bei langen Linien', function () {
+  var pts = P.straightPoints(A, B, 50), t = P.elevationTargets(pts, 50, 400);
+  eq(t[0].dist, 0);
+  near(t[t.length - 1].dist, haversine(A, B), 0.5);
+  near(t[1].dist, 50, 1e-6);
+  var long = P.elevationTargets(P.straightPoints(A, { lat: 47.5, lon: 11.4 }, 50, 400), 50, 10);
+  eq(long.length, 10);
+  eq(P.elevationTargets([], 50, 10), []);
+  eq(P.elevationTargets([A], 50, 10), [{ lat: A.lat, lon: A.lon, dist: 0 }]);
+});
+
+test('applyElevations: linear zwischen Stützpunkten, unbekannt bei fehlendem Nachbarn, Zählung', function () {
+  var pts = [{ lat: 47.2, lon: 11.4 }, { lat: 47.2, lon: 11.4 + 25 / (111320 * Math.cos(47.2 * Math.PI / 180)) }, { lat: 47.2, lon: 11.4 + 100 / (111320 * Math.cos(47.2 * Math.PI / 180)) }];
+  var t = P.elevationTargets(pts, 50, 400);   // 0, 50, 100
+  eq(t.length, 3);
+  var r = P.applyElevations(pts, t, [1000, 1100, 1200]);
+  near(r.points[0].ele, 1000, 0.01);
+  near(r.points[1].ele, 1050, 0.5);
+  near(r.points[2].ele, 1200, 0.01);
+  eq([r.known, r.unknown], [3, 0]);
+  var r2 = P.applyElevations(pts, t, [1000, null, 1200]);
+  eq(r2.points[1].ele, null);   // zwischen 0 und 50 fehlt der Nachbar bei 50
+  eq([r2.known, r2.unknown], [2, 1]);
+  var r3 = P.applyElevations(pts, t, [null, null, null]);
+  eq([r3.known, r3.unknown], [0, 3]);
+});
+
+function ready(points, extra) { return Object.assign({ state: 'ready', mode: 'route', points: points, lengthM: P.pointsLength(points), provider: 'brouter', elevation: 'service', demSources: [], error: null }, extra || {}); }
+
+test('assembleRoute: Abschnitte aneinander, doppelter Nahtpunkt entfällt, Streckenposition, Grenzen, Höhen', function () {
+  var plan = { waypoints: [A, B, C], legs: [{ mode: 'route' }, { mode: 'straight' }] };
+  var leg1 = ready([{ lat: 47.2, lon: 11.4, ele: 1000 }, { lat: 47.205, lon: 11.405, ele: 1100 }, { lat: 47.21, lon: 11.41, ele: 1200 }]);
+  var leg2 = ready([{ lat: 47.21, lon: 11.41, ele: 1200 }, { lat: 47.22, lon: 11.43, ele: 1300 }], { mode: 'straight', provider: null, elevation: 'dem', demSources: ['terrain'] });
+  var r = P.assembleRoute(plan, [leg1, leg2], { name: 'Test' });
+  eq(r.source, 'planned');
+  eq(r.name, 'Test');
+  eq(r.points.length, 4);
+  eq(r.points[0].dist, 0);
+  eq(r.hasElevation, true);
+  eq(r.hasTime, false);
+  eq(r.gaps, []);
+  near(r.lengthM, haversine(A, { lat: 47.205, lon: 11.405 }) + haversine({ lat: 47.205, lon: 11.405 }, B) + haversine(B, C), 0.01);
+  eq(r.bounds, [[47.2, 11.4], [47.22, 11.43]]);
+  eq(r.warnings, []);
+  var st = routeStats(r);
+  eq(st.ascentM, 300);
+  eq(P.assembleRoute({ waypoints: [A], legs: [] }, [], {}), null);
+  eq(P.assembleRoute(null, [], {}), null);
+});
+
+test('assembleRoute: fehlende oder fehlgeschlagene Abschnitte vorläufig als Luftlinie, Warnung nur bei Fehlschlag', function () {
+  var plan = { waypoints: [A, B, C], legs: [{ mode: 'route' }, { mode: 'route' }] };
+  var pending = { state: 'pending', mode: 'route', points: null, lengthM: null, provider: null, elevation: 'pending', demSources: [], error: null };
+  var failed = { state: 'failed', mode: 'route', points: null, lengthM: null, provider: null, elevation: 'none', demSources: [], error: { code: 'routing', text: 'Routing nicht möglich (BRouter: nicht erreichbar)' } };
+  var r = P.assembleRoute(plan, [pending, failed], {});
+  near(r.lengthM, haversine(A, B) + haversine(B, C), 1);
+  eq(r.hasElevation, false);
+  eq(r.warnings, ['Abschnitt 2 von 2: Routing nicht möglich (BRouter: nicht erreichbar), vorläufig als Luftlinie gezeichnet.']);
+  eq(r.name, P.DEFAULT_NAME);
+});
+
+test('legSummary und sourceNotes: Zählung je Zustand, Wegführung und Höhen als Text', function () {
+  var plan = { waypoints: [A, B, C, D], legs: [{ mode: 'route' }, { mode: 'straight' }, { mode: 'route' }] };
+  var res = [ready([{ lat: 47.2, lon: 11.4, ele: 1 }, { lat: 47.21, lon: 11.41, ele: 2 }]),
+    ready([{ lat: 47.21, lon: 11.41, ele: 2 }, { lat: 47.22, lon: 11.43, ele: 3 }], { mode: 'straight', provider: null, elevation: 'partial', demSources: ['copernicus'] }),
+    { state: 'failed', mode: 'route', points: null, lengthM: null, provider: null, elevation: 'none', demSources: [], error: { code: 'routing', text: 'x' } }];
+  var s = P.legSummary(plan, res);
+  eq([s.legs, s.pending, s.failed, s.ready, s.route, s.straight], [3, 0, 1, 2, 2, 1]);
+  eq(s.providers, { brouter: 1 });
+  eq(s.elevation, { service: 1, saved: 0, dem: 0, partial: 1, none: 0, pending: 0 });
+  eq(s.demSources, ['copernicus']);
+  var notes = P.sourceNotes(plan, res);
+  eq(notes.length, 2);
+  eq(notes[0], 'Wegführung: 1 Abschnitt mit Routing über BRouter (Profil hiking-mountain); 1 Abschnitt als Luftlinie; 1 Abschnitt ohne Routing (vorläufig als Luftlinie gezeichnet).');
+  eq(notes[1], 'Höhen: 1 Abschnitt aus dem Routingdienst; 1 Abschnitt aus dem Höhenmodell (Copernicus GLO-30), teilweise ohne Wert. Modellwerte, keine Messung vor Ort.');
+  eq(P.sourceNotes({ waypoints: [A], legs: [] }, []), []);
+});
+
+test('statusLine, hintText, waypointLabel, legLabel, plannedStatus', function () {
+  var plan = { waypoints: [A, B, C], legs: [{ mode: 'route' }, { mode: 'route' }] };
+  var pending = { state: 'pending', mode: 'route', points: null, elevation: 'pending', demSources: [] };
+  var okLeg = ready([{ lat: 47.2, lon: 11.4, ele: 1000 }, { lat: 47.21, lon: 11.41, ele: 1200 }]);
+  eq(P.statusLine(P.emptyPlan(), [], null), 'Noch kein Punkt gesetzt.');
+  eq(P.statusLine(plan, [okLeg, pending], { lengthM: 5200, hasElevation: true, ascentM: 320, descentM: 80 }), '3 Punkte · 2 Abschnitte · 5,2 km · Anstieg 320 m, Abstieg 80 m · Routing oder Höhen laufen für 1 Abschnitt');
+  eq(P.statusLine(plan, [okLeg, { state: 'failed', mode: 'route', elevation: 'none', demSources: [] }], { lengthM: 800, hasElevation: false }), '3 Punkte · 2 Abschnitte · 800 m · 1 Abschnitt ohne Routing');
+  eq(P.hintText(P.emptyPlan()).indexOf('Start') > 0, true);
+  eq(P.hintText({ waypoints: [A], legs: [] }).indexOf('Nächsten Punkt') === 0, true);
+  eq(/ziehen/.test(P.hintText(plan)), true);
+  eq([P.waypointLabel(0, 3), P.waypointLabel(1, 3), P.waypointLabel(2, 3)], ['Start', 'Punkt 2', 'Ziel']);
+  eq([P.legLabel(0, 1), P.legLabel(1, 3)], ['Abschnitt 1', 'Abschnitt 2 von 3']);
+  var route = { lengthM: 12300 };
+  eq(P.plannedStatus(plan, [okLeg, okLeg], route), { state: 'ok', text: '3 Wegpunkte · 12,3 km · geplant' });
+  eq(P.plannedStatus(plan, [okLeg, pending], route).state, 'loading');
+  eq(P.plannedStatus(plan, [okLeg, { state: 'failed', mode: 'route', elevation: 'none', demSources: [] }], route), { state: 'limited', text: '3 Wegpunkte · 12,3 km · geplant · 1 Abschnitt ohne Routing' });
+});
+
+test('Texte: Datenschutz nennt die Dienste und dass keine Datei übertragen wird; Methodentext; zu lang', function () {
+  eq(/brouter\.de/.test(P.PRIVACY_TEXT) && /routing\.openstreetmap\.de/.test(P.PRIVACY_TEXT) && /Keine Datei/.test(P.PRIVACY_TEXT) && /protokolliert/.test(P.PRIVACY_TEXT), true);
+  eq(/5 m/.test(P.elevationMethodText(5)) && /Höhenmodell/.test(P.elevationMethodText(5)), true);
+  eq(/100 km/.test(P.TOO_LONG_TEXT), true);
+  eq(P.FIX_THE_MAP_URL, 'https://www.openstreetmap.org/fixthemap');
+});
+
+test('joinEnds: Verbindungsstück zum gesetzten Punkt, Höhe nur bis 25 m übernommen, sonst unbekannt (nie erfunden)', function () {
+  var road = [{ lat: 47.2, lon: 11.4, ele: 1000 }, { lat: 47.21, lon: 11.4, ele: 1100 }];
+  var close = { lat: 47.2 - 10 / 111195, lon: 11.4 }, far = { lat: 47.21 + 300 / 111195, lon: 11.4 };   // 10 m vor dem Weganfang, 300 m hinter dem Wegende
+  var r = P.joinEnds(road, close, far, 2);
+  eq(r.points.length, 4);
+  eq(r.points[0].ele, 1000);   // 10 m: Höhe des Wegpunkts
+  eq(r.points[3].ele, null);   // 300 m: unbekannt
+  near(r.offRoadM, 310, 1);
+  var none = P.joinEnds(road, road[0], road[1], 2);
+  eq([none.points.length, none.offRoadM], [2, 0]);
+  eq(road.length, 2);   // Eingabe unverändert
+});
+
+test('splitTrack: Track an den Wegpunkten teilen (auch Rundtour), null wenn ein Wegpunkt nicht auf dem Track liegt', function () {
+  var track = [A, { lat: 47.205, lon: 11.405 }, B, { lat: 47.215, lon: 11.42 }, C].map(function (p, i) { return { lat: p.lat, lon: p.lon, ele: 1000 + i }; });
+  var plan = { waypoints: [A, B, C], legs: [{ mode: 'route' }, { mode: 'straight' }] };
+  var parts = P.splitTrack(plan, track);
+  eq(parts.length, 2);
+  eq(parts[0].map(function (p) { return p.ele; }), [1000, 1001, 1002]);
+  eq(parts[1].map(function (p) { return p.ele; }), [1002, 1003, 1004]);
+  eq(P.splitTrack({ waypoints: [A, D, C], legs: [{ mode: 'route' }, { mode: 'route' }] }, track), null);   // D liegt nicht auf dem Track
+  eq(P.splitTrack({ waypoints: [B, C], legs: [{ mode: 'route' }] }, track), null);   // Start ist nicht der Anfang der Datei
+  var loop = track.concat([{ lat: 47.21, lon: 11.43, ele: 1005 }, { lat: A.lat, lon: A.lon, ele: 1006 }]);
+  var lp = P.splitTrack({ waypoints: [A, C, A], legs: [{ mode: 'route' }, { mode: 'route' }] }, loop);
+  eq([lp.length, lp[0].length, lp[1][lp[1].length - 1].ele], [2, 5, 1006]);   // Rundtour: das Ziel ist der letzte Trackpunkt am Start
+  eq(P.splitTrack(plan, [A]), null);
+});
+
+test('finishBlockedText und isSettled: gesperrt unter zwei Punkten, solange Routing oder Höhen laufen', function () {
+  var plan = { waypoints: [A, B], legs: [{ mode: 'straight' }] };
+  var eleWait = ready([{ lat: 47.2, lon: 11.4, ele: null }, { lat: 47.21, lon: 11.41, ele: null }], { mode: 'straight', provider: null, elevation: 'pending' });
+  eq(/zwei Punkte/.test(P.finishBlockedText({ waypoints: [A], legs: [] }, [])), true);
+  eq(/Routing/.test(P.finishBlockedText(plan, [{ state: 'pending', elevation: 'pending', demSources: [] }])), true);
+  eq(/Höhen/.test(P.finishBlockedText(plan, [eleWait])), true);
+  eq(P.isSettled(plan, [eleWait]), false);
+  eq(P.finishBlockedText(plan, [ready([{ lat: 47.2, lon: 11.4, ele: 1 }, { lat: 47.21, lon: 11.41, ele: 2 }], { mode: 'straight', elevation: 'dem' })]), '');
+  eq(P.plannedStatus(plan, [eleWait], { lengthM: 1000 }), { state: 'loading', text: '2 Wegpunkte · 1,0 km · geplant · Höhen werden ermittelt' });
+});
+
+test('shortStatus: Griff des Sheets und mobile Leiste', function () {
+  var plan = { waypoints: [A, B], legs: [{ mode: 'straight' }] };
+  eq(P.shortStatus(P.emptyPlan(), [], null), 'Route planen · Punkt auf die Karte setzen');
+  eq(P.shortStatus(plan, [ready([{ lat: 47.2, lon: 11.4, ele: 1 }, { lat: 47.21, lon: 11.41, ele: 2 }], { elevation: 'dem' })], { lengthM: 7200 }), 'Route planen · 2 Punkte · 7,2 km');
+  eq(P.shortStatus(plan, [{ state: 'pending', elevation: 'pending', demSources: [] }], null), 'Route planen · 2 Punkte · wird berechnet');
+});
+
+test('sourceNotes: übernommene Abschnitte und Punkte abseits der Wege', function () {
+  var plan = { waypoints: [A, B, C], legs: [{ mode: 'route' }, { mode: 'route' }] };
+  var res = [ready([{ lat: 47.2, lon: 11.4, ele: 1 }, { lat: 47.21, lon: 11.41, ele: 2 }], { provider: 'saved', elevation: 'saved' }),
+    ready([{ lat: 47.21, lon: 11.41, ele: 2 }, { lat: 47.22, lon: 11.43, ele: 3 }], { offRoadM: 120 })];
+  var notes = P.sourceNotes(plan, res);
+  eq(notes[0], 'Wegführung: 1 Abschnitt mit Routing aus der gespeicherten Route übernommen; 1 Abschnitt mit Routing über BRouter (Profil hiking-mountain).');
+  eq(notes[1], 'Gesetzte Punkte abseits der Wege: zusammen 120 m als gerade Verbindung zum nächsten Weg ergänzt.');
+  eq(notes[2], 'Höhen: 1 Abschnitt aus dem Routingdienst; 1 Abschnitt aus der gespeicherten Route. Modellwerte, keine Messung vor Ort.');
+});
+
+var passed = results.filter(function (r) { return r.ok; }).length;
+document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results });
+</script>

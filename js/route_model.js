@@ -2,7 +2,7 @@
 // createRoute(gpxModel) macht aus dem Rohmodell von parseGpx (gpx.js) ein einheitliches Routenobjekt, auf dem spätere Analysen aufsetzen.
 //
 // Route {
-//   id, name (aus der Datei, unbehandelt: bei der Ausgabe esc()), source: 'gpx',
+//   id, name (aus der Datei, unbehandelt: bei der Ausgabe esc()), source: 'gpx' (geplante Routen aus js/planner_logic.js: 'planned'),
 //   points: [{ lat, lon, ele, time, dist }]   // ele Meter oder null, time ms seit 1970 oder null, dist = Meter ab Start
 //   bounds: [[south, west], [north, east]],
 //   hasElevation: mindestens ein Punkt mit Höhe, hasTime: mindestens ein Punkt mit Zeit,
@@ -11,7 +11,7 @@
 // }
 // Auswahl: Der erste Track ist maßgeblich (alle seine Segmente werden zu einer Linie zusammengesetzt); ohne Track die erste Route.
 // Weitere Tracks oder Routen werden nicht verwendet und als Warnung vermerkt. Lücken zwischen Segmenten zählen nicht zur Strecke.
-// Analyseergebnisse hängen nie an der Route (Datenmodell im Plan, Abschnitt 11).
+// Analyseergebnisse hängen nie an der Route (Datenmodell: docs/METHODEN.md, Datenmodell der Route).
 
 import { cumulativeDistances, simplify } from './geo.js';
 

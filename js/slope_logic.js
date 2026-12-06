@@ -1,5 +1,5 @@
-// Hangneigung aus Höhenrastern (UX7d, Spike): reine Rechenfunktionen ohne DOM und Netz. Noch nicht Teil der Anwendung;
-// genutzt von scripts/spike_hangneigung.html und getestet in scripts/test_slope_logic.html. Entscheidung über den Einbau: docs/DATENQUELLEN.md.
+// Hangneigung aus Höhenrastern (UX7d): reine Rechenfunktionen ohne DOM und Netz;
+// genutzt von js/route_slope_logic.js, js/route_aspect_logic.js und den Kartenlayern, getestet in scripts/test_slope_logic.html. Verfahren: docs/METHODEN.md.
 // Verfahren: Horn (3×3-Nachbarschaft, wie GDAL und ArcGIS), Neigung in Grad aus den Höhen in Metern und der Zellgröße in Metern.
 
 // Klassen wie im Lawinenlagebericht üblich (Hänge ab 30° gelten als lawinenfähig): untere Grenze, Beschriftung, Farbe (RGBA, halbtransparent).

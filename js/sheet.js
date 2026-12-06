@@ -8,7 +8,8 @@ import { isMobile, onMobileChange, refreshPopupLayout } from './layout.js';
 import { sheetHeights, snapState, stepState, toggleState } from './sheet_logic.js';
 
 var TAP_SLOP = 6;   // Pixel: weniger Bewegung gilt als Tippen
-var main, aside, handle, warn, footer, map;
+var DEFAULT_TITLE = 'Wetter und Sperrungen';
+var main, aside, handle, warn, footer, map, titleEl = null;
 var state = 'peek';
 var ready = false;
 
@@ -22,10 +23,14 @@ function buildHandle() {
   bar.setAttribute('aria-hidden', 'true');
   var title = document.createElement('span');
   title.className = 'mr-label mr-sheet__title';
-  title.textContent = 'Wetter und Sperrungen';
+  title.textContent = DEFAULT_TITLE;
+  titleEl = title;
   b.append(bar, title);
   return b;
 }
+
+// Titel im Griff des Sheets (z. B. Zustand des Tourenplaners, TP-1); null stellt den Standardtitel wieder her. Nur Text.
+export function setSheetTitle(text) { if (titleEl) titleEl.textContent = text || DEFAULT_TITLE; }
 
 // Höhe des Streifens im Zustand 'peek': Griff, und ein sichtbarer Warnhinweis (z. B. Kacheln oder Daten nicht ladbar) bleibt mit sichtbar.
 function peekHeight() {

@@ -1,3 +1,4 @@
 data/protected_areas_alps.json
 data/protected_areas_alps_checkpoint.json
 __pycache__/
+.claude/settings.local.json

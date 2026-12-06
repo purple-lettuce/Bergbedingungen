@@ -38,7 +38,7 @@ var TILES = [
 function tileUrl(e, n) { var id = e + '-' + n; return 'https://data.geo.admin.ch/ch.swisstopo.swissalti3d/swissalti3d_2019_' + id + '/swissalti3d_2019_' + id + '_2_2056_5728.tif'; }
 var MARGIN_M = 64, LINE_STEP_M = 50, EDGE_M = 1000;
 
-// Freigabekriterien (vor der Messung festgelegt, Begründung in docs/ROUTE_INTELLIGENCE_PLAN.md, RI13): Punkte der Referenz ab 30° dürfen nicht übersehen und
+// Freigabekriterien (vor der Messung festgelegt, Begründung in docs/METHODEN.md, Hangneigung entlang der Route): Punkte der Referenz ab 30° dürfen nicht übersehen und
 // Flächen unter 30° nicht als steil gezeigt werden; die Fläche ab 30° darf höchstens ein Viertel zu klein oder zu groß ausfallen; die Klasse soll höchstens eine daneben liegen.
 var CRITERIA = { minRecall: 0.70, minPrecision: 0.70, minKappa: 0.60, minAreaRatio: 0.80, maxAreaRatio: 1.25, minWithin1: 0.85 };
 

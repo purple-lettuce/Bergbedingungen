@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Führt die JavaScript-Tests (scripts/test_*.html: Lawinenlage, Schutzgebiete, Datenstatus-Leiste, Layout, Bottom Sheet, globale Suche, Landing Page, GPX-Parser, Routenmodell, Route laden, Routenstatistik, Höhenprofil, Routenverwaltung, Routenschnitt, Route entlang, Lawinenlage entlang, Lawinentexte, Wetter entlang, Wettertexte, Steigung entlang, Steigung Anzeige, Sonne und Schatten Anzeige, Hangneigung Layer) in einem Headless-Browser aus.
+"""Führt alle JavaScript-Testseiten aus PAGES (scripts/test_*.html) in einem Headless-Browser aus; Seiten aus REALTIME_PAGES laufen in echter Zeit
+über scripts/cdp_client.py. Neue Testseiten werden in PAGES eingetragen.
 
 Gebraucht wird Chrome, Chromium oder Edge. Ohne Browser endet das Skript mit Hinweis (Exit 0), mit
---require-browser mit Fehler. Aufruf: python3 scripts/run_js_tests.py [--require-browser] [test_seite.html ...] (ohne Seiten: alle aus PAGES)
+--require-browser mit Fehler. Aufruf: python scripts/run_js_tests.py [--require-browser] [test_seite.html ...] (ohne Seiten: alle aus PAGES)
 """
 import functools
 import http.server
@@ -60,8 +61,12 @@ PAGES = [
     "test_route_sun_view.html",
     "test_slope_layer.html",
     "test_sun_layer.html",
+    "test_gpx_write.html",
+    "test_planner_logic.html",
+    "test_routing_api.html",
+    "test_planner.html",
 ]
-REALTIME_PAGES = {"test_routebar.html", "test_route_store.html", "test_route_overlay.html", "test_route_avalanche.html", "test_route_weather.html", "test_dem_tiff.html", "test_dem.html"}   # brauchen echte Zeit (IndexedDB läuft in einem eigenen Thread); laufen über scripts/cdp_client.py
+REALTIME_PAGES = {"test_routebar.html", "test_route_store.html", "test_route_overlay.html", "test_route_avalanche.html", "test_route_weather.html", "test_dem_tiff.html", "test_dem.html", "test_planner.html"}   # brauchen echte Zeit (IndexedDB läuft in einem eigenen Thread); laufen über scripts/cdp_client.py
 CANDIDATES = [
     os.environ.get("BROWSER", ""),
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",

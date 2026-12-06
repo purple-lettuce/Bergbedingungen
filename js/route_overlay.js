@@ -8,7 +8,7 @@
 // Verfahren (E6): Die Route wird je zusammenhängendem Stück (an Lücken getrennt) alle SAMPLE_STEP_M Meter abgetastet. Jede Probe wird
 // gegen die Features geprüft, deren Umgebungsrechteck die Probe enthält (Vorauswahl je Teilgeometrie). Zusammenhängende Proben
 // innerhalb eines Features bilden einen Abschnitt; Ein- und Austritt werden zwischen der letzten Probe außen und der ersten innen durch
-// Halbieren auf rund 1 mm eingegrenzt. Abschnitte entstehen also aus Ereignissen, nicht aus festen Längen.
+// Halbieren auf etwa 1,5 mm eingegrenzt. Abschnitte entstehen also aus Ereignissen, nicht aus festen Längen.
 // Grenzen: Ein Polygon, das die Route zwischen zwei Proben durchquert, ohne dass eine Probe darin liegt (kürzer als der Abtastabstand),
 // wird nicht gefunden. Bei Linien und Punkten ist das Band 2 * NEAR_M breit und damit breiter als der Abtastabstand: eine Kreuzung
 // entgeht nicht. Ein Punkt genau auf dem Rand gilt je nach Kante als innen oder außen (Strahlverfahren); das wirkt sich nur im
@@ -196,7 +196,7 @@ export function routeOverlay(route, features, opts) {
     candidates.forEach(function (item) {
       var flags = pts.map(function (p) { return itemContains(item, p.lon, p.lat); });
       function inside(m) { var p = pointAtKm(piece.points, m / 1000); return itemContains(item, p.lon, p.lat); }
-      // Grenze zwischen m0 (Zustand s0) und m1 (anderer Zustand): Ort des Wechsels auf rund 1 mm.
+      // Grenze zwischen m0 (Zustand s0) und m1 (anderer Zustand): Ort des Wechsels auf etwa 1,5 mm.
       function edge(m0, m1, s0) {
         var a = m0, b = m1;
         for (var k = 0; k < BISECT_ITERATIONS; k++) { var mid = (a + b) / 2; if (inside(mid) === s0) a = mid; else b = mid; }

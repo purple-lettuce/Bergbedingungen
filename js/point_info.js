@@ -120,6 +120,7 @@ export function initPointInfo(map, loadWeather) {
   function beginMeasure(lat, lon) { from = { lat: lat, lon: lon }; clearLine(); }
   function endMeasure() { from = null; clearLine(); }
   map.on('click', function (ev) {
+    if (document.body.classList.contains('mr-planning')) return;   // Tourenplaner (TP-1): Klicks setzen Wegpunkte, kein Popup und keine Wetterabfrage
     var oe = ev.originalEvent;
     var lat = ev.latlng.lat, lon = wrapLon(ev.latlng.lng);
     var weather = loadWeather ? loadWeather(lat, lon) : Promise.resolve(null);

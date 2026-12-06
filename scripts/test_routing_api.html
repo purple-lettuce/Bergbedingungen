@@ -1,0 +1,164 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests routing_api.js (Routingdienst des Tourenplaners TP-1: Adressen, Antworten, Ersatzdienst, Fehler)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+// Kein echter Abruf: das Netzwerk ist ersetzt (configure({ fetchFn })). Die Antwortformen entsprechen echten Antworten vom 05.12.2026.
+import * as R from '../js/routing_api.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+
+var A = { lat: 47.2, lon: 11.4 }, B = { lat: 47.21, lon: 11.41 };
+var BROUTER = { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { creator: 'BRouter-1.7.11-beta', 'track-length': '2624', 'filtered ascend': '121', 'plain-ascend': '95', 'total-time': '2188' },
+  geometry: { type: 'LineString', coordinates: [[11.400298, 47.199893, 860.0], [11.404104, 47.205504, 867.25], [11.409930, 47.209965, 961.0]] } }] };
+var OSRM = { code: 'Ok', routes: [{ legs: [{ steps: [], distance: 2333.8 }], geometry: { coordinates: [[11.400298, 47.199893], [11.404104, 47.205504], [11.409930, 47.209965]], type: 'LineString' }, distance: 2333.8, duration: 1867.3 }], waypoints: [] };
+
+function resp(status, body) { return { ok: status >= 200 && status < 300, status: status, text: function () { return Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body)); } }; }
+
+test('brouterUrl und osrmUrl: lon,lat-Reihenfolge, 6 Nachkommastellen, Profil, GeoJSON', function () {
+  eq(R.brouterUrl(A, B, 'hiking-mountain'), 'https://brouter.de/brouter?lonlats=11.400000,47.200000|11.410000,47.210000&profile=hiking-mountain&alternativeidx=0&format=geojson');
+  eq(R.brouterUrl({ lat: 47.123456789, lon: 11.987654321 }, B).indexOf('lonlats=11.987654,47.123457|') > 0, true);
+  eq(R.osrmUrl(A, B), 'https://routing.openstreetmap.de/routed-foot/route/v1/foot/11.400000,47.200000;11.410000,47.210000?overview=full&geometries=geojson&steps=false');
+});
+
+test('parseBRouter: Punkte mit Höhe, Länge und Anstieg; fehlerhafte Formen', function () {
+  var r = R.parseBRouter(BROUTER);
+  eq(r.ok, true);
+  eq(r.points.length, 3);
+  eq(r.points[1], { lat: 47.205504, lon: 11.404104, ele: 867.25 });
+  eq([r.lengthM, r.ascentM], [2624, 121]);
+  eq(R.parseBRouter(null).code, R.ERR.BAD);
+  eq(R.parseBRouter({ type: 'FeatureCollection', features: [] }).code, R.ERR.BAD);
+  eq(R.parseBRouter({ type: 'FeatureCollection', features: [{ geometry: { type: 'LineString', coordinates: [[11, 47]] } }] }).code, R.ERR.BAD);
+  eq(R.parseBRouter({ type: 'FeatureCollection', features: [{ geometry: { type: 'LineString', coordinates: [[11, 47], [200, 47]] } }] }).code, R.ERR.BAD);
+  var noEle = R.parseBRouter({ type: 'FeatureCollection', features: [{ properties: {}, geometry: { type: 'LineString', coordinates: [[11, 47], [11.1, 47.1]] } }] });
+  eq(noEle.ok && noEle.points[0].ele === null && noEle.lengthM === null, true);
+});
+
+test('parseOsrm: Punkte ohne Höhe und Länge; NoRoute; fehlerhafte Formen', function () {
+  var r = R.parseOsrm(OSRM);
+  eq(r.ok, true);
+  eq(r.points[0], { lat: 47.199893, lon: 11.400298, ele: null });
+  eq(r.lengthM, 2333.8);
+  eq(R.parseOsrm({ code: 'NoRoute', message: 'Impossible route between points' }).code, R.ERR.NOROUTE);
+  eq(R.parseOsrm({ code: 'NoSegment' }).code, R.ERR.NOROUTE);
+  eq(R.parseOsrm({ code: 'InvalidQuery' }).code, R.ERR.HTTP);
+  eq(R.parseOsrm({}).code, R.ERR.BAD);
+  eq(R.parseOsrm({ code: 'Ok', routes: [] }).code, R.ERR.BAD);
+});
+
+test('classifyBRouterError: fehlende Datendatei, kein Weg, sonst Fehler', function () {
+  eq(R.classifyBRouterError(400, 'datafile W30_N20.rd5 not found'), R.ERR.NODATA);
+  eq(R.classifyBRouterError(400, 'no track found'), R.ERR.NOROUTE);
+  eq(R.classifyBRouterError(500, 'operation killed by thread-priority-watchdog'), R.ERR.HTTP);
+});
+
+test('routeLeg: BRouter antwortet, OSRM wird nicht gefragt; Punkte ergänzt, Höhen aus dem Dienst', async function () {
+  var urls = [];
+  R.configure({ fetchFn: function (url) { urls.push(url); return Promise.resolve(resp(200, BROUTER)); }, timeoutMs: 1000, providers: null, minIntervalMs: { brouter: 0, osrm: 0 } });
+  var r = await R.routeLeg(A, B);
+  eq(r.ok, true);
+  eq(urls.length, 1);
+  eq(/brouter\.de/.test(urls[0]), true);
+  eq([r.provider, r.providerName, r.hasElevation, r.fallback], ['brouter', 'BRouter', true, false]);
+  eq(r.points.length, 3);
+  eq(r.lengthM, 2624);
+  eq(r.errors, []);
+});
+
+test('routeLeg: BRouter ohne Daten (400 Klartext), OSRM springt ein (ohne Höhen, als Ersatz gekennzeichnet)', async function () {
+  var urls = [];
+  R.configure({ fetchFn: function (url) { urls.push(url); return Promise.resolve(/brouter/.test(url) ? resp(400, 'datafile W30_N20.rd5 not found') : resp(200, OSRM)); } });
+  var r = await R.routeLeg(A, B);
+  eq(r.ok, true);
+  eq(urls.length, 2);
+  eq(/routing\.openstreetmap\.de\/routed-foot/.test(urls[1]), true);
+  eq([r.provider, r.hasElevation, r.fallback], ['osrm', false, true]);
+  eq(r.errors, [{ provider: 'BRouter', code: 'nodata' }]);
+});
+
+test('routeLeg: beide scheitern (Netz, kein Weg): Fehlertext nennt Dienst und Grund', async function () {
+  R.configure({ fetchFn: function (url) { return /brouter/.test(url) ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(resp(400, { code: 'NoRoute', message: 'x' })); } });
+  var r = await R.routeLeg(A, B);
+  eq(r.ok, false);
+  eq(r.errors, [{ provider: 'BRouter', code: 'network' }, { provider: 'OSRM (FOSSGIS)', code: 'noroute' }]);
+  eq(r.text, 'BRouter: Routingdienst nicht erreichbar · OSRM (FOSSGIS): der Routingdienst findet keinen Weg zwischen den Punkten');
+});
+
+test('routeLeg: Zeitüberschreitung bricht ab und fällt auf den Ersatzdienst zurück', async function () {
+  var aborted = false;
+  R.configure({ timeoutMs: 50, fetchFn: function (url, init) {
+    if (/brouter/.test(url)) return new Promise(function (resolve, reject) { init.signal.addEventListener('abort', function () { aborted = true; reject(new Error('aborted')); }); });
+    return Promise.resolve(resp(200, OSRM));
+  } });
+  var r = await R.routeLeg(A, B);
+  eq(r.ok, true);
+  eq(r.provider, 'osrm');
+  eq(aborted, true);
+  eq(r.errors, [{ provider: 'BRouter', code: 'timeout' }]);
+  R.configure({ timeoutMs: R.TIMEOUT_MS });
+});
+
+test('routeLeg: unlesbare Antwort (HTML statt JSON) und nur ein Dienst konfiguriert', async function () {
+  R.configure({ fetchFn: function () { return Promise.resolve(resp(200, '<html>Wartung</html>')); }, providers: ['brouter'] });
+  var r = await R.routeLeg(A, B);
+  eq(r.ok, false);
+  eq(r.errors, [{ provider: 'BRouter', code: 'http' }]);
+  R.configure({ providers: null });
+  var bad = await R.routeLeg({ lat: 95, lon: 0 }, B);
+  eq(bad.ok, false);
+});
+
+test('attributionTexts: beide Dienste mit OpenStreetMap-Nennung', function () {
+  var t = R.attributionTexts();
+  eq(t.length, 2);
+  eq(t.every(function (s) { return /OpenStreetMap/.test(s) && /ODbL/.test(s); }), true);
+});
+
+test('Zeitgrenze gilt auch für den Antworttext: hängt text(), endet der Abruf mit Zeitüberschreitung', async function () {
+  R.configure({ timeoutMs: 60, providers: ['brouter'], fetchFn: function () { return Promise.resolve({ ok: true, status: 200, text: function () { return new Promise(function () {}); } }); } });
+  var r = await R.routeLeg(A, B);
+  eq(r.ok, false);
+  eq(r.errors, [{ provider: 'BRouter', code: 'timeout' }]);
+  R.configure({ timeoutMs: R.TIMEOUT_MS, providers: null });
+});
+
+test('Warteschlange: höchstens 2 Abrufe gleichzeitig, Ersatzdienst der FOSSGIS höchstens einmal je Sekunde (Nutzungsbedingungen)', async function () {
+  var starts = [], running = 0, maxRunning = 0;
+  R.configure({ providers: ['osrm'], minIntervalMs: null, fetchFn: function () {
+    starts.push(Date.now()); running++; maxRunning = Math.max(maxRunning, running);
+    return new Promise(function (res) { setTimeout(function () { running--; res(resp(200, OSRM)); }, 30); });
+  } });
+  eq(R.MIN_INTERVAL_MS.osrm >= 1000, true);
+  var all = await Promise.all([R.routeLeg(A, B), R.routeLeg(B, A), R.routeLeg(A, { lat: 47.3, lon: 11.5 })]);
+  eq(all.every(function (r) { return r.ok; }), true);
+  eq(starts.length, 3);
+  eq(starts[1] - starts[0] >= 1000 && starts[2] - starts[1] >= 1000, true);
+  eq(maxRunning <= R.MAX_PARALLEL, true);
+  var qs = R.queueState();
+  eq([qs.waiting, qs.active], [0, 0]);
+  R.configure({ providers: null, minIntervalMs: { brouter: 0, osrm: 0 } });
+  // BRouter: mehrere Abschnitte gleichzeitig (schnelles Setzen), nie mehr als 2 parallel
+  running = 0; maxRunning = 0; starts = [];
+  R.configure({ minIntervalMs: { brouter: 0, osrm: 0 }, fetchFn: function () {
+    starts.push(Date.now()); running++; maxRunning = Math.max(maxRunning, running);
+    return new Promise(function (res) { setTimeout(function () { running--; res(resp(200, BROUTER)); }, 40); });
+  } });
+  await Promise.all([1, 2, 3, 4, 5].map(function () { return R.routeLeg(A, B); }));
+  eq([starts.length, maxRunning], [5, 2]);
+});
+
+(async function () {
+  for (var t of queue) {
+    try { await t.fn(); results.push({ name: t.name, ok: true }); } catch (e) { results.push({ name: t.name, ok: false, error: String(e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results });
+})();
+</script>

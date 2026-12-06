@@ -1,7 +1,7 @@
 ﻿// Steigung des Geländes entlang der Route (RI13a), Logik ohne Karte, DOM und eigenes Netz. Der Höhenabruf kommt über opts.elevationsAlong herein
 // (im Betrieb elevationsAlong aus dem Höhenmodell dem.js, in Tests ein künstliches Gelände).
 //
-// Methode (Text für die Anzeige: METHOD_TEXT; Begründung im Plan, RI13):
+// Methode (Text für die Anzeige: METHOD_TEXT; Begründung in docs/METHODEN.md, Hangneigung entlang der Route RI13):
 // - Hangneigung, nicht Wegneigung. Die Neigung kommt aus dem Höhenmodell (DEM) im Umfeld des Punktes, nicht aus der GPX-Linie. Die Wegneigung (Höhenunterschied
 //   der Linie durch ihre Länge) ist null, wenn der Weg quer am Hang entlangführt, und von den GPX-Höhen verrauscht; die Hangneigung ist der steilste Gradient
 //   des Geländes an dieser Stelle, unabhängig von der Richtung des Weges und ohne die GPX-Höhen. Die Werte gelten für das Gelände, nicht für den Weg.

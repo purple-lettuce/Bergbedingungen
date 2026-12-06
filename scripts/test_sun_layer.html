@@ -158,10 +158,10 @@ test('Farben: die Tokens der Anwendung sind die der Routenansicht (RI15j) und ni
   });
   eq(S.DEFAULT_COLORS, { sun: P.parseHex(light['sunshade-sun']), shade: P.parseHex(light['sunshade-shade']), night: P.parseHex(light['sunshade-night']) });
 });
-test('Legende: sonnig, Schatten, Nacht und ohne Höhenwert; Hinweistext wörtlich wie im Plan (RI15j), Modell, Geltungsbereich, Abruf; Quelle verlinkt', async function () {
-  var plan = await (await fetch('../docs/ROUTE_INTELLIGENCE_PLAN.md')).text();
+test('Legende: sonnig, Schatten, Nacht und ohne Höhenwert; Hinweistext wörtlich wie in docs/METHODEN.md, Modell, Geltungsbereich, Abruf; Quelle verlinkt', async function () {
+  var plan = await (await fetch('../docs/METHODEN.md')).text();
   var literal = 'Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
-  ok(plan.indexOf('„' + literal + '“') > 0, 'Text im Plan'); eq(S.HINT_TEXT, literal); eq(HINT, literal);
+  ok(plan.indexOf('„' + literal + '“') > 0, 'Text in METHODEN.md'); eq(S.HINT_TEXT, literal); eq(HINT, literal);
   eq(S.legendItems().map(function (i) { return i.id; }), ['sun', 'shade', 'night', 'nodata']);
   var legend = buildSunLegend(false), compact = buildSunLegend(true);
   eq(Array.from(legend.querySelectorAll('li')).map(function (li) { return li.dataset.sunClass; }), ['sun', 'shade', 'night', 'nodata']);

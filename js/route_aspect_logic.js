@@ -2,7 +2,7 @@
 // (im Betrieb elevationsAlong aus dem Höhenmodell dem.js, in Tests ein künstliches Gelände). Baut auf der Hangneigungs-Logik aus RI13a auf
 // (Fenster und Proben aus route_slope_logic.js, Horn-Verfahren aus slope_logic.js).
 //
-// Methode (Text für die Anzeige: METHOD_TEXT; Begründung im Plan, RI14):
+// Methode (Text für die Anzeige: METHOD_TEXT; Begründung in docs/METHODEN.md, Exposition RI14a):
 // - Exposition ist die Himmelsrichtung, in die das Gelände abfällt (Falllinie, bergab gesehen), nicht die Richtung des Weges. Sie kommt wie die Neigung aus dem
 //   Höhenmodell im Umfeld des Punktes, nicht aus der GPX-Linie.
 // - Fenster und Gradient: dasselbe 3×3-Fenster im Abstand STEP_M (30 m) wie bei der Neigung (RI13a), Nord oben. Das Horn-Verfahren liefert den Anstieg nach Osten

@@ -39,7 +39,7 @@ export const LAYER_DETAIL = 'Schattenfläche 20 m · nur Schweiz · swisstopo';
 export const ATTRIBUTION = 'Sonne und Schatten: Berechnung aus <a href="' + SOURCE_URL + '" target="_blank" rel="noopener">swisstopo swissALTI3D</a> (Open Government Data)';
 
 export const TITLE = 'Sonne und Schatten';
-// Der Hinweis steht wörtlich so im Plan (ROUTE_INTELLIGENCE_PLAN.md, RI15j) und kommt aus derselben Konstante wie in der Routenansicht.
+// Der Hinweis steht wörtlich so in docs/METHODEN.md (Sonne und Schatten entlang der Route) und kommt aus derselben Konstante wie in der Routenansicht.
 export const HINT_TEXT = HINT;
 export const MODEL_SHORT = 'Modell: Eigenschatten aus ' + SOURCE_NAME + ' (2 m), Raster 20 m, ohne Fernschatten und ohne Bewölkung.';
 export const LEGEND_TITLE = 'Sonne und Schatten (Modell)';

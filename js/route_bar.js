@@ -32,9 +32,17 @@ export function initRouteBar(map) {
     syncPanelHeight();
     refreshPopupLayout(map);
   }
+  function planning() { return document.body.classList.contains('mr-planning'); }
+  // Während der Planung (TP-1, Klasse mr-planning am body) steht das Menü als erste Karte in der Seitenleiste: am Desktop in der linken Spalte statt
+  // über der Kartenmitte (die Karte bleibt zum Setzen der Punkte frei), mobil und klassisch vor Wetter und Sperrungen. Ist die linke Spalte am Desktop
+  // ausgeblendet (UX2b), bleibt es am unteren Kartenrand.
   function place() {
-    if (isFloating()) { if (bar.parentNode !== main) main.appendChild(bar); }
-    else if (bar.parentNode !== aside) aside.insertBefore(bar, after);
+    var inAside = !isFloating() || (planning() && !document.body.classList.contains('mr-aside-collapsed'));
+    if (!inAside) { if (bar.parentNode !== main) main.appendChild(bar); }
+    else if (planning()) {
+      var first = aside.querySelector(':scope > .mr-card:not(#route-bar)');
+      if (bar.parentNode !== aside || bar.nextElementSibling !== first) { aside.insertBefore(bar, first); aside.scrollTop = 0; }
+    } else if (bar.parentNode !== aside || bar.nextElementSibling !== after) aside.insertBefore(bar, after);
     updateWide();
   }
   var set = bindCollapse(toggle, details, true, function (show) {
@@ -43,10 +51,17 @@ export function initRouteBar(map) {
     toggle.title = label;
     refreshPopupLayout(map);
   });
-  // Eine neu geladene Route zeigt ihre Details wieder, auch wenn sie vorher eingeklappt waren.
+  // Eine neu geladene Route zeigt ihre Details wieder, auch wenn sie vorher eingeklappt waren; ebenso der Tourenplaner (TP-1), der in den Details steht.
+  var planner = document.getElementById('route-planner');
   if (window.MutationObserver) {
     new MutationObserver(function () { if (!info.hidden && details.hidden) set(true); }).observe(info, { attributes: true, attributeFilter: ['hidden'] });
+    if (planner) new MutationObserver(function () { if (!planner.hidden && details.hidden) set(true); }).observe(planner, { attributes: true, attributeFilter: ['hidden'] });
     new MutationObserver(updateWide).observe(clear, { attributes: true, attributeFilter: ['hidden'] });   // Route geladen oder entfernt
+    var wasPlanning = planning(), wasCollapsed = document.body.classList.contains('mr-aside-collapsed');
+    new MutationObserver(function () {   // Planung beginnt oder endet, linke Spalte ein- oder ausgeblendet
+      var p = planning(), c = document.body.classList.contains('mr-aside-collapsed');
+      if (p !== wasPlanning || c !== wasCollapsed) { wasPlanning = p; wasCollapsed = c; place(); }
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   if (window.ResizeObserver) new ResizeObserver(syncPanelHeight).observe(bar);
   place();

@@ -165,7 +165,7 @@ test('Ansicht je Zustand: Angebot ohne Abruf, Laden, Fehler, ohne Werte, Ergebni
   var done = V.buildView('done', res);
   eq(done.items.length, 4); eq(done.shares.length, 4); eq(done.details.length, 3); eq(done.method.url, V.METHOD_URL);
   has(done.headline, '43°'); has(done.headline, 'über 40°'); has(done.details[0], 'Quelle:'); has(done.details[1], 'Auflösung:');
-  ok(/^https:\/\/github\.com\/.+ROUTE_INTELLIGENCE_PLAN\.md#ri13/.test(V.METHOD_URL), 'Methodenlink: ' + V.METHOD_URL);
+  ok(/^https:\/\/github\.com\/.+METHODEN\.md#hangneigung-entlang-der-route-ri13/.test(V.METHOD_URL), 'Methodenlink: ' + V.METHOD_URL);
   var part = V.buildView('done', Object.assign({}, res, { unknown: 4 }));
   has(part.notes.join(' '), '4 von ' + res.samples.length + ' Proben ohne Wert');
   has(done.notes.join(' '), 'Keine Aussage über Lawinengefahr');

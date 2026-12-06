@@ -70,14 +70,17 @@
       <div class="mr-routebar__head">
         <h2 class="mr-label" id="route-h">Route</h2>
         <div class="mr-cluster">
+          <button id="route-plan" type="button">Route planen</button>
           <button id="route-load" type="button">GPX laden</button>
           <button id="route-clear" type="button" hidden>Route entfernen</button>
           <button id="route-save" type="button" hidden>Auf diesem Gerät speichern</button>
+          <button id="route-download" type="button" hidden>Als GPX herunterladen</button>
         </div>
         <button id="route-details-toggle" class="mr-routebar__toggle" type="button" aria-expanded="true" aria-controls="route-details" aria-label="Routendetails ausblenden" title="Routendetails ausblenden"></button>
       </div>
       <input id="route-file" type="file" accept=".gpx,.xml,application/gpx+xml,text/xml" hidden aria-label="GPX-Datei auswählen">
       <div id="route-details" class="mr-stack mr-routebar__details">
+        <div id="route-planner" class="mr-stack mr-gap-sm mr-planner" hidden></div>
         <div id="route-info" class="mr-stack mr-gap-xs" role="status" hidden></div>
         <div id="route-profile" class="mr-stack mr-gap-xs mr-routeprofile" hidden></div>
         <div id="route-summary" class="mr-stack mr-gap-xs mr-divider-top mr-routesummary" hidden></div>
@@ -109,6 +112,7 @@
   Outdoorkarte: © <a href="https://www.freemap.sk/" target="_blank" rel="noopener">Freemap Slovakia</a> (CC-BY-SA 2.0) ·
   Karte Österreich, Luftbild Österreich und Schummerung (Gelände, Oberfläche): Datenquelle: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0) ·
   Hangneigung und Sonne und Schatten (Schweiz): berechnet aus <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissalti3d" target="_blank" rel="noopener">swisstopo swissALTI3D</a> (Open Government Data) ·
+  Routing im Tourenplaner: <a href="https://brouter.de/" target="_blank" rel="noopener">BRouter</a> (brouter.de, Profil hiking-mountain), Ersatz: OSRM der <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS e.V.</a> (routing.openstreetmap.de), jeweils mit Daten von OpenStreetMap-Mitwirkenden (ODbL; <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fehler in der Karte melden</a>) ·
   Wetter: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, in Österreich und Umgebung mit dem Modell C-LAEF und der Niederschlags-Kurzfrist (Nowcast) von GeoSphere Austria (CC BY 4.0, Datenquelle: <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria – data.hub.geosphere.at</a>) ·
   Lawinenlage: <a href="https://lawinen.report/more/open-data" target="_blank" rel="noopener">Lawinenwarndienste Tirol, Südtirol und Trentino (Euregio-Lawinenreport)</a> und <a href="https://www.slf.ch" target="_blank" rel="noopener">WSL-Institut für Schnee- und Lawinenforschung SLF</a> (jeweils CC BY 4.0), <a href="https://lawinenwarndienst.ktn.gv.at/" target="_blank" rel="noopener">Lawinenwarndienst Kärnten</a> (über avalanche.report, CC BY 4.0) sowie die Lawinenwarndienste Salzburg, Steiermark, Oberösterreich und Vorarlberg (über <a href="https://lawinen.at/" target="_blank" rel="noopener">lawinen.at</a> bzw. lawinen-warnung.eu, Lizenz in Klärung).
   <span id="dem-attribution" hidden>Höhen: Copernicus GLO-30 (© ESA, bereitgestellt über <a href="https://opentopography.org/" target="_blank" rel="noopener">OpenTopography</a>, <a href="https://doi.org/10.5069/G9028PQB" target="_blank" rel="noopener">DOI 10.5069/G9028PQB</a>) und AWS Terrain Tiles. Die für das Copernicus-Programm zuständigen Stellen übernehmen keine Haftung für die Nutzung des Copernicus WorldDEM-30 (The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30).</span>

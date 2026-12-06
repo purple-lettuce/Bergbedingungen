@@ -56,4 +56,19 @@ class CDP:
     def shot(self, path):
         open(path, "wb").write(base64.b64decode(self.call("Page.captureScreenshot", format="png")["data"]))
     def close(self):
+        # Browser beenden und das temporäre Profil löschen (sonst bleiben je Lauf einige 10 MB im Temp-Ordner liegen; 05./06.12.2026: 14 GB)
+        try:
+            self.s.close()
+        except Exception:
+            pass
         self.p.kill()
+        try:
+            self.p.wait(timeout=10)
+        except Exception:
+            pass
+        import shutil
+        for _ in range(10):
+            shutil.rmtree(self.prof, ignore_errors=True)
+            if not os.path.exists(self.prof):
+                break
+            time.sleep(0.3)   # Chrome gibt Dateien unter Windows erst kurz nach dem Beenden frei
