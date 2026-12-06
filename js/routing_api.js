@@ -5,13 +5,18 @@
 // Beide nutzen OpenStreetMap-Daten (ODbL) und erlauben Anfragen aus dem Browser (CORS, gemessen am 05.12.2026). Es gehen nur die beiden
 // Endpunkte des Abschnitts an den Dienst (auf 6 Nachkommastellen), nie eine Datei oder die ganze Route (Entscheidung E19).
 // Das Netzwerk kommt über configure() herein (fetchFn), damit Tests ohne Dienst laufen. Antworten werden nur gelesen, nie als HTML eingesetzt.
+// Fairness: Anfragen laufen über eine Warteschlange mit höchstens MAX_PARALLEL gleichzeitigen Abrufen und einem Mindestabstand je Dienst.
+// Die FOSSGIS erlaubt höchstens eine Anfrage pro Sekunde (Nutzungsbedingungen, routing.openstreetmap.de/about.html, geprüft am 06.12.2026);
+// brouter.de nennt keine Grenze, ein kleiner Abstand schont den Community-Server beim schnellen Setzen vieler Punkte.
 
 export const PROVIDERS = [
   { id: 'brouter', name: 'BRouter', host: 'brouter.de', profile: 'hiking-mountain', hasElevation: true, attribution: 'Routing: BRouter (brouter.de), Daten © OpenStreetMap-Mitwirkende (ODbL)' },
   { id: 'osrm', name: 'OSRM (FOSSGIS)', host: 'routing.openstreetmap.de', profile: 'foot', hasElevation: false, attribution: 'Routing (Ersatz): OSRM der FOSSGIS e.V. (routing.openstreetmap.de), Daten © OpenStreetMap-Mitwirkende (ODbL)' }
 ];
-export const TIMEOUT_MS = 30000;
+export const TIMEOUT_MS = 20000;
 export const MAX_POINTS = 20000;   // Schutz vor übergroßen Antworten
+export const MAX_PARALLEL = 2;
+export const MIN_INTERVAL_MS = { brouter: 250, osrm: 1100 };
 const DECIMALS = 6;
 
 export const ERR = { NETWORK: 'network', TIMEOUT: 'timeout', HTTP: 'http', NODATA: 'nodata', NOROUTE: 'noroute', BAD: 'bad', TOOLONG: 'toolong' };
@@ -25,10 +30,42 @@ export const ERR_TEXT = {
   toolong: 'Abschnitt zu lang für das Routing'
 };
 
-var net = { fetchFn: null, timeoutMs: TIMEOUT_MS, providers: null };
+var net = { fetchFn: null, timeoutMs: TIMEOUT_MS, providers: null, minIntervalMs: null, maxParallel: MAX_PARALLEL };
 
-// opts: { fetchFn(url, init) → Promise<Response-ähnlich { ok, status, text() }>, timeoutMs, providers: ['brouter', 'osrm'] }
+// opts: { fetchFn(url, init) → Promise<Response-ähnlich { ok, status, text() }>, timeoutMs, providers: ['brouter', 'osrm'],
+//         minIntervalMs: { brouter, osrm } (Tests: 0), maxParallel }
 export function configure(opts) { Object.assign(net, opts || {}); }
+
+// ---------- Warteschlange ----------
+
+var queue = [], active = 0, lastStart = {}, pumpTimer = null;
+
+function interval(id) {
+  var m = net.minIntervalMs && net.minIntervalMs[id] != null ? net.minIntervalMs[id] : MIN_INTERVAL_MS[id];
+  return m > 0 ? m : 0;
+}
+
+function pump() {
+  while (active < (net.maxParallel || MAX_PARALLEL) && queue.length) {
+    var item = queue[0], wait = (lastStart[item.id] != null ? lastStart[item.id] + interval(item.id) : 0) - Date.now();
+    if (wait > 0) {
+      if (!pumpTimer) pumpTimer = setTimeout(function () { pumpTimer = null; pump(); }, wait);
+      return;
+    }
+    queue.shift();
+    active++;
+    lastStart[item.id] = Date.now();
+    Promise.resolve().then(item.fn).then(item.resolve, item.reject).then(function () { active--; pump(); });
+  }
+}
+
+// Führt fn() für den Dienst id aus, sobald Platz in der Warteschlange ist und der Mindestabstand eingehalten wird.
+function scheduled(id, fn) {
+  return new Promise(function (resolve, reject) { queue.push({ id: id, fn: fn, resolve: resolve, reject: reject }); pump(); });
+}
+
+// Zustand der Warteschlange (Tests).
+export function queueState() { return { waiting: queue.length, active: active }; }
 
 function c(v) { return Number(v).toFixed(DECIMALS); }
 
@@ -86,24 +123,25 @@ export function classifyBRouterError(status, bodyText) {
   return ERR.HTTP;
 }
 
-function fetchWithTimeout(url, ms) {
+// Abruf mit Zeitgrenze für Antwort und Inhalt: { ok, status, body } oder Fehler { code }. Die Zeit läuft erst, wenn die Warteschlange den Abruf startet.
+function fetchText(url, ms) {
   var f = net.fetchFn || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
   if (!f) return Promise.reject({ code: ERR.NETWORK });
   var ctl = typeof AbortController === 'function' ? new AbortController() : null, timer = null;
-  var p = new Promise(function (resolve, reject) {
+  return new Promise(function (resolve, reject) {
     timer = setTimeout(function () { if (ctl) ctl.abort(); reject({ code: ERR.TIMEOUT }); }, ms);
-    Promise.resolve().then(function () { return f(url, ctl ? { signal: ctl.signal } : undefined); }).then(resolve, function () { reject({ code: ERR.NETWORK }); });
-  });
-  return p.finally(function () { clearTimeout(timer); });
+    Promise.resolve().then(function () { return f(url, ctl ? { signal: ctl.signal } : undefined); }).then(function (res) {
+      return Promise.resolve(res.text()).then(function (body) { resolve({ ok: !!res.ok, status: res.status, body: body }); }, function () { reject({ code: ERR.BAD }); });
+    }, function () { reject({ code: ERR.NETWORK }); });
+  }).finally(function () { clearTimeout(timer); });
 }
 
 async function askProvider(prov, from, to) {
   var url = prov.id === 'brouter' ? brouterUrl(from, to, prov.profile) : osrmUrl(from, to);
   var res;
-  try { res = await fetchWithTimeout(url, net.timeoutMs || TIMEOUT_MS); }
+  try { res = await scheduled(prov.id, function () { return fetchText(url, net.timeoutMs || TIMEOUT_MS); }); }
   catch (e) { return { ok: false, code: e && e.code || ERR.NETWORK }; }
-  var body = '';
-  try { body = await res.text(); } catch (e) { return { ok: false, code: ERR.BAD }; }
+  var body = res.body;
   if (!res.ok) {
     if (prov.id === 'brouter') return { ok: false, code: classifyBRouterError(res.status, body) };
     var j = null;

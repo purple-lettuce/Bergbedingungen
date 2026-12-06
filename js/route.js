@@ -15,7 +15,7 @@ import { setSourceStatus } from './status_bar.js';
 import { parseGpx } from './gpx.js';
 import { createRoute, displayLines } from './route_model.js';
 import { checkFile, routeTitle, routeStatus, STATUS_LOADING } from './route_logic.js';
-import { routeStats, statsRows, HYSTERESIS_M } from './route_stats.js';
+import { routeStats, statsRows, HYSTERESIS_M, NO_ELEVATION_TEXT } from './route_stats.js';
 import { createProfile } from './elevation_profile.js';
 import { store, newId } from './route_store.js';
 import { canSave, makeMeta, storeErrorText, exportFileName } from './route_store_logic.js';
@@ -30,7 +30,7 @@ import { sectionPath } from './route_context_logic.js';
 import { initRouteSummary, setSummaryRoute } from './route_summary.js';
 import { readPlan } from './gpx_write.js';
 import { initPlanner, startPlanning, isPlanning, cancelPlanning } from './planner.js';
-import { elevationMethodText } from './planner_logic.js';
+import { elevationMethodText, NO_ELEVATION_TEXT as PLAN_NO_ELEVATION_TEXT } from './planner_logic.js';
 
 var DISPLAY_TOLERANCE_M = 3;   // Vereinfachung der Linie für die Darstellung; die Route selbst bleibt unverändert
 var MAX_ZOOM = 15;
@@ -120,7 +120,7 @@ function renderInfo(warnings) {
   view.rows.forEach(function (r) {
     var dt = document.createElement('dt'), dd = document.createElement('dd');
     dt.textContent = r.label;
-    dd.textContent = r.value;
+    dd.textContent = plan && r.value === NO_ELEVATION_TEXT ? PLAN_NO_ELEVATION_TEXT : r.value;   // eine geplante Route hat keine Datei
     kv.append(dt, dd);
   });
   info.append(kv);
@@ -174,30 +174,36 @@ function applyBlocks(r) {
 }
 
 // Öffnet eine Route aus einer Datei oder aus dem Speicher: readText() liefert den GPX-Text, meta ist der gespeicherte Datensatz (oder null).
+// Während einer Planung (TP-1) wird erst gefragt; die Planung endet erst, wenn die neue Datei gültig ist, sonst läuft sie weiter.
 async function load(readText, fileName, meta) {
   if (loading) return;
-  if (isPlanning()) cancelPlanning();
+  if (isPlanning() && !window.confirm('Die laufende Planung wird beendet und nicht übernommen. Andere Route öffnen?')) return;
   loading = true;
-  var loaded = false;
+  var loaded = false, planningBefore = isPlanning();
   unwarn('route');
   btnLoad.disabled = true;
-  setSourceStatus('route', STATUS_LOADING.state, STATUS_LOADING.text);
-  info.replaceChildren(); info.hidden = false;
-  var busy = document.createElement('p');
-  busy.className = 'mr-text-muted mr-text-sm mr-m-0';
-  busy.textContent = STATUS_LOADING.text;
-  info.append(busy);
+  if (!planningBefore) {
+    setSourceStatus('route', STATUS_LOADING.state, STATUS_LOADING.text);
+    info.replaceChildren(); info.hidden = false;
+    var busy = document.createElement('p');
+    busy.className = 'mr-text-muted mr-text-sm mr-m-0';
+    busy.textContent = STATUS_LOADING.text;
+    info.append(busy);
+  }
   try {
     await frame();   // Hinweis erst zeichnen lassen: Parsen großer Dateien blockiert den Hauptthread (Messung RI1)
     var text = await readText();
     var made = createRoute(parseGpx(text));
-    if (!made.ok) { warn('route', made.error); return; }   // eine bereits geladene Route bleibt bestehen
+    if (!made.ok) { warn('route', made.error); return; }   // eine bereits geladene Route (oder die laufende Planung) bleibt bestehen
+    if (isPlanning()) { before = null; cancelPlanning(); }   // ohne Rückkehr zur vorherigen Route: die neue ersetzt sie
     route = made.route;
     gpxText = text;
     savedId = meta ? meta.id : null;
     plan = readPlan(text);   // Planung aus einer mit Mountain Radar erzeugten Datei (TP-1), sonst null
     planNotes = [];
     planStatus = null;
+    var provisional = plan ? plan.legs.filter(function (l) { return l.provisional; }).length : 0;
+    if (provisional) route.warnings.push(provisionalText(provisional));
     stats = routeStats(route);
     title = meta ? meta.name : routeTitle(route, fileName);
     register();
@@ -289,7 +295,29 @@ function clearRoute(keepFocus) {
 
 // ---------- Tourenplaner (TP-1) ----------
 
+function provisionalText(n) {
+  return (n === 1 ? '1 Abschnitt steht' : n + ' Abschnitte stehen') + ' nur vorläufig als Luftlinie in der Route, weil das Routing beim Planen nicht möglich war. „Weiter planen“ berechnet sie neu.';
+}
+
+// Zustand vor der Planung: „Abbrechen“ kehrt dorthin zurück, und ein Abschluss ohne Änderung behält ihn (gespeicherte Route bleibt „Geöffnet“).
+var before = null;
+
+function snapshot() {
+  return route ? { route: route, stats: stats, gpxText: gpxText, savedId: savedId, plan: plan, planNotes: planNotes, title: title } : null;
+}
+
+function restore(s) {
+  route = s.route; stats = s.stats; gpxText = s.gpxText; savedId = s.savedId; plan = s.plan; planNotes = s.planNotes; title = s.title; planStatus = null;
+  register();
+  draw(true);
+  applyBlocks(route);
+  if (!map.hasLayer(routeLayer)) map.addLayer(routeLayer);
+  showCurrent();
+  saved.setCurrent(savedId);
+}
+
 // Jede Änderung der Planung: Route (oder null bei weniger als zwei Punkten) wie eine geladene Datei anzeigen und auswerten, ohne die Karte zu bewegen.
+// Ist die Route dasselbe Objekt wie bisher (nur Name oder Zustand geändert), bleiben die berechneten Blöcke (Steigung, Sonne, Wetter) stehen.
 function onPlanChange(state) {
   plan = state.plan;
   planNotes = state.notes || [];
@@ -302,18 +330,29 @@ function onPlanChange(state) {
     saved.setCurrent(null);
     return;
   }
-  route = state.route;
   gpxText = state.gpxText;
-  stats = routeStats(route);
-  register();
-  draw(false);
-  applyBlocks(route);
-  if (!map.hasLayer(routeLayer)) map.addLayer(routeLayer);
+  if (state.route !== route) {
+    route = state.route;
+    stats = routeStats(route);
+    register();
+    draw(false);
+    applyBlocks(route);
+    if (!map.hasLayer(routeLayer)) map.addLayer(routeLayer);
+  }
   showCurrent();
   saved.setCurrent(null);
 }
 
+function samePlan(a, b) {
+  function strip(p) { return p ? { waypoints: p.waypoints, legs: p.legs.map(function (l) { return { mode: l.mode }; }) } : null; }
+  return JSON.stringify(strip(a)) === JSON.stringify(strip(b));
+}
+
 function onPlanFinish(state) {
+  var prev = before;
+  before = null;
+  // „Weiter planen“ ohne Änderung: die bisherige Route bleibt, wie sie war (auch gespeichert und mit berechneten Blöcken)
+  if (prev && prev.plan && samePlan(prev.plan, state.plan) && prev.title === state.name && !prev.route.warnings.length) { restore(prev); btnPlan.focus(); return; }
   onPlanChange(state);
   if (!route) return;
   draw(true);
@@ -327,17 +366,20 @@ function onPlanFinish(state) {
 }
 
 function onPlanCancel() {
-  clearRoute(true);
+  var prev = before;
+  before = null;
+  if (prev) restore(prev); else clearRoute(true);
   btnPlan.focus();
 }
 
+// „Route planen“ beginnt leer, „Weiter planen“ (geöffnete Route mit Planung) mit deren Wegpunkten; die Abschnitte der Route werden übernommen.
+// Eine geöffnete Route bleibt bis zum Abschluss erhalten: „Abbrechen“ kehrt zu ihr zurück.
 function beginPlanning() {
   if (loading || isPlanning()) return;
-  if (route && plan) { startPlanning(plan, title); showCurrent(); return; }   // Weiter planen
-  if (route && !window.confirm('Die geöffnete Route wird durch die neue Planung ersetzt. Fortfahren?')) return;
-  if (route) clearRoute(true);
   unwarn('route');
-  startPlanning(null, '');
+  before = snapshot();
+  if (route && plan) startPlanning(plan, title, { track: route.points, hasPrevious: true });
+  else startPlanning(null, '', { hasPrevious: !!before });
   showCurrent();
 }
 

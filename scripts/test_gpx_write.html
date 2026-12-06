@@ -96,6 +96,17 @@ test('readPlan: unbekannter Modus wird zu Routing, Erweiterung an anderer Stelle
   eq(W.readPlan(inMeta), { waypoints: [{ lat: 47, lon: 11 }, { lat: 47.1, lon: 11 }], legs: [{ mode: 'straight' }] });
 });
 
+test('Vorläufige Abschnitte: Vermerk provisional="true" wird geschrieben und gelesen; Steuerzeichen im Namen entfallen (Datei bleibt gültig)', function () {
+  var p = { waypoints: PLAN.waypoints, legs: [{ mode: 'route', provisional: true }, { mode: 'straight' }] };
+  var text = W.writeGpx({ name: 'Tour\u0007 mit\u0001 Steuerzeichen', points: POINTS, plan: p });
+  eq(/<mr:via lat="47\.2" lon="11\.4" mode="route" provisional="true"\/>/.test(text), true);
+  eq(W.readPlan(text).legs, [{ mode: 'route', provisional: true }, { mode: 'straight' }]);
+  eq(/<name>Tour mit Steuerzeichen<\/name>/.test(text), true);
+  var made = createRoute(parseGpx(text));
+  eq(made.ok, true);
+  eq(made.route.name, 'Tour mit Steuerzeichen');
+});
+
 var passed = results.filter(function (r) { return r.ok; }).length;
 document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results });
 </script>

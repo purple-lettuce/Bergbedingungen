@@ -1,13 +1,13 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Tests Tourenplaner (TP-1): Planen per Klick, Routing und Luftlinie, Bearbeiten, Abschluss, Speichern, Weiterplanen</title>
+<title>Tests Tourenplaner (TP-1): Planen per Klick, Routing und Luftlinie, Bearbeiten, Abschluss, Speichern, Weiterplanen, mobil</title>
 <pre id="result">läuft …</pre>
 <div id="frames"></div>
 <script>
 // Läuft im Browser: python3 scripts/run_js_tests.py (echte Zeit über scripts/cdp_client.py, weil Speichern IndexedDB nutzt).
 // Lädt die echte Anwendung (app.html) in einem Rahmen. Höhenmodell und Routingdienst sind ersetzt (kein Netz): Terrain Tiles mit einem
 // nach Norden ansteigenden Hang, der Routingdienst antwortet mit einer festen Linie je Abschnitt und scheitert östlich von 11,5° Länge.
-// Geprüft werden Desktop 1440 (vollständiger Ablauf) und Mobil 390 (Sheet gibt die Karte frei, Touch-Ziele).
+// Geprüft werden Desktop 1440 (vollständiger Ablauf) und Mobil 390 (Planerleiste auf der Karte, Sheet, Touch-Ziele).
 var results = [];
 function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -26,7 +26,9 @@ var GPX = '<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://
   [[47.20, 11.40, 1000], [47.205, 11.405, 1100], [47.21, 11.41, 1250]].map(function (p) { return '<trkpt lat="' + p[0] + '" lon="' + p[1] + '"><ele>' + p[2] + '</ele></trkpt>'; }).join('') + '</trkseg></trk></gpx>';
 
 // Routingdienst-Attrappe: Linie mit fünf Punkten und einem Ausschlag nach Norden in der Mitte, Höhen 1000 bis 1200 m; östlich von 11,5° kein Dienst
+var routingCalls = 0;
 function fakeFetch(url) {
+  routingCalls++;
   var m = /lonlats=([-\d.]+),([-\d.]+)\|([-\d.]+),([-\d.]+)/.exec(String(url));
   if (!m) return Promise.resolve({ ok: false, status: 400, text: function () { return Promise.resolve(JSON.stringify({ code: 'NoRoute' })); } });
   var a = { lon: +m[1], lat: +m[2] }, b = { lon: +m[3], lat: +m[4] };
@@ -43,8 +45,10 @@ async function setup(w, h) {
   function mod(name) { return win.eval("import(" + JSON.stringify(base + name) + ")"); }
   var map = (await mod('map.js')).map, DEM = await mod('dem.js'), RA = await mod('routing_api.js'), PL = await mod('planner.js'), L = win.L;
   var Y0 = Math.floor((1 - Math.log(Math.tan(47.21 * Math.PI / 180) + 1 / Math.cos(47.21 * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, 12) * 256);
+  var demGate = { p: null };
   DEM.clearCache();
   DEM.configure({ providers: { copernicus: false }, fetchImage: async function (url) {
+    if (demGate.p) await demGate.p;
     var m = /\/(\d+)\/(\d+)\/(\d+)\.png$/.exec(url), ty = +m[3], data = new Uint8ClampedArray(256 * 256 * 4);
     for (var py = 0; py < 256; py++) {
       var hgt = 1500 + 2 * (Y0 - (ty * 256 + py)) + 32768;   // Höhe steigt nach Norden um 2 m je Pixel (sanfter Hang)
@@ -52,20 +56,21 @@ async function setup(w, h) {
     }
     return { data: data, width: 256, height: 256 };
   } });
-  RA.configure({ fetchFn: fakeFetch, timeoutMs: 2000 });
+  RA.configure({ fetchFn: fakeFetch, timeoutMs: 2000, minIntervalMs: { brouter: 0, osrm: 0 } });
   var origFetch = win.fetch.bind(win);
   win.fetch = function (url) { if (/open-meteo|geosphere/.test(String(url))) return Promise.reject(new TypeError('offline')); return origFetch.apply(null, arguments); };
   win.confirm = function () { return true; };
   win.HTMLAnchorElement.prototype.click = function () {};   // kein echter Download im Test
   map.setView([47.21, 11.42], 13, { animate: false });
-  function click(lat, lng) { map.fire('click', { latlng: L.latLng(lat, lng), containerPoint: map.latLngToContainerPoint([lat, lng]), originalEvent: { target: map.getContainer() } }); }
+  function click(lat, lng) { var cp = map.latLngToContainerPoint([lat, lng]); map.fire('preclick', { latlng: L.latLng(lat, lng), containerPoint: cp }); map.fire('click', { latlng: L.latLng(lat, lng), containerPoint: cp, originalEvent: { target: map.getContainer() } }); }
+  function hits() { var out = []; map.eachLayer(function (l) { if (l instanceof L.Polyline && /mr-plan-hit/.test(l.options.className || '')) out.push(l); }); return out; }
   function legs() { var out = []; map.eachLayer(function (l) { if (l instanceof L.Polyline && /mr-plan-leg/.test(l.options.className || '')) out.push(l); }); return out; }
   function wps() { var out = []; map.eachLayer(function (l) { if (l instanceof L.Marker && /mr-plan-wp/.test((l.options.icon && l.options.icon.options.className) || '')) out.push(l); }); return out; }
   function q(sel) { return d.querySelector(sel); }
   function lastPop() { var l = d.querySelectorAll('.mr-popup--plan'); return l.length ? l[l.length - 1] : null; }   // ein geschlossenes Popup blendet kurz aus (Fade), das aktuelle ist das letzte
   function role(r) { return q('#route-planner [data-role="' + r + '"]'); }
   function statusText() { var li = Array.prototype.filter.call(d.querySelectorAll('.mr-statusbar__item'), function (x) { return /Route/.test(x.querySelector('.mr-label').textContent); })[0]; return li && !li.hidden ? li.textContent : ''; }
-  return { f: f, win: win, d: d, map: map, L: L, PL: PL, click: click, legs: legs, wps: wps, q: q, lastPop: lastPop, role: role, statusText: statusText };
+  return { f: f, win: win, d: d, map: map, L: L, PL: PL, demGate: demGate, click: click, legs: legs, hits: hits, wps: wps, q: q, lastPop: lastPop, role: role, statusText: statusText };
 }
 
 async function desktop() {
@@ -73,40 +78,69 @@ async function desktop() {
   var btnPlan = q('#route-plan'), btnLoad = q('#route-load'), btnClear = q('#route-clear'), btnSave = q('#route-save'), btnDl = q('#route-download'), planner = q('#route-planner');
   ok(t + 'ohne Route: „Route planen“ und „GPX laden“ sichtbar, Planer verborgen', btnPlan && !btnPlan.hidden && btnPlan.textContent === 'Route planen' && !btnLoad.hidden && btnClear.hidden && btnDl.hidden && planner.hidden);
 
-  btnPlan.click(); await wait(100);
-  ok(t + 'Planung gestartet: Klasse mr-planning, Planer sichtbar mit Hinweis, Modus Routing vorgewählt, Abschluss noch gesperrt, Ladeknöpfe verborgen',
-    d.body.classList.contains('mr-planning') && !planner.hidden && /Start/.test(role('hint').textContent) && c.PL.debugState().mode === 'route' && role('finish').disabled && btnPlan.hidden && btnLoad.hidden && /brouter\.de/.test(role('privacy').textContent));
-  ok(t + 'Fadenkreuz auf der Karte und andere Kartenobjekte lassen Klicks durch', win.getComputedStyle(q('#map')).cursor === 'crosshair');
+  // Eingeklappte Routendetails dürfen den Planer nicht verbergen
+  var toggle = q('#route-details-toggle'), details = q('#route-details');
+  details.hidden = true; toggle.setAttribute('aria-expanded', 'false');
+  btnPlan.click(); await wait(150);
+  ok(t + 'Planung gestartet: Klasse mr-planning, Planer sichtbar (auch wenn die Details eingeklappt waren), Modus Routing vorgewählt, Abschluss gesperrt mit Grund, Fokus im Planer',
+    d.body.classList.contains('mr-planning') && !planner.hidden && !details.hidden && /Start/.test(role('hint').textContent) && c.PL.debugState().mode === 'route' && role('finish').disabled &&
+    /zwei Punkte/.test(role('finish-note').textContent) && btnPlan.hidden && btnLoad.hidden && /brouter\.de/.test(role('privacy').textContent) && planner.contains(d.activeElement), d.activeElement && d.activeElement.outerHTML.slice(0, 80));
+  ok(t + 'Fadenkreuz, Doppelklick-Zoom aus, Hinweis zur Kartenkorrektur verlinkt', win.getComputedStyle(q('#map')).cursor === 'crosshair' && !map.doubleClickZoom.enabled() && planner.querySelector('a[href="https://www.openstreetmap.org/fixthemap"]'));
 
-  // Luftlinie: drei Punkte per Klick
+  // Luftlinie: drei Punkte per Klick, Doppelklick setzt keinen zweiten Punkt
   planner.querySelector('input[value="straight"]').click(); await wait(50);
-  c.click(47.20, 11.40); await wait(100);
-  ok(t + 'erster Klick setzt den Start (ein Marker), kein Punktinfo-Popup', c.wps().length === 1 && !q('.mr-popup--point') && /1 Punkt/.test(role('status').textContent), role('status').textContent);
+  c.click(47.20, 11.40); c.click(47.20, 11.40); await wait(100);
+  ok(t + 'erster Klick setzt den Start, ein zweiter Klick an derselben Stelle (Doppelklick) keinen weiteren Punkt, kein Punktinfo-Popup', c.wps().length === 1 && !q('.mr-popup--point') && /1 Punkt/.test(role('status').textContent), role('status').textContent);
   c.click(47.21, 11.41); c.click(47.215, 11.43);
   await until(function () { return q('#route-info') && !q('#route-info').hidden && /Länge/.test(q('#route-info').textContent); }, 3000);
-  ok(t + 'drei Punkte, zwei Luftlinien-Abschnitte (gestrichelt), Route erscheint mit Name, Länge und Wegpunktzahl', c.wps().length === 3 && c.legs().length === 2 && c.legs().every(function (l) { return /mr-plan-leg--straight/.test(l.options.className); }) &&
+  ok(t + 'drei Punkte, zwei Luftlinien-Abschnitte (gestrichelt), Route erscheint mit Name, Länge und Wegpunktzahl', c.wps().length === 3 && c.legs().length === 2 && c.hits().length === 2 && c.legs().every(function (l) { return /mr-plan-leg--straight/.test(l.options.className); }) &&
     /Geplante Route/.test(q('#route-info').textContent) && /Länge/.test(q('#route-info').textContent) && /3 Wegpunkte/.test(q('#route-info').textContent), q('#route-info').textContent.slice(0, 200));
   ok(t + 'während der Planung zeichnet route.js keine eigene Linie (der Planer zeichnet)', !q('path.mr-route-line'));
-  var gotEle = await until(function () { return /Anstieg/.test(q('#route-info').textContent) && q('#route-profile svg path.mr-profile__line'); }, 5000);
-  ok(t + 'Höhen der Luftlinie kommen aus dem Höhenmodell: Statistik mit Anstieg, Höhenprofil gezeichnet, Hinweis nennt das Höhenmodell', gotEle && /Höhenmodell/.test(q('#route-info').textContent) && /Terrain Tiles/.test(q('#route-info').textContent), q('#route-info').textContent.slice(0, 400));
+  var gotEle = await until(function () { return /Anstieg/.test(q('#route-info').textContent) && q('#route-profile svg path.mr-profile__line') && !role('finish').disabled; }, 5000);
+  ok(t + 'Höhen der Luftlinie kommen aus dem Höhenmodell: Statistik mit Anstieg, Höhenprofil gezeichnet, Hinweis nennt das Höhenmodell, Abschluss danach möglich', gotEle && /Höhenmodell/.test(q('#route-info').textContent) && /Terrain Tiles/.test(q('#route-info').textContent), q('#route-info').textContent.slice(0, 400));
   ok(t + 'Blöcke laufen wie bei einer Datei: „Entlang der Route“ sichtbar, Statusleiste zeigt die geplante Route', !q('#route-context').hidden && /Entlang der Route/.test(q('#route-context').textContent) && /geplant/.test(c.statusText()), c.statusText());
   ok(t + 'Statuszeile des Planers mit Punkten, Abschnitten und Länge', /3 Punkte · 2 Abschnitte · \d/.test(role('status').textContent), role('status').textContent);
 
+  // Name ändern: dieselbe Route, berechnete Blöcke bleiben stehen
+  var routeBefore = c.PL.debugState().route, slopeBox = q('#route-slope');
+  var marker = d.createElement('span'); marker.id = 'block-marker'; slopeBox.append(marker);
+  role('name').value = 'Zwischenname'; role('name').dispatchEvent(new win.Event('input', { bubbles: true }));
+  await until(function () { return /Zwischenname/.test(q('#route-info').textContent); }, 2000);
+  ok(t + 'Name ändern wertet nicht neu aus: dasselbe Routenobjekt, Steigungsblock nicht neu aufgebaut, Name übernommen', c.PL.debugState().route === routeBefore && d.getElementById('block-marker') && /Zwischenname/.test(q('#route-info').textContent));
+
+  // Abschluss ist gesperrt, solange Höhen laden
+  var release; c.demGate.p = new Promise(function (r) { release = r; });
+  var DEM = await win.eval("import(" + JSON.stringify(new URL('../js/dem.js', location.href).href) + ")"); DEM.clearCache();
+  c.click(47.22, 11.45); await wait(300);
+  ok(t + 'solange Höhen ermittelt werden, ist der Abschluss gesperrt und nennt den Grund; Statusleiste „wird berechnet“ bzw. „Höhen werden ermittelt“',
+    role('finish').disabled && /Höhen/.test(role('finish-note').textContent) && /Höhen werden ermittelt/.test(role('status').textContent), role('finish-note').textContent + ' | ' + role('status').textContent);
+  c.demGate.p = null; release();
+  await until(function () { return !role('finish').disabled; }, 5000);
+  ok(t + 'nach den Höhen ist der Abschluss wieder möglich', !role('finish').disabled && !role('finish-note').textContent);
+
   // Rückgängig und Wiederholen per Knopf und Tastatur
   role('undo').click(); await wait(100);
-  ok(t + 'Rückgängig entfernt den letzten Punkt', c.wps().length === 2 && c.legs().length === 1);
+  ok(t + 'Rückgängig entfernt den letzten Punkt', c.wps().length === 3 && c.legs().length === 2);
   role('redo').click(); await wait(100);
-  ok(t + 'Wiederholen bringt ihn zurück', c.wps().length === 3);
+  ok(t + 'Wiederholen bringt ihn zurück', c.wps().length === 4);
   d.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true })); await wait(100);
+  ok(t + 'Strg+Z wirkt wie Rückgängig', c.wps().length === 3 && !role('redo').disabled);
   d.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'y', ctrlKey: true, bubbles: true })); await wait(100);
-  ok(t + 'Strg+Z und Strg+Y wirken wie die Knöpfe', c.wps().length === 3 && !role('redo').disabled === false);
+  ok(t + 'Strg+Y wirkt wie Wiederholen', c.wps().length === 4 && role('redo').disabled);
+  role('undo').click(); await wait(100);   // zurück auf drei Punkte für den weiteren Ablauf
+
+  // Punkt per Knopf in der Kartenmitte (Tastatur)
+  role('center').click(); await wait(100);
+  var mid = c.PL.debugState().plan.waypoints[3];
+  ok(t + '„Punkt in Kartenmitte setzen“ hängt einen Punkt im sichtbaren Kartenbereich an', c.wps().length === 4 && map.getBounds().contains([mid.lat, mid.lon]));
+  role('undo').click(); await wait(100);
 
   // Routing: vierter Punkt mit Dienst-Attrappe
   planner.querySelector('input[value="route"]').click(); await wait(50);
   c.click(47.22, 11.44);
   var routed = await until(function () { var r = c.PL.debugState().results; return r.length === 3 && r[2].state === 'ready' && r[2].provider === 'brouter' && /BRouter/.test(role('notes').textContent); }, 4000);
   ok(t + 'Routing-Abschnitt: Dienst-Attrappe liefert die Linie mit Höhen, Abschnitt als Routing gezeichnet, Hinweis nennt BRouter',
-    routed && c.legs()[2] && /mr-plan-leg--route/.test(c.legs()[2].options.className) && c.PL.debugState().results[2].elevation === 'service' && c.PL.debugState().results[2].points.length >= 5 && /BRouter/.test(role('notes').textContent), role('notes').textContent);
+    routed && c.legs()[2] && /mr-plan-leg--route/.test(c.legs()[2].options.className) && c.PL.debugState().results[2].elevation === 'service' && c.PL.debugState().results[2].points.length >= 5, role('notes').textContent);
   await until(function () { return /BRouter/.test(q('#route-info').textContent); }, 2000);
   ok(t + 'Routeninfo nennt Wegführung und Höhenquellen', /Wegführung: 1 Abschnitt mit Routing über BRouter/.test(q('#route-info').textContent) && /2 Abschnitte als Luftlinie/.test(q('#route-info').textContent), q('#route-info').textContent.slice(0, 600));
 
@@ -120,29 +154,37 @@ async function desktop() {
   ok(t + 'Abschluss ist möglich, der fehlgeschlagene Abschnitt zählt als vorläufige Luftlinie', !role('finish').disabled);
   role('issues').querySelector('[data-role="use-straight"]').click();
   await until(function () { return c.PL.debugState().plan.legs[3].mode === 'straight' && c.PL.debugState().results[3].state === 'ready'; }, 3000);
-  ok(t + '„Luftlinie verwenden“ schaltet den Abschnitt um, der Hinweis verschwindet', c.PL.debugState().plan.legs[3].mode === 'straight' && !role('issues').textContent && /mr-plan-leg--straight/.test(c.legs()[3].options.className));
+  ok(t + '„Luftlinie verwenden“ schaltet den Abschnitt um, der Hinweis verschwindet', c.PL.debugState().plan.legs[3].mode === 'straight' && !/Routing nicht möglich/.test(role('issues').textContent) && /mr-plan-leg--straight/.test(c.legs()[3].options.className));
 
-  // Abschnitt anklicken: Punkt einfügen; Modus je Abschnitt
-  var leg0 = c.legs()[0];
-  leg0.fire('click', { latlng: c.L.latLng(47.205, 11.405) });
+  // Abschnitt anklicken (breite Trefferfläche): Punkt einfügen; Modus je Abschnitt
+  c.hits()[0].fire('click', { latlng: c.L.latLng(47.205, 11.405) });
   await wait(100);
   var pop = c.lastPop();
   ok(t + 'Klick auf einen Abschnitt öffnet das Abschnitts-Popup mit Einfügen und Moduswechsel', pop && /Abschnitt 1 von 4/.test(pop.textContent) && /Luftlinie/.test(pop.textContent) && pop.querySelector('[data-role="insert"]') && pop.querySelector('[data-role="mode"]').textContent === 'Mit Routing berechnen', pop && pop.textContent);
-  pop.querySelector('[data-role="insert"]').click(); await wait(150);
+  // Ein Klick auf die Karte, der nur das offene Popup schließt, setzt keinen Punkt
+  var nBefore = c.wps().length;
+  c.click(47.18, 11.38); await wait(150);
+  ok(t + 'Klick neben ein offenes Popup schließt es, ohne einen Punkt zu setzen', c.wps().length === nBefore);
+  c.hits()[0].fire('click', { latlng: c.L.latLng(47.205, 11.405) }); await wait(100);
+  c.lastPop().querySelector('[data-role="insert"]').click(); await wait(150);
   var st = c.PL.debugState();
   ok(t + 'Punkt eingefügt: sechs Punkte, neuer Punkt an zweiter Stelle, beide Teile Luftlinie', c.wps().length === 6 && Math.abs(st.plan.waypoints[1].lat - 47.205) < 1e-6 && st.plan.legs[0].mode === 'straight' && st.plan.legs[1].mode === 'straight');
-  c.legs()[1].fire('click', { latlng: c.L.latLng(47.2075, 11.4075) }); await wait(100);
+  c.hits()[1].fire('click', { latlng: c.L.latLng(47.2075, 11.4075) }); await wait(100);
   c.lastPop().querySelector('[data-role="mode"]').click();
   await until(function () { return c.PL.debugState().plan.legs[1].mode === 'route'; }, 2000);
   ok(t + 'Moduswechsel je Abschnitt: Abschnitt 2 jetzt Routing', c.PL.debugState().plan.legs[1].mode === 'route');
 
   // Punkt anklicken: entfernen; Punkt ziehen
   c.wps()[1].fire('click'); await wait(100);
+  ok(t + 'ein Klick direkt nach dem Zeichnen (zweiter Klick eines Doppelklicks) öffnet kein Punkt-Popup', !c.lastPop() || !c.d.querySelector('.leaflet-popup .mr-plan-pop [data-role="remove"]'));
+  await wait(500);
+  c.wps()[1].fire('click'); await wait(100);
   pop = c.lastPop();
   ok(t + 'Klick auf einen Punkt öffnet das Punkt-Popup mit Koordinaten und „Punkt entfernen“', pop && /Punkt 2/.test(pop.textContent) && /47,20500° N/.test(pop.textContent) && pop.querySelector('[data-role="remove"]'), pop && pop.textContent);
   pop.querySelector('[data-role="remove"]').click(); await wait(150);
   ok(t + 'Punkt entfernt: fünf Punkte', c.wps().length === 5 && c.legs().length === 4);
   var m1 = c.wps()[1];
+  ok(t + 'Wegpunkte sind beschriftet (Tastatur, Screenreader)', /Punkt 2 von 5/.test(m1.getElement().getAttribute('aria-label') || ''), m1.getElement().getAttribute('aria-label'));
   m1.setLatLng([47.212, 11.412]); m1.fire('drag'); m1.fire('dragend');
   await wait(300);
   var p1 = c.PL.debugState().plan.waypoints[1];
@@ -164,8 +206,8 @@ async function desktop() {
   // Abschluss
   await until(function () { return !role('finish').disabled; }, 5000);
   role('finish').click(); await wait(600);
-  ok(t + 'Abschluss: Planung beendet, Route gezeichnet, Planer verborgen, Knöpfe „Weiter planen“, „Route entfernen“, „Speichern“, „Als GPX herunterladen“',
-    !d.body.classList.contains('mr-planning') && planner.hidden && q('path.mr-route-line') && c.wps().length === 0 && c.legs().length === 0 &&
+  ok(t + 'Abschluss: Planung beendet, Route gezeichnet, Planer verborgen, Doppelklick-Zoom wieder an, Knöpfe „Weiter planen“, „Route entfernen“, „Speichern“, „Als GPX herunterladen“',
+    !d.body.classList.contains('mr-planning') && planner.hidden && q('path.mr-route-line') && c.wps().length === 0 && c.legs().length === 0 && map.doubleClickZoom.enabled() &&
     !btnPlan.hidden && btnPlan.textContent === 'Weiter planen' && !btnClear.hidden && !btnSave.hidden && !btnDl.hidden && !btnLoad.hidden && btnLoad.textContent === 'Andere GPX laden');
   ok(t + 'nach dem Abschluss: Vollbreiten-Panel wie bei einer geladenen Datei, Statusleiste „geplant“', q('#route-bar').classList.contains('mr-routebar--wide') && /geplant/.test(c.statusText()) && /Testtour/.test(q('#route-info').textContent), c.statusText());
   ok(t + 'Popup der Routenlinie nennt die Planung und dass nur die Punkte an den Routingdienst gingen', (function () { q('path.mr-route-line').dispatchEvent(new win.MouseEvent('click', { bubbles: true })); var p = q('.leaflet-popup'); return p && /Geplante Route/.test(p.textContent) && /Routingdienst/.test(p.textContent); })());
@@ -179,7 +221,7 @@ async function desktop() {
   win.URL.createObjectURL = origCreate;
   ok(t + 'GPX-Download enthält Track mit Höhen, Namen und die Planung als Erweiterung', /<trk>/.test(gpxText) && /<ele>/.test(gpxText) && /<name>Testtour<\/name>/.test(gpxText) && /<mr:plan>/.test(gpxText) && (gpxText.match(/<mr:via /g) || []).length === 5 && /creator="Mountain Radar"/.test(gpxText), gpxText.slice(0, 300));
 
-  // Speichern, öffnen, weiterplanen
+  // Speichern, öffnen, weiterplanen (ohne neue Abfragen), abbrechen (gespeicherte Route bleibt geöffnet)
   btnSave.click();
   var savedOk = await until(function () { return !q('#route-saved').hidden && /Testtour/.test(q('#route-saved-list').textContent); }, 4000);
   ok(t + 'Speichern legt die geplante Route unter „Meine Routen“ ab', savedOk && btnSave.hidden, q('#route-saved-list').textContent);
@@ -189,22 +231,42 @@ async function desktop() {
   openBtn.click();
   await until(function () { return !q('#route-info').hidden && /Testtour/.test(q('#route-info').textContent); }, 4000);
   ok(t + 'gespeicherte geplante Route geöffnet: Planung erkannt, „Weiter planen“ und Download sichtbar, Info nennt die Wegpunkte', btnPlan.textContent === 'Weiter planen' && !btnDl.hidden && /5 Wegpunkte/.test(q('#route-info').textContent), q('#route-info').textContent.slice(0, 200));
+  var lenSaved = /Länge(\d+,\d) km/.exec(q('#route-info').textContent);
+  routingCalls = 0;
+  btnPlan.click(); await wait(400);
+  ok(t + '„Weiter planen“ stellt die fünf Wegpunkte und den Namen wieder her, übernimmt die Abschnitte ohne neue Routing-Abfrage, „Abbrechen“ statt „Verwerfen“',
+    d.body.classList.contains('mr-planning') && c.wps().length === 5 && c.legs().length === 4 && role('name').value === 'Testtour' && routingCalls === 0 &&
+    c.PL.debugState().results.every(function (r) { return r.state === 'ready'; }) && role('cancel').textContent === 'Abbrechen', 'Abfragen ' + routingCalls);
+  role('cancel').click(); await wait(400);
+  ok(t + '„Abbrechen“ kehrt zur gespeicherten Route zurück (geöffnet, gleiche Länge, „Geöffnet“ in Meine Routen)', !d.body.classList.contains('mr-planning') && !q('#route-info').hidden && btnPlan.textContent === 'Weiter planen' && q('path.mr-route-line') &&
+    lenSaved && q('#route-info').textContent.indexOf('Länge' + lenSaved[1] + ' km') >= 0 && /Geöffnet/.test(q('#route-saved-list').textContent) && btnSave.hidden, q('#route-info').textContent.slice(0, 120));
   btnPlan.click(); await wait(300);
-  ok(t + '„Weiter planen“ stellt die fünf Wegpunkte und den Namen wieder her', d.body.classList.contains('mr-planning') && c.wps().length === 5 && c.legs().length === 4 && role('name').value === 'Testtour');
-  role('cancel').click(); await wait(300);
-  ok(t + '„Verwerfen“ beendet die Planung und entfernt die Route', !d.body.classList.contains('mr-planning') && q('#route-info').hidden && btnPlan.textContent === 'Route planen' && c.wps().length === 0);
+  role('finish').click(); await wait(400);
+  ok(t + 'Weiter planen und ohne Änderung abschließen: die gespeicherte Route bleibt „Geöffnet“, kein doppeltes Speichern', /Geöffnet/.test(q('#route-saved-list').textContent) && btnSave.hidden);
+  btnClear.click(); await wait(200);
   var delBtn = Array.prototype.filter.call(q('#route-saved-list').querySelectorAll('button'), function (b) { return b.textContent === 'Löschen'; })[0];
   delBtn.click(); await until(function () { return q('#route-saved').hidden; }, 3000);
 
-  // Planung bei geladener Datei: Rückfrage, Datei wird ersetzt
+  // Planung bei geladener Datei: beginnt leer, „Abbrechen“ bringt die Datei zurück
   var input = q('#route-file'), dt = new win.DataTransfer();
   dt.items.add(new win.File([GPX], 'datei.gpx', { type: 'application/gpx+xml' }));
   input.files = dt.files; input.dispatchEvent(new win.Event('change', { bubbles: true }));
   await until(function () { return /Dateiroute/.test(q('#route-info').textContent); }, 4000);
   ok(t + 'geladene Datei: „Route planen“ (nicht „Weiter planen“), kein Download-Knopf', btnPlan.textContent === 'Route planen' && btnDl.hidden);
-  var asked = false; win.confirm = function () { asked = true; return true; };
   btnPlan.click(); await wait(200);
-  ok(t + '„Route planen“ bei geladener Datei fragt nach und beginnt leer', asked && d.body.classList.contains('mr-planning') && c.wps().length === 0 && q('#route-info').hidden);
+  ok(t + '„Route planen“ bei geladener Datei beginnt leer, die Datei verschwindet vorerst', d.body.classList.contains('mr-planning') && c.wps().length === 0 && q('#route-info').hidden && !q('path.mr-route-line'));
+  c.click(47.30, 11.30); await wait(100);
+  role('cancel').click(); await wait(300);
+  ok(t + '„Abbrechen“ bringt die geladene Datei zurück', !d.body.classList.contains('mr-planning') && /Dateiroute/.test(q('#route-info').textContent) && q('path.mr-route-line'));
+
+  // Während der Planung eine andere Datei laden: Rückfrage; abgelehnt läuft die Planung weiter
+  btnPlan.click(); await wait(200);
+  c.click(47.30, 11.30); await wait(100);
+  win.confirm = function () { return false; };
+  dt = new win.DataTransfer(); dt.items.add(new win.File([GPX], 'zwei.gpx', { type: 'application/gpx+xml' }));
+  input.files = dt.files; input.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(400);
+  ok(t + 'Datei laden während der Planung: nach Ablehnen der Rückfrage läuft die Planung weiter', d.body.classList.contains('mr-planning') && c.wps().length === 1);
+  win.confirm = function () { return true; };
   role('cancel').click(); await wait(200);
   c.f.remove();
 }
@@ -214,19 +276,31 @@ async function mobile() {
   d.querySelector('.mr-sheet__handle').click(); await wait(400);
   ok(t + 'Sheet vor der Planung geöffnet', main.dataset.sheet !== 'peek', main.dataset.sheet);
   q('#route-plan').click(); await wait(400);
-  ok(t + 'Planung gibt die Karte frei (Sheet auf „peek“), Klasse mr-planning gesetzt', main.dataset.sheet === 'peek' && d.body.classList.contains('mr-planning'));
+  var bar = q('.mr-planbar');
+  ok(t + 'Planung gibt die Karte frei (Sheet auf „peek“), Griff zeigt den Zustand, Planerleiste auf der Karte sichtbar', main.dataset.sheet === 'peek' && d.body.classList.contains('mr-planning') &&
+    /Route planen/.test(q('.mr-sheet__title').textContent) && bar && win.getComputedStyle(bar).display !== 'none', q('.mr-sheet__title').textContent);
   q('#route-planner').querySelector('input[value="straight"]').click(); await wait(50);
   c.click(47.20, 11.40); c.click(47.21, 11.41);
-  await until(function () { return c.wps().length === 2 && !q('#route-info').hidden; }, 3000);
-  ok(t + 'zwei Punkte per Tippen, Route vorhanden', c.wps().length === 2 && c.legs().length === 1 && /Länge/.test(q('#route-info').textContent));
-  var small = Array.prototype.filter.call(q('#route-planner').querySelectorAll('button, input[type=text]'), function (b) { return !b.hidden && b.offsetParent !== null && b.getBoundingClientRect().height < 44; });
-  d.querySelector('.mr-sheet__handle').click(); await wait(400);
-  small = Array.prototype.filter.call(q('#route-planner').querySelectorAll('button, input[type=text]'), function (b) { return !b.hidden && b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().height < 44; });
+  await until(function () { return c.wps().length === 2 && !q('#route-info').hidden && !bar.querySelector('[data-role="bar-finish"]').disabled; }, 4000);
+  var br = bar.getBoundingClientRect(), sheetTop = d.querySelector('main > aside').getBoundingClientRect().top;
+  ok(t + 'Leiste zeigt Punkte und Länge, liegt über dem Sheet und in der Bildschirmbreite; Knöpfe mindestens 44 px', /2 Punkte · \d/.test(bar.textContent) && br.bottom <= sheetTop + 1 && br.left >= 0 && br.right <= 390 &&
+    Array.prototype.every.call(bar.querySelectorAll('button'), function (b) { return b.getBoundingClientRect().height >= 44; }), bar.textContent + ' ' + JSON.stringify(br) + ' / ' + sheetTop);
+  ok(t + 'Griff des Sheets nennt Punkte und Länge', /Route planen · 2 Punkte · \d/.test(q('.mr-sheet__title').textContent), q('.mr-sheet__title').textContent);
+  bar.querySelector('[data-role="bar-more"]').click(); await wait(500);
+  var rb = q('#route-bar').getBoundingClientRect(), wx = q('#wx-card').getBoundingClientRect();
+  ok(t + '„Mehr“ öffnet das Sheet; der Planer steht vor Wetter und Sperrungen', main.dataset.sheet === 'half' && rb.top < wx.top && !q('#route-planner').hidden, rb.top + ' / ' + wx.top);
+  var small = Array.prototype.filter.call(q('#route-planner').querySelectorAll('button, input[type=text]'), function (b) { return !b.hidden && b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().height < 44; });
   ok(t + 'Touch-Ziele im Planer mindestens 44 px', small.length === 0, small.map(function (b) { return b.textContent + ':' + b.getBoundingClientRect().height; }).join(', '));
-  ok(t + 'Wegpunkt-Marker mindestens 26 px und beschriftet', c.wps().every(function (m) { var e = m.getElement(); return e && e.getBoundingClientRect().width >= 26 && /^[12]$/.test(e.textContent.trim()); }));
-  await until(function () { return !role('finish').disabled; }, 5000);
-  role('finish').click(); await wait(500);
-  ok(t + 'Abschluss zeichnet die Route, kein Vollbreiten-Panel mobil', q('path.mr-route-line') && !q('#route-bar').classList.contains('mr-routebar--wide') && !d.body.classList.contains('mr-planning'));
+  ok(t + 'Wegpunkt-Marker mindestens 26 px und beschriftet; Abschnitte mit breiter Trefferfläche', c.wps().every(function (m) { var e = m.getElement(); return e && e.getBoundingClientRect().width >= 26 && /^[12]$/.test(e.textContent.trim()); }) &&
+    parseFloat(win.getComputedStyle(c.hits()[0].getElement()).strokeWidth) >= 24);
+  d.querySelector('.mr-sheet__handle').click(); await wait(300);
+  bar.querySelector('[data-role="bar-undo"]').click(); await wait(150);
+  ok(t + 'Rückgängig in der Leiste wirkt', c.wps().length === 1);
+  c.click(47.21, 11.41);
+  await until(function () { return !bar.querySelector('[data-role="bar-finish"]').disabled; }, 4000);
+  bar.querySelector('[data-role="bar-finish"]').click(); await wait(500);
+  ok(t + '„Fertig“ in der Leiste schließt ab: Route gezeichnet, Leiste weg, Griff wieder „Wetter und Sperrungen“, kein Vollbreiten-Panel mobil',
+    q('path.mr-route-line') && !q('#route-bar').classList.contains('mr-routebar--wide') && !d.body.classList.contains('mr-planning') && win.getComputedStyle(bar).display === 'none' && q('.mr-sheet__title').textContent === 'Wetter und Sperrungen');
   q('#route-clear').click(); await wait(200);
   c.f.remove();
 }

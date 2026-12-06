@@ -565,7 +565,8 @@ footer a { color: var(--accent); }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routeprofile { order: 1; grid-column: 1 / -1; }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routesummary:not([hidden]) { display: flex; order: 2; grid-column: 1 / -1; }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-planner:not([hidden]) { display: flex; order: 0; grid-column: 1 / -1; }   /* Tourenplaner (TP-1) zuoberst über die ganze Breite */
-  .mr-floating.mr-planning .mr-routebar__details { max-height: min(34vh, 300px); }   /* während der Planung bleibt mehr Karte frei; die Details scrollen */
+  .mr-floating.mr-planning .mr-routebar__details { max-height: min(34vh, 300px); }   /* Planer am unteren Rand (nur bei ausgeblendeter linker Spalte): mehr Karte frei */
+  .mr-floating.mr-planning aside > .mr-routebar .mr-routebar__details { max-height: none; overflow: visible; padding-top: var(--mr-space-sm); border-top: 1px solid var(--mr-line); }   /* Planer in der linken Spalte: die Spalte scrollt */
   .mr-floating.mr-aside-collapsed .leaflet-top.leaflet-left { left: calc(var(--mr-float-gap) + 32px); }
   .mr-floating .leaflet-top.leaflet-left .leaflet-control { margin: var(--mr-float-gap) 0 0; }
   .mr-floating .leaflet-top.leaflet-right { bottom: calc(var(--mr-space-xl) + var(--mr-panel-h, 0px)); }
@@ -815,10 +816,10 @@ path.mr-route-hit { stroke: var(--mr-surface); stroke-width: 3px; stroke-dasharr
    lassen Klicks durch, damit Punkte auch in Schutzgebieten oder auf Sperrungen gesetzt werden können. Nur Tokens, hell und dunkel. */
 .mr-planning #map, .mr-planning .leaflet-container { cursor: crosshair; }
 .mr-planning .leaflet-interactive:not(.mr-plan-interactive) { pointer-events: none !important; }
-.mr-plan-wp { display: flex; align-items: center; justify-content: center; border: 2px solid var(--mr-surface); border-radius: 50%; background: var(--mr-route); color: var(--mr-on-primary); box-shadow: 0 0 0 1px var(--mr-line), var(--mr-shadow-sm); font-family: var(--mr-font-sans); font-size: var(--mr-text-xs); font-weight: 700; line-height: 1; cursor: grab; }
+.mr-plan-wp { display: flex; align-items: center; justify-content: center; border: 2px solid var(--mr-surface); border-radius: 50%; background: var(--mr-route); color: var(--mr-surface); box-shadow: 0 0 0 1px var(--mr-line), var(--mr-shadow-sm); font-family: var(--mr-font-sans); font-size: var(--mr-text-xs); font-weight: 700; line-height: 1; cursor: grab; }   /* Nummer in --mr-surface: hell weiß auf Violett, dunkel dunkel auf hellem Violett (Kontrast in beiden Modi) */
 .mr-plan-wp span { pointer-events: none; }
 .mr-plan-wp--start { background: var(--mr-success); }
-.mr-plan-wp--end { background: var(--mr-text); color: var(--mr-surface); }
+.mr-plan-wp--end { background: var(--mr-text); }
 .mr-plan-wp.leaflet-drag-target, .mr-planning .leaflet-dragging .mr-plan-wp { cursor: grabbing; }
 .mr-plan-wp:focus-visible { outline: 2px solid var(--mr-link); outline-offset: 2px; }
 path.mr-plan-casing { stroke: var(--mr-surface); stroke-width: 10px; stroke-opacity: .9; fill: none; }
@@ -826,6 +827,17 @@ path.mr-plan-leg { stroke: var(--mr-route); stroke-width: 5px; fill: none; curso
 path.mr-plan-leg--straight { stroke-dasharray: 12 8; }
 path.mr-plan-leg.is-pending { stroke: var(--mr-text-muted); stroke-dasharray: 3 9; }
 path.mr-plan-leg.is-failed { stroke: var(--mr-text-muted); stroke-dasharray: 2 6; stroke-width: 4px; }
+path.mr-plan-hit { stroke: transparent; stroke-width: 18px; fill: none; cursor: pointer; }   /* unsichtbare Trefferfläche über dem Abschnitt */
+@media (pointer: coarse), (max-width: 820px) { path.mr-plan-hit { stroke-width: 28px; } }
+/* Planerleiste auf der Karte (nur mobil): Zustand, Rückgängig, Mehr (öffnet das Sheet), Fertig. Liegt unten links über der Quellenangabe; die Legende tritt währenddessen zurück. */
+.mr-planbar { display: none; }
+@media (max-width: 820px) {
+  .mr-planbar:not([hidden]) { display: flex; flex-direction: column; gap: var(--mr-space-xs); width: calc(100vw - 2 * var(--mr-space-sm)); margin: 0 0 calc(var(--mr-space-lg) + var(--mr-space-xs)) var(--mr-space-sm) !important; padding: var(--mr-space-sm); border: 1px solid var(--mr-line); border-radius: var(--mr-radius-lg); background: var(--mr-surface); color: var(--mr-text); box-shadow: var(--mr-shadow-md); font-family: var(--mr-font-sans); }
+  .mr-planbar__status { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mr-planbar__actions { display: flex; gap: var(--mr-space-xs); }
+  .mr-planbar__actions button { flex: 1 1 0; min-height: 44px; padding: var(--mr-space-xs) var(--mr-space-sm); border-radius: var(--mr-radius-md); font-weight: 500; }
+  .mr-planning .leaflet-bottom.leaflet-right .kl-card { display: none; }
+}
 .mr-planner__name { display: flex; flex-direction: column; gap: var(--mr-space-2xs); }
 .mr-planner__name input { min-height: calc(var(--mr-space-xl) + var(--mr-space-sm)); padding: var(--mr-space-xs) var(--mr-space-sm); border: 1px solid var(--mr-line); border-radius: var(--mr-radius-sm); background: var(--mr-surface); color: var(--mr-text); font: inherit; }
 .mr-planner__name input:focus-visible { outline: 2px solid var(--mr-route); outline-offset: 2px; }

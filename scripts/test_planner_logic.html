@@ -200,7 +200,7 @@ test('legSummary und sourceNotes: Zählung je Zustand, Wegführung und Höhen al
   var s = P.legSummary(plan, res);
   eq([s.legs, s.pending, s.failed, s.ready, s.route, s.straight], [3, 0, 1, 2, 2, 1]);
   eq(s.providers, { brouter: 1 });
-  eq(s.elevation, { service: 1, dem: 0, partial: 1, none: 0, pending: 0 });
+  eq(s.elevation, { service: 1, saved: 0, dem: 0, partial: 1, none: 0, pending: 0 });
   eq(s.demSources, ['copernicus']);
   var notes = P.sourceNotes(plan, res);
   eq(notes.length, 2);
@@ -228,9 +228,66 @@ test('statusLine, hintText, waypointLabel, legLabel, plannedStatus', function ()
 });
 
 test('Texte: Datenschutz nennt die Dienste und dass keine Datei übertragen wird; Methodentext; zu lang', function () {
-  eq(/brouter\.de/.test(P.PRIVACY_TEXT) && /routing\.openstreetmap\.de/.test(P.PRIVACY_TEXT) && /Keine Datei/.test(P.PRIVACY_TEXT), true);
+  eq(/brouter\.de/.test(P.PRIVACY_TEXT) && /routing\.openstreetmap\.de/.test(P.PRIVACY_TEXT) && /Keine Datei/.test(P.PRIVACY_TEXT) && /protokolliert/.test(P.PRIVACY_TEXT), true);
   eq(/5 m/.test(P.elevationMethodText(5)) && /Höhenmodell/.test(P.elevationMethodText(5)), true);
   eq(/100 km/.test(P.TOO_LONG_TEXT), true);
+  eq(P.FIX_THE_MAP_URL, 'https://www.openstreetmap.org/fixthemap');
+});
+
+test('joinEnds: Verbindungsstück zum gesetzten Punkt, Höhe nur bis 25 m übernommen, sonst unbekannt (nie erfunden)', function () {
+  var road = [{ lat: 47.2, lon: 11.4, ele: 1000 }, { lat: 47.21, lon: 11.4, ele: 1100 }];
+  var close = { lat: 47.2 - 10 / 111195, lon: 11.4 }, far = { lat: 47.21 + 300 / 111195, lon: 11.4 };   // 10 m vor dem Weganfang, 300 m hinter dem Wegende
+  var r = P.joinEnds(road, close, far, 2);
+  eq(r.points.length, 4);
+  eq(r.points[0].ele, 1000);   // 10 m: Höhe des Wegpunkts
+  eq(r.points[3].ele, null);   // 300 m: unbekannt
+  near(r.offRoadM, 310, 1);
+  var none = P.joinEnds(road, road[0], road[1], 2);
+  eq([none.points.length, none.offRoadM], [2, 0]);
+  eq(road.length, 2);   // Eingabe unverändert
+});
+
+test('splitTrack: Track an den Wegpunkten teilen (auch Rundtour), null wenn ein Wegpunkt nicht auf dem Track liegt', function () {
+  var track = [A, { lat: 47.205, lon: 11.405 }, B, { lat: 47.215, lon: 11.42 }, C].map(function (p, i) { return { lat: p.lat, lon: p.lon, ele: 1000 + i }; });
+  var plan = { waypoints: [A, B, C], legs: [{ mode: 'route' }, { mode: 'straight' }] };
+  var parts = P.splitTrack(plan, track);
+  eq(parts.length, 2);
+  eq(parts[0].map(function (p) { return p.ele; }), [1000, 1001, 1002]);
+  eq(parts[1].map(function (p) { return p.ele; }), [1002, 1003, 1004]);
+  eq(P.splitTrack({ waypoints: [A, D, C], legs: [{ mode: 'route' }, { mode: 'route' }] }, track), null);   // D liegt nicht auf dem Track
+  eq(P.splitTrack({ waypoints: [B, C], legs: [{ mode: 'route' }] }, track), null);   // Start ist nicht der Anfang der Datei
+  var loop = track.concat([{ lat: 47.21, lon: 11.43, ele: 1005 }, { lat: A.lat, lon: A.lon, ele: 1006 }]);
+  var lp = P.splitTrack({ waypoints: [A, C, A], legs: [{ mode: 'route' }, { mode: 'route' }] }, loop);
+  eq([lp.length, lp[0].length, lp[1][lp[1].length - 1].ele], [2, 5, 1006]);   // Rundtour: das Ziel ist der letzte Trackpunkt am Start
+  eq(P.splitTrack(plan, [A]), null);
+});
+
+test('finishBlockedText und isSettled: gesperrt unter zwei Punkten, solange Routing oder Höhen laufen', function () {
+  var plan = { waypoints: [A, B], legs: [{ mode: 'straight' }] };
+  var eleWait = ready([{ lat: 47.2, lon: 11.4, ele: null }, { lat: 47.21, lon: 11.41, ele: null }], { mode: 'straight', provider: null, elevation: 'pending' });
+  eq(/zwei Punkte/.test(P.finishBlockedText({ waypoints: [A], legs: [] }, [])), true);
+  eq(/Routing/.test(P.finishBlockedText(plan, [{ state: 'pending', elevation: 'pending', demSources: [] }])), true);
+  eq(/Höhen/.test(P.finishBlockedText(plan, [eleWait])), true);
+  eq(P.isSettled(plan, [eleWait]), false);
+  eq(P.finishBlockedText(plan, [ready([{ lat: 47.2, lon: 11.4, ele: 1 }, { lat: 47.21, lon: 11.41, ele: 2 }], { mode: 'straight', elevation: 'dem' })]), '');
+  eq(P.plannedStatus(plan, [eleWait], { lengthM: 1000 }), { state: 'loading', text: '2 Wegpunkte · 1,0 km · geplant · Höhen werden ermittelt' });
+});
+
+test('shortStatus: Griff des Sheets und mobile Leiste', function () {
+  var plan = { waypoints: [A, B], legs: [{ mode: 'straight' }] };
+  eq(P.shortStatus(P.emptyPlan(), [], null), 'Route planen · Punkt auf die Karte setzen');
+  eq(P.shortStatus(plan, [ready([{ lat: 47.2, lon: 11.4, ele: 1 }, { lat: 47.21, lon: 11.41, ele: 2 }], { elevation: 'dem' })], { lengthM: 7200 }), 'Route planen · 2 Punkte · 7,2 km');
+  eq(P.shortStatus(plan, [{ state: 'pending', elevation: 'pending', demSources: [] }], null), 'Route planen · 2 Punkte · wird berechnet');
+});
+
+test('sourceNotes: übernommene Abschnitte und Punkte abseits der Wege', function () {
+  var plan = { waypoints: [A, B, C], legs: [{ mode: 'route' }, { mode: 'route' }] };
+  var res = [ready([{ lat: 47.2, lon: 11.4, ele: 1 }, { lat: 47.21, lon: 11.41, ele: 2 }], { provider: 'saved', elevation: 'saved' }),
+    ready([{ lat: 47.21, lon: 11.41, ele: 2 }, { lat: 47.22, lon: 11.43, ele: 3 }], { offRoadM: 120 })];
+  var notes = P.sourceNotes(plan, res);
+  eq(notes[0], 'Wegführung: 1 Abschnitt mit Routing aus der gespeicherten Route übernommen; 1 Abschnitt mit Routing über BRouter (Profil hiking-mountain).');
+  eq(notes[1], 'Gesetzte Punkte abseits der Wege: zusammen 120 m als gerade Verbindung zum nächsten Weg ergänzt.');
+  eq(notes[2], 'Höhen: 1 Abschnitt aus dem Routingdienst; 1 Abschnitt aus der gespeicherten Route. Modellwerte, keine Messung vor Ort.');
 });
 
 var passed = results.filter(function (r) { return r.ok; }).length;

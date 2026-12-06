@@ -233,8 +233,9 @@ scripts/test_build_geojson.py
 | **Antwort** | BRouter: GeoJSON `FeatureCollection` mit einer `LineString` (Koordinaten `[lon, lat, ele]`) und `properties` (`track-length`, `filtered ascend`, `plain-ascend`, `total-time`, `messages`); Fehler als Klartext mit Status 400 oder 500 (z. B. `datafile W30_N20.rd5 not found`, `no track found`). OSRM: JSON mit `code` (`Ok`, `NoRoute`, `NoSegment`), `routes[0].geometry.coordinates`, `distance` |
 | **Gemessen (05.12.2026)** | Beide antworten aus dem Browser mit `Access-Control-Allow-Origin: *`; BRouter Igls–Patscherkofel in unter einer Sekunde; Punkt im Atlantik: Status 400 „datafile … not found“ |
 | **Lizenzsituation** | Daten: OpenStreetMap-Mitwirkende, ODbL 1.0 ✅ (Namensnennung in der Fußzeile). BRouter: MIT; brouter.de ist ein Community-Server ohne Schlüssel und ohne Garantie. FOSSGIS: freie Nutzung in angemessenem Umfang, keine Massenabfragen, Namensnennung |
-| **Datenschutz** | Es gehen nur die beiden Endpunkte eines Abschnitts (6 Nachkommastellen) an den Dienst, nie eine Datei, nie die fertige Route; nur im Modus „Routing auf Wegen“ und nur bei Bedarf (Zwischenspeicher je Abschnitt in der Sitzung). Hinweis im Planer; Entscheidung E19 in ROUTE_INTELLIGENCE_PLAN |
-| **Grenzen** | Abschnitte über 100 km gehen nicht an den Dienst; Zeitüberschreitung 30 s; höchstens 60 Wegpunkte je Route; keine Wahl des Profils in der Oberfläche (Skitour, Rad als eigenes Paket) |
+| **Datenschutz** | Es gehen nur die beiden Endpunkte eines Abschnitts (6 Nachkommastellen) an den Dienst, nie eine Datei, nie die fertige Route; nur im Modus „Routing auf Wegen“ und nur bei Bedarf (Zwischenspeicher je Abschnitt in der Sitzung; „Weiter planen“ übernimmt die Abschnitte einer gespeicherten Route ohne neuen Abruf). Die FOSSGIS protokolliert jede Anfrage (Nutzungsbedingungen); das steht im Hinweis des Planers. Entscheidung E19 in ROUTE_INTELLIGENCE_PLAN |
+| **Nutzungsbedingungen (geprüft 06.12.2026)** | FOSSGIS (routing.openstreetmap.de/about.html, Volltext auf fossgis.de): höchstens eine Anfrage je Sekunde, kein Scraping und keine starke Nutzung, gültiger User-Agent und Referrer (der Browser sendet beides), Namensnennung und Link „fix the map“ (in Fußzeile und Planer). brouter.de: keine Nutzungsregeln veröffentlicht, Server von der FOSSGIS finanziert. Umsetzung: Warteschlange mit höchstens 2 gleichzeitigen Abrufen, Mindestabstand 250 ms (BRouter) bzw. 1,1 s (OSRM) |
+| **Grenzen** | Abschnitte über 100 km gehen nicht an den Dienst; Zeitüberschreitung 20 s (Antwort und Inhalt); höchstens 60 Wegpunkte je Route; keine Wahl des Profils in der Oberfläche (Skitour, Rad als eigenes Paket) |
 | **Priorität** | 🟠 Hoch |
 | **Roadmap-Phase** | Phase 1 (Grundlagen), Arbeitspaket TP-1 |
 | **Zugeordnete Module** | GPX Analyse, Tourenplaner |
@@ -709,7 +710,9 @@ Urheberhinweise: Lucide: Copyright (c) Lucide Contributors 2025; Teile Copyright
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
-| 4.4 | 2026-12-05 | TP-1 Tourenplaner: Routingdienste BRouter (brouter.de, hiking-mountain) und OSRM der FOSSGIS (Ersatz) als neue Quelle mit Lizenz, Datenschutz (nur Endpunkte je Abschnitt), Grenzen und Messung | die swissALTI3D-Kacheln von CT-3a mit; keine neue Datenquelle, gleiche Anfragen an data.geo.admin.ch |
+| 4.5 | 2026-12-06 | TP-1 Prüfung: Nutzungsbedingungen der FOSSGIS eingetragen (höchstens 1 Anfrage je Sekunde, Protokollierung, Link „Fehler in der Karte melden“); Warteschlange im Planer (höchstens 2 parallel, Abstand BRouter 250 ms, OSRM 1,1 s), Zeitgrenze 20 s inklusive Antworttext; brouter.de nennt keine Nutzungsregeln (geprüft 06.12.2026) |
+| 4.4 | 2026-12-05 | TP-1 Tourenplaner: Routingdienste BRouter (brouter.de, hiking-mountain) und OSRM der FOSSGIS (Ersatz) als neue Quelle mit Lizenz, Datenschutz (nur Endpunkte je Abschnitt), Grenzen und Messung |
+| 4.3 | 2026-12-05 | CT-3b: Layer Sonne und Schatten Schweiz nutzt die swissALTI3D-Kacheln von CT-3a mit; keine neue Datenquelle, gleiche Anfragen an data.geo.admin.ch |
 | 4.2 | 2026-12-05 | CT-3a: neue Anfragen an data.geo.admin.ch (STAC und 2-m-Kacheln) für den Layer Hangneigung Schweiz |
 | 4.1 | 2026-12-05 | HN-1: swissALTI3D 2 m (GeoTIFF, LZW, CORS, OGD) als Referenz der Hangneigungsprüfung eingetragen; keine neue Datenquelle der Anwendung |
 | 4.0 | 2026-12-04 | Lawinenlage Österreich: Quellen Salzburg, Steiermark, Oberösterreich, Vorarlberg (Sammeldatei lawinen-warnung.eu) und Kärnten (avalanche.report) mit offener Lizenzfrage |

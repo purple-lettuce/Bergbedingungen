@@ -24,6 +24,9 @@ export const STRAIGHT_STEP_M = 50;          // Abtastung der Luftlinie (auch fü
 export const MAX_LEG_SAMPLES = 400;         // je Abschnitt höchstens so viele Höhenabfragen; bei langen Abschnitten wächst der Schritt
 export const HISTORY_LIMIT = 100;
 export const PROVISIONAL_TEXT = 'vorläufig als Luftlinie gezeichnet';
+export const CONNECTOR_ELE_M = 25;          // Verbindungsstück vom gesetzten Punkt zum Weg: Höhe des Wegpunkts nur bis zu diesem Abstand übernehmen, sonst unbekannt
+export const SPLIT_TOLERANCE_M = 3;         // gespeicherte Route an den Wegpunkten teilen: so nah muss ein Trackpunkt am Wegpunkt liegen
+export const NO_ELEVATION_TEXT = 'keine Höhen verfügbar (Routingdienst ohne Höhen, Höhenmodell nicht erreichbar)';
 
 const RAD = Math.PI / 180;
 const EPS = 1e-9;
@@ -204,6 +207,43 @@ export function applyElevations(points, targets, eles) {
 
 // ---------- Zusammenbau der Route ----------
 
+// Verbindungsstücke an einem gerouteten Abschnitt: Der Routingdienst beginnt und endet am nächsten Weg; liegt der gesetzte Punkt weiter als
+// minM entfernt, wird er als gerades Stück ergänzt. Höhe: die des nächsten Wegpunkts, aber nur bis CONNECTOR_ELE_M Abstand; weiter weg ist sie
+// unbekannt (null), damit kein Höhenwert erfunden wird. Ergebnis: neue Punktliste und Länge der Verbindungsstücke { points, offRoadM }.
+export function joinEnds(points, a, b, minM) {
+  var out = points.slice(), first = out[0], last = out[out.length - 1], off = 0, min = minM > 0 ? minM : 2;
+  var da = haversine(a, first), db = haversine(last, b);
+  if (da > min) { out.unshift({ lat: a.lat, lon: a.lon, ele: da <= CONNECTOR_ELE_M ? first.ele : null }); off += da; }
+  if (db > min) { out.push({ lat: b.lat, lon: b.lon, ele: db <= CONNECTOR_ELE_M ? last.ele : null }); off += db; }
+  return { points: out, offRoadM: off };
+}
+
+// Gespeicherte Route an den Wegpunkten in Abschnitte teilen („Weiter planen“, ohne neuen Abruf): je Wegpunkt der erste Trackpunkt ab dem vorigen,
+// der höchstens tolM entfernt liegt. Ergebnis: Liste der Abschnitte (Punktlisten { lat, lon, ele }) oder null, wenn ein Wegpunkt nicht auf dem Track liegt.
+export function splitTrack(plan, points, tolM) {
+  var tol = tolM > 0 ? tolM : SPLIT_TOLERANCE_M;
+  if (!plan || plan.waypoints.length < 2 || !points || points.length < 2) return null;
+  var idx = [], from = 0;
+  for (var w = 0; w < plan.waypoints.length; w++) {
+    var wp = plan.waypoints[w], found = -1;
+    for (var j = from; j < points.length; j++) { if (haversine(wp, points[j]) <= tol) { found = j; break; } }
+    if (found < 0) return null;
+    if (w === plan.waypoints.length - 1) {   // das Ziel: den letzten passenden Trackpunkt nehmen (Rundtour endet am Start)
+      for (var k = points.length - 1; k > found; k--) if (haversine(wp, points[k]) <= tol) { found = k; break; }
+    }
+    idx.push(found);
+    from = found;
+  }
+  if (idx[0] !== 0 || idx[idx.length - 1] !== points.length - 1) return null;   // Anfang und Ende der Datei müssen Start und Ziel sein
+  var legs = [];
+  for (var i = 0; i < idx.length - 1; i++) {
+    var part = points.slice(idx[i], idx[i + 1] + 1).map(function (p) { return { lat: p.lat, lon: p.lon, ele: p.ele == null ? null : p.ele }; });
+    if (part.length < 2) part = [part[0], part[0]];
+    legs.push(part);
+  }
+  return legs;
+}
+
 var counter = 0;
 
 function samePoint(a, b) { return Math.abs(a.lat - b.lat) < EPS && Math.abs(a.lon - b.lon) < EPS; }
@@ -243,9 +283,9 @@ export function assembleRoute(plan, legResults, opts) {
 
 // ---------- Zusammenfassung und Texte ----------
 
-// Zählung über die Abschnittsergebnisse: { legs, pending, failed, ready, route, straight, providers: { brouter: n, osrm: n }, elevation: { service, dem, partial, none, pending }, demSources: [..] }
+// Zählung über die Abschnittsergebnisse: { legs, pending, failed, ready, route, straight, providers: { brouter: n, osrm: n, saved: n }, offRoadM, elevation: { service, saved, dem, partial, none, pending }, demSources: [..] }
 export function legSummary(plan, legResults) {
-  var s = { legs: plan ? plan.legs.length : 0, pending: 0, failed: 0, ready: 0, route: 0, straight: 0, providers: {}, elevation: { service: 0, dem: 0, partial: 0, none: 0, pending: 0 }, demSources: [] };
+  var s = { legs: plan ? plan.legs.length : 0, pending: 0, failed: 0, ready: 0, route: 0, straight: 0, providers: {}, offRoadM: 0, elevation: { service: 0, saved: 0, dem: 0, partial: 0, none: 0, pending: 0 }, demSources: [] };
   (plan ? plan.legs : []).forEach(function (leg, i) {
     var r = legResults && legResults[i];
     if (leg.mode === 'route') s.route++; else s.straight++;
@@ -253,6 +293,7 @@ export function legSummary(plan, legResults) {
     if (r.state === 'failed') { s.failed++; return; }
     s.ready++;
     if (r.provider) s.providers[r.provider] = (s.providers[r.provider] || 0) + 1;
+    if (r.offRoadM > 0) s.offRoadM += r.offRoadM;
     if (r.elevation && s.elevation[r.elevation] != null) s.elevation[r.elevation]++;
     (r.demSources || []).forEach(function (src) { if (s.demSources.indexOf(src) < 0) s.demSources.push(src); });
   });
@@ -279,18 +320,39 @@ export function sourceNotes(plan, legResults) {
   var s = legSummary(plan, legResults), out = [];
   if (!s.legs) return out;
   var ways = [];
-  Object.keys(s.providers).forEach(function (id) { ways.push(plural(s.providers[id], 'Abschnitt', 'Abschnitte') + ' mit Routing über ' + (PROVIDER_NAMES[id] || id)); });
+  Object.keys(s.providers).forEach(function (id) {
+    if (id === 'saved') ways.push(plural(s.providers[id], 'Abschnitt', 'Abschnitte') + ' mit Routing aus der gespeicherten Route übernommen');
+    else ways.push(plural(s.providers[id], 'Abschnitt', 'Abschnitte') + ' mit Routing über ' + (PROVIDER_NAMES[id] || id));
+  });
   if (s.straight) ways.push(plural(s.straight, 'Abschnitt', 'Abschnitte') + ' als Luftlinie');
   if (s.failed) ways.push(plural(s.failed, 'Abschnitt', 'Abschnitte') + ' ohne Routing (' + PROVISIONAL_TEXT + ')');
   if (ways.length) out.push('Wegführung: ' + ways.join('; ') + '.');
+  if (s.offRoadM >= 50) out.push('Gesetzte Punkte abseits der Wege: zusammen ' + formatMeters(s.offRoadM) + ' als gerade Verbindung zum nächsten Weg ergänzt.');
   var ele = [];
   if (s.elevation.service) ele.push(plural(s.elevation.service, 'Abschnitt', 'Abschnitte') + ' aus dem Routingdienst');
+  if (s.elevation.saved) ele.push(plural(s.elevation.saved, 'Abschnitt', 'Abschnitte') + ' aus der gespeicherten Route');
   var dem = s.elevation.dem + s.elevation.partial;
   if (dem) ele.push(plural(dem, 'Abschnitt', 'Abschnitte') + ' aus dem Höhenmodell' + (s.demSources.length ? ' (' + s.demSources.map(function (d) { return DEM_NAMES[d] || d; }).join(', ') + ')' : '') + (s.elevation.partial ? ', teilweise ohne Wert' : ''));
   if (s.elevation.none) ele.push(plural(s.elevation.none, 'Abschnitt', 'Abschnitte') + ' ohne Höhen');
   if (s.elevation.pending) ele.push(plural(s.elevation.pending, 'Abschnitt', 'Abschnitte') + ' noch ohne Höhen (werden ermittelt)');
   if (ele.length) out.push('Höhen: ' + ele.join('; ') + '. Modellwerte, keine Messung vor Ort.');
   return out;
+}
+
+// Ist die Planung fertig berechnet (kein Routing und keine Höhenabfrage offen)?
+export function isSettled(plan, legResults) {
+  var s = legSummary(plan, legResults);
+  return s.pending === 0 && s.elevation.pending === 0;
+}
+
+// Kurzer Zustand für den Griff des Bottom Sheets (mobil), z. B. "Route planen · 3 Punkte · 7,2 km".
+export function shortStatus(plan, legResults, route) {
+  var n = plan ? plan.waypoints.length : 0, parts = ['Route planen'];
+  if (!n) return parts[0] + ' · Punkt auf die Karte setzen';
+  parts.push(plural(n, 'Punkt', 'Punkte'));
+  if (route) parts.push(formatKm(route.lengthM));
+  if (!isSettled(plan, legResults)) parts.push('wird berechnet');
+  return parts.join(' · ');
 }
 
 // Statuszeile im Planer, z. B. "3 Punkte · 2 Abschnitte · 5,2 km · Anstieg 320 m, Abstieg 80 m · Routing läuft für 1 Abschnitt".
@@ -319,11 +381,21 @@ export function hintText(plan) {
   return 'Weitere Punkte per Klick anhängen. Punkte lassen sich ziehen; ein Klick auf einen Punkt oder Abschnitt öffnet Entfernen, Einfügen und Moduswechsel.';
 }
 
+// Hinweis am Knopf „Planung abschließen“, solange er gesperrt ist (leer, wenn abschließen möglich ist).
+export function finishBlockedText(plan, legResults) {
+  if (!plan || plan.waypoints.length < 2) return 'Mindestens zwei Punkte setzen.';
+  var s = legSummary(plan, legResults);
+  if (s.pending) return 'Bitte warten, bis das Routing berechnet ist.';
+  if (s.elevation.pending) return 'Bitte warten, bis die Höhen ermittelt sind.';
+  return '';
+}
+
 // Datenstatus-Leiste für eine geplante Route.
 export function plannedStatus(plan, legResults, route) {
   var s = legSummary(plan, legResults);
   var text = plural(plan.waypoints.length, 'Wegpunkt', 'Wegpunkte') + (route ? ' · ' + formatKm(route.lengthM) : '') + ' · geplant';
   if (s.pending) return { state: 'loading', text: text + ' · wird berechnet' };
+  if (s.elevation.pending) return { state: 'loading', text: text + ' · Höhen werden ermittelt' };
   if (s.failed) return { state: 'limited', text: text + ' · ' + plural(s.failed, 'Abschnitt', 'Abschnitte') + ' ohne Routing' };
   return { state: 'ok', text: text };
 }
@@ -334,7 +406,10 @@ export function elevationMethodText(hysteresisM) {
 }
 
 export const PRIVACY_TEXT = 'Im Modus „Routing auf Wegen“ gehen nur die gesetzten Punkte (Start, Ziel, Zwischenpunkte) an den Routingdienst BRouter (brouter.de, OpenStreetMap-Daten); ' +
-  'antwortet er nicht, an das Fußgängerrouting der FOSSGIS (routing.openstreetmap.de). Keine Datei und keine fertige Route verlassen den Browser. Luftlinien werden ohne Abruf berechnet; ihre Höhen kommen kachelweise aus dem Höhenmodell.';
+  'antwortet er nicht, an das Fußgängerrouting der FOSSGIS (routing.openstreetmap.de), das jede Anfrage protokolliert. Keine Datei und keine fertige Route verlassen den Browser. Luftlinien werden ohne Abruf berechnet; ihre Höhen kommen kachelweise aus dem Höhenmodell.';
+
+export const FIX_THE_MAP_URL = 'https://www.openstreetmap.org/fixthemap';
+export const FIX_THE_MAP_TEXT = 'Fehlt ein Weg oder ist er falsch? In OpenStreetMap melden';
 
 export const TOO_LONG_TEXT = 'Abschnitt länger als ' + MAX_ROUTE_LEG_KM + ' km: Routing nur bis ' + MAX_ROUTE_LEG_KM + ' km je Abschnitt. Zwischenpunkt setzen oder Luftlinie verwenden.';
 

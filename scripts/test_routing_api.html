@@ -61,7 +61,7 @@ test('classifyBRouterError: fehlende Datendatei, kein Weg, sonst Fehler', functi
 
 test('routeLeg: BRouter antwortet, OSRM wird nicht gefragt; Punkte ergänzt, Höhen aus dem Dienst', async function () {
   var urls = [];
-  R.configure({ fetchFn: function (url) { urls.push(url); return Promise.resolve(resp(200, BROUTER)); }, timeoutMs: 1000, providers: null });
+  R.configure({ fetchFn: function (url) { urls.push(url); return Promise.resolve(resp(200, BROUTER)); }, timeoutMs: 1000, providers: null, minIntervalMs: { brouter: 0, osrm: 0 } });
   var r = await R.routeLeg(A, B);
   eq(r.ok, true);
   eq(urls.length, 1);
@@ -119,6 +119,39 @@ test('attributionTexts: beide Dienste mit OpenStreetMap-Nennung', function () {
   var t = R.attributionTexts();
   eq(t.length, 2);
   eq(t.every(function (s) { return /OpenStreetMap/.test(s) && /ODbL/.test(s); }), true);
+});
+
+test('Zeitgrenze gilt auch für den Antworttext: hängt text(), endet der Abruf mit Zeitüberschreitung', async function () {
+  R.configure({ timeoutMs: 60, providers: ['brouter'], fetchFn: function () { return Promise.resolve({ ok: true, status: 200, text: function () { return new Promise(function () {}); } }); } });
+  var r = await R.routeLeg(A, B);
+  eq(r.ok, false);
+  eq(r.errors, [{ provider: 'BRouter', code: 'timeout' }]);
+  R.configure({ timeoutMs: R.TIMEOUT_MS, providers: null });
+});
+
+test('Warteschlange: höchstens 2 Abrufe gleichzeitig, Ersatzdienst der FOSSGIS höchstens einmal je Sekunde (Nutzungsbedingungen)', async function () {
+  var starts = [], running = 0, maxRunning = 0;
+  R.configure({ providers: ['osrm'], minIntervalMs: null, fetchFn: function () {
+    starts.push(Date.now()); running++; maxRunning = Math.max(maxRunning, running);
+    return new Promise(function (res) { setTimeout(function () { running--; res(resp(200, OSRM)); }, 30); });
+  } });
+  eq(R.MIN_INTERVAL_MS.osrm >= 1000, true);
+  var all = await Promise.all([R.routeLeg(A, B), R.routeLeg(B, A), R.routeLeg(A, { lat: 47.3, lon: 11.5 })]);
+  eq(all.every(function (r) { return r.ok; }), true);
+  eq(starts.length, 3);
+  eq(starts[1] - starts[0] >= 1000 && starts[2] - starts[1] >= 1000, true);
+  eq(maxRunning <= R.MAX_PARALLEL, true);
+  var qs = R.queueState();
+  eq([qs.waiting, qs.active], [0, 0]);
+  R.configure({ providers: null, minIntervalMs: { brouter: 0, osrm: 0 } });
+  // BRouter: mehrere Abschnitte gleichzeitig (schnelles Setzen), nie mehr als 2 parallel
+  running = 0; maxRunning = 0; starts = [];
+  R.configure({ minIntervalMs: { brouter: 0, osrm: 0 }, fetchFn: function () {
+    starts.push(Date.now()); running++; maxRunning = Math.max(maxRunning, running);
+    return new Promise(function (res) { setTimeout(function () { running--; res(resp(200, BROUTER)); }, 40); });
+  } });
+  await Promise.all([1, 2, 3, 4, 5].map(function () { return R.routeLeg(A, B); }));
+  eq([starts.length, maxRunning], [5, 2]);
 });
 
 (async function () {
