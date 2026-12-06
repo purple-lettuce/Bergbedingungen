@@ -76,6 +76,11 @@
           <button id="route-save" type="button" hidden>Auf diesem Gerät speichern</button>
           <button id="route-download" type="button" hidden>Als GPX herunterladen</button>
         </div>
+        <div id="route-size" class="mr-cluster mr-gap-xs mr-routebar__size" role="group" aria-label="Größe des Routenpanels" hidden>
+          <button type="button" data-size="min" title="Routenpanel minimieren">Minimieren</button>
+          <button type="button" data-size="half" title="Routenpanel auf halber Höhe">Halbe Höhe</button>
+          <button type="button" data-size="full" title="Routenpanel im Vollbild">Vollbild</button>
+        </div>
         <button id="route-details-toggle" class="mr-routebar__toggle" type="button" aria-expanded="true" aria-controls="route-details" aria-label="Routendetails ausblenden" title="Routendetails ausblenden"></button>
       </div>
       <input id="route-file" type="file" accept=".gpx,.xml,application/gpx+xml,text/xml" hidden aria-label="GPX-Datei auswählen">
