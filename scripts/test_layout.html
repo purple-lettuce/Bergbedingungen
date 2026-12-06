@@ -57,6 +57,23 @@ async function desktop() {
   ok('Desktop: Karten links und rechts überlappen sich nicht', cards.every(function (c) { return c.r <= dock.l && !overlap({ l: c.l, t: c.t, r: c.r, b: c.b }, panel); }));
   ok('Desktop: Zoom steht rechts neben der linken Spalte', zoom && cards.every(function (c) { return zoom.l >= c.r; }), fmt(zoom));
 
+  // Statusleiste einzeilig auch am Desktop: neue Einträge (Route, Höhenmodell, Layer) ändern weder ihre Höhe noch die Lage der Karte (06.12.2026)
+  var SB = await w.eval("import(" + JSON.stringify(new URL('../js/status_bar.js', location.href).href) + ")");
+  var bar = d.querySelector('.mr-statusbar'), barH0 = bar.getBoundingClientRect().height, mapTop0 = d.getElementById('map').getBoundingClientRect().top;
+  [['route', 'ok', '3 Wegpunkte · 7,7 km · geplant'], ['sun', 'ok', 'berechnet am 21.12.2026 um 12:00, ohne Bewölkung und Fernschatten'], ['slope', 'ok', 'Zoomstufe 15'], ['sunmap', 'ok', 'Zoomstufe 15'], ['dem', 'ok', 'Copernicus GLO-30 (Modellhöhe)']].forEach(function (s) { SB.setSourceStatus(s[0], s[1], s[2]); });
+  await wait(100);
+  var sItems = bar.querySelectorAll('.mr-statusbar__item:not([hidden])'), sTops = Array.prototype.map.call(sItems, function (e) { return Math.round(e.getBoundingClientRect().top); });
+  ok('Desktop: Statusleiste bleibt mit allen Einträgen einzeilig, gleich hoch, die Karte rutscht nicht', sItems.length === 9 && sTops.every(function (y) { return y === sTops[0]; }) && Math.abs(bar.getBoundingClientRect().height - barH0) < 0.5 && Math.abs(d.getElementById('map').getBoundingClientRect().top - mapTop0) < 0.5,
+    sItems.length + ' Einträge, Zeilen ' + sTops.join(',') + ', Höhe ' + barH0 + ' -> ' + bar.getBoundingClientRect().height + ', Karte ' + mapTop0 + ' -> ' + d.getElementById('map').getBoundingClientRect().top);
+  var bcs = w.getComputedStyle(bar), border = parseFloat(bcs.borderTopWidth) + parseFloat(bcs.borderBottomWidth), mask = (bcs.maskImage || '') + ' ' + (bcs.webkitMaskImage || '');
+  ok('Desktop: Statusleiste scrollt für sich (keine sichtbare Scrollleiste, rechter Rand ausgeblendet, fokussierbar)', bcs.overflowX === 'auto' && bar.scrollWidth > bar.clientWidth && bar.offsetHeight - bar.clientHeight - border < 1 && /gradient/.test(mask) && bar.tabIndex === 0,
+    [bar.scrollWidth, bar.clientWidth, bar.offsetHeight - bar.clientHeight - border, mask.slice(0, 40), bar.tabIndex].join(' / '));
+  bar.scrollLeft = 0;
+  bar.dispatchEvent(new w.WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
+  ok('Desktop: Mausrad scrollt die Statusleiste seitlich', bar.scrollLeft > 0, String(bar.scrollLeft));
+  bar.scrollLeft = 0;
+  ['route', 'sun', 'slope', 'sunmap', 'dem'].forEach(function (id) { SB.setSourceStatus(id, 'none', ''); });
+
   var panelHead = d.querySelector('.kl-head');
   panelHead.click();
   var collapsedPanel = rect(d, '.kl-panel'), collapsedHead = rect(d, '.kl-head');

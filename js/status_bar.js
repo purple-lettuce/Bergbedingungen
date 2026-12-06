@@ -22,9 +22,23 @@ var SOURCES = [
 var STATE_WORD = { ok: 'geladen', limited: 'eingeschränkt', unavailable: 'nicht verfügbar', error: 'Fehler', loading: 'lädt' };
 var rows = {};
 
+// Die Leiste ist einzeilig und scrollt seitlich (style.css), ohne sichtbare Scrollleiste, damit ihre Höhe nie springt. Ein senkrechtes Mausrad
+// scrollt sie deshalb seitlich, solange sie überläuft; Wischen und Pfeiltasten (die Leiste ist fokussierbar) scrollen ohnehin.
+function bindScroll(bar) {
+  if (!bar) return;
+  bar.addEventListener('wheel', function (ev) {
+    if (bar.scrollWidth <= bar.clientWidth + 1 || Math.abs(ev.deltaY) <= Math.abs(ev.deltaX)) return;
+    var max = bar.scrollWidth - bar.clientWidth;
+    if ((ev.deltaY < 0 && bar.scrollLeft <= 0) || (ev.deltaY > 0 && bar.scrollLeft >= max - 1)) return;   // am Rand: das Rad gehört wieder der Seite
+    bar.scrollLeft = Math.max(0, Math.min(max, bar.scrollLeft + ev.deltaY));
+    ev.preventDefault();
+  }, { passive: false });
+}
+
 function build() {
   var list = document.getElementById('statusbar-list');
   if (!list) return;
+  bindScroll(list.closest('.mr-statusbar'));
   SOURCES.forEach(function (s) {
     var li = document.createElement('li');
     li.className = 'mr-statusbar__item';

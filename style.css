@@ -196,6 +196,13 @@ body {
 .mr-statusbar__item[data-state="loading"] .mr-statusbar__dot { background: transparent; box-shadow: inset 0 0 0 2px var(--mr-text-muted); }
 .mr-statusbar__item[data-state="unavailable"] .mr-statusbar__text, .mr-statusbar__item[data-state="loading"] .mr-statusbar__text { color: var(--mr-text-muted); }
 .mr-statusbar:focus-visible { outline: 2px solid var(--mr-link); outline-offset: -2px; }
+/* Einzeilig in jeder Breite (seit 06.12.2026, vorher nur mobil): Die Leiste behält ihre Höhe, auch wenn Einträge hinzukommen (Route, Höhenmodell,
+   Layer). Vorher brach sie am Desktop um und schob die Karte beim Planen um rund 35 px nach unten. Weitere Einträge erreicht man durch seitliches
+   Scrollen (Mausrad, Wischen, Pfeiltasten bei Fokus); der ausgeblendete rechte Rand zeigt, dass die Leiste weiterläuft. Mobil setzt unten Höhe und Abstände. */
+.mr-statusbar { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--mr-space-xl)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--mr-space-xl)), transparent); }
+.mr-statusbar::-webkit-scrollbar { display: none; }
+.mr-statusbar .mr-statusbar__list { flex-wrap: nowrap; width: max-content; padding-right: var(--mr-space-xl); }   /* zwei Klassen: schlägt den Umbruch aus .mr-cluster weiter unten */
+.mr-statusbar__item { flex: none; white-space: nowrap; }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
 #map { position: relative; min-height: 320px; height: 100%; background: var(--line); }   /* ausdrücklich, sonst setzt Leaflet inline `position: relative` und überschreibt die Positionierung im Layout mit schwebenden Karten */
 aside { overflow-y: auto; border-left: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; gap: var(--mr-space-md); padding: var(--mr-space-md); min-width: 0; }
@@ -612,11 +619,9 @@ footer a { color: var(--accent); }
   .mr-search__panel { max-height: 60vh; }
 
   /* Statusleiste: eine Zeile, die Leiste selbst scrollt seitlich (nie die Seite) */
-  .mr-statusbar { display: flex; align-items: center; min-height: 44px; padding: 0 var(--mr-space-lg); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .mr-statusbar::-webkit-scrollbar { display: none; }
-  .mr-statusbar__list { --mr-gap: var(--mr-space-xl); flex: none; flex-wrap: nowrap; width: max-content; padding-right: var(--mr-space-xl); }
-  .mr-statusbar { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--mr-space-xl)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--mr-space-xl)), transparent); }   /* blendet den rechten Rand aus: Hinweis, dass die Leiste weiterläuft */
-  .mr-statusbar__item { flex: none; white-space: nowrap; }
+  /* Statusleiste: eine Zeile mit 44 px Höhe (einzeilig und seitlich scrollend gilt in jeder Breite, siehe oben) */
+  .mr-statusbar { display: flex; align-items: center; min-height: 44px; padding: 0 var(--mr-space-lg); }
+  .mr-statusbar__list { --mr-gap: var(--mr-space-xl); flex: none; }
 
   /* Karte füllt den Rest; das Sheet liegt darüber */
   main { position: relative; display: block; }
