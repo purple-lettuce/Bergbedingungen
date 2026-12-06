@@ -260,6 +260,14 @@ input[type=search] { flex: 1; min-width: 120px; }
 .mr-relief { mix-blend-mode: multiply; }   /* UX7a: graue Schummerung dunkelt die Basiskarte ab, statt sie zu überdecken */
 footer { font-size: 12px; color: var(--muted); padding: 8px 16px; border-top: 1px solid var(--line); background: var(--panel); }
 footer a { color: var(--accent); }
+/* Quellenangaben (UX11): eingeklappt eine Zeile; geöffnet über der Fußzeile als Fläche, die die Karte nicht verschiebt (mobil im Sheet im Fluss) */
+footer { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--mr-space-lg); }
+.mr-sources > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--mr-link); }
+.mr-sources > summary:focus-visible { outline: 2px solid var(--mr-link); outline-offset: 2px; }
+.mr-sources__body { margin-top: 4px; line-height: 1.5; }
+@media (min-width: 821px) {
+  .mr-sources[open] > .mr-sources__body { position: absolute; z-index: 1100; left: 0; right: 0; bottom: 100%; max-height: 50vh; overflow-y: auto; margin: 0; padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--line); box-shadow: var(--mr-shadow-up); }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
 
@@ -571,9 +579,10 @@ footer a { color: var(--accent); }
   .mr-floating .mr-routebar--wide .mr-routebar__details > div:not(.mr-routeprofile) { padding-top: var(--mr-space-md); border-top: 1px solid var(--mr-line); }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routeprofile { order: 1; grid-column: 1 / -1; }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routesummary:not([hidden]) { display: flex; order: 2; grid-column: 1 / -1; }
-  .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-planner:not([hidden]) { display: flex; order: 0; grid-column: 1 / -1; }   /* Tourenplaner (TP-1) zuoberst über die ganze Breite */
-  .mr-floating.mr-planning .mr-routebar__details { max-height: min(34vh, 300px); }   /* Planer am unteren Rand (nur bei ausgeblendeter linker Spalte): mehr Karte frei */
-  .mr-floating.mr-planning aside > .mr-routebar .mr-routebar__details { max-height: none; overflow: visible; padding-top: var(--mr-space-sm); border-top: 1px solid var(--mr-line); }   /* Planer in der linken Spalte: die Spalte scrollt */
+  .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-planner:not([hidden]) { display: block; column-width: 320px; column-gap: var(--mr-space-xl); order: 0; grid-column: 1 / -1; padding-top: 0; border-top: 0; }   /* Tourenplaner (TP-1) zuoberst über die ganze Breite, Bedienelemente in Spalten nebeneinander (UX11) */
+  .mr-floating .mr-planner > * { break-inside: avoid; margin: 0 0 var(--mr-space-sm); }
+  .mr-floating .mr-planner > h3, .mr-floating .mr-planner > [data-role="hint"], .mr-floating .mr-planner > [data-role="privacy"] { column-span: all; }
+  .mr-floating.mr-planning .mr-routebar__details { max-height: min(40vh, 340px); }   /* Planer am unteren Rand: Karte darüber bleibt zum Setzen der Punkte frei */
   .mr-floating.mr-aside-collapsed .leaflet-top.leaflet-left { left: calc(var(--mr-float-gap) + 32px); }
   .mr-floating .leaflet-top.leaflet-left .leaflet-control { margin: var(--mr-float-gap) 0 0; }
   .mr-floating .leaflet-top.leaflet-right { bottom: calc(var(--mr-space-xl) + var(--mr-panel-h, 0px)); }

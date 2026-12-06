@@ -86,6 +86,8 @@ async function desktop() {
     d.body.classList.contains('mr-planning') && !planner.hidden && !details.hidden && /Start/.test(role('hint').textContent) && c.PL.debugState().mode === 'route' && role('finish').disabled &&
     /zwei Punkte/.test(role('finish-note').textContent) && btnPlan.hidden && btnLoad.hidden && /brouter\.de/.test(role('privacy').textContent) && planner.contains(d.activeElement), d.activeElement && d.activeElement.outerHTML.slice(0, 80));
   ok(t + 'Fadenkreuz, Doppelklick-Zoom aus, Hinweis zur Kartenkorrektur verlinkt', win.getComputedStyle(q('#map')).cursor === 'crosshair' && !map.doubleClickZoom.enabled() && planner.querySelector('a[href="https://www.openstreetmap.org/fixthemap"]'));
+  var pbar = q('#route-bar'), pmain = q('main'), pmr = pmain.getBoundingClientRect(), pbr = pbar.getBoundingClientRect();
+  ok(t + 'Planung (UX11): Menü ist das Vollbreiten-Panel am unteren Kartenrand, nicht die schmale Karte in der Seitenleiste', pbar.parentNode === pmain && pbar.classList.contains('mr-routebar--wide') && Math.abs(pbr.left - pmr.left) < 2 && Math.abs(pbr.right - pmr.right) < 2 && Math.abs(pbr.bottom - pmr.bottom) < 2, JSON.stringify(pbr));
 
   // Luftlinie: drei Punkte per Klick, Doppelklick setzt keinen zweiten Punkt
   planner.querySelector('input[value="straight"]').click(); await wait(50);

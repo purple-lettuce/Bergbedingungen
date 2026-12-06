@@ -3,7 +3,7 @@
 // Im Layout mit schwebenden Karten (ab 1200 px) liegt sie am unteren Kartenrand und wächst nach oben; darunter bleibt sie in der
 // Seitenleiste (klassisch: Spalte, mobil: Bottom Sheet). Das Modul verschiebt nur das Element und klappt die Details ein und aus;
 // Ids und Logik der Blöcke (js/route*.js) bleiben unverändert. Der belegte Streifen steht in coveredInsets (js/layout.js).
-// Vollbreiten-Panel (CT-2): Ab 1200 px und mit geladener Route (Knopf „Route entfernen“ sichtbar) trägt das Menü die Klasse `mr-routebar--wide`
+// Vollbreiten-Panel (CT-2, UX11): Ab 1200 px und mit geladener Route (Knopf „Route entfernen“ sichtbar) oder während der Planung trägt das Menü die Klasse `mr-routebar--wide`
 // und liegt über die ganze Breite am unteren Rand. Oben steht das Höhenprofil, darunter die Befund-Zusammenfassung (js/route_summary.js), darunter die
 // Blöcke als Text (Reihenfolge und Raster: style.css; der Block „Steigung entlang der Route“, RI13b, steht nach „Entlang der Route“). Die Höhe meldet das Modul als `--mr-panel-h` an `main`; Seitenleiste, Dock, Reiter und Quellenangabe
 // enden darüber. Unter 1200 px bleibt alles beim Alten (die Zusammenfassung ist dort nicht sichtbar).
@@ -28,16 +28,15 @@ export function initRouteBar(map) {
     else main.style.removeProperty('--mr-panel-h');
   }
   function updateWide() {
-    bar.classList.toggle('mr-routebar--wide', isFloating() && !clear.hidden);
+    bar.classList.toggle('mr-routebar--wide', isFloating() && (!clear.hidden || planning()));
     syncPanelHeight();
     refreshPopupLayout(map);
   }
   function planning() { return document.body.classList.contains('mr-planning'); }
-  // Während der Planung (TP-1, Klasse mr-planning am body) steht das Menü als erste Karte in der Seitenleiste: am Desktop in der linken Spalte statt
-  // über der Kartenmitte (die Karte bleibt zum Setzen der Punkte frei), mobil und klassisch vor Wetter und Sperrungen. Ist die linke Spalte am Desktop
-  // ausgeblendet (UX2b), bleibt es am unteren Kartenrand.
+  // Während der Planung (TP-1, Klasse mr-planning am body) steht das Menü mobil und klassisch als erste Karte in der Seitenleiste vor Wetter und Sperrungen;
+  // im Layout mit schwebenden Karten bleibt es als Vollbreiten-Panel am unteren Kartenrand (UX11), wie nach dem Abschluss der Planung.
   function place() {
-    var inAside = !isFloating() || (planning() && !document.body.classList.contains('mr-aside-collapsed'));
+    var inAside = !isFloating();
     if (!inAside) { if (bar.parentNode !== main) main.appendChild(bar); }
     else if (planning()) {
       var first = aside.querySelector(':scope > .mr-card:not(#route-bar)');
