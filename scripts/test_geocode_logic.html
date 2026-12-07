@@ -1,0 +1,51 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests geocode_logic.js (Ortssuche für das Wetter, UX12)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+import * as G from '../js/geocode_logic.js';
+
+var results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+
+test('Mindestlänge: ab 2 Zeichen, Leerzeichen zählen nicht', function () {
+  eq(G.isSearchable('a'), false); eq(G.isSearchable('  a '), false); eq(G.isSearchable('Ig'), true); eq(G.isSearchable(null), false);
+});
+test('Adresse: Name kodiert, Sprache Deutsch, höchstens 8 Treffer', function () {
+  var u = G.buildUrl('  Sankt  Anton am Arlberg ');
+  eq(u, 'https://geocoding-api.open-meteo.com/v1/search?name=Sankt%20Anton%20am%20Arlberg&count=8&language=de&format=json');
+  eq(G.buildUrl('Zürich & Co').indexOf('name=Z%C3%BCrich%20%26%20Co&') > 0, true);
+});
+test('Auswertung: Name, Ort, Höhe; Doppelungen entfallen', function () {
+  var r = G.parseResults({ results: [{ id: 2775220, name: 'Innsbruck', latitude: 47.26, longitude: 11.39, elevation: 574, admin1: 'Tirol', admin2: 'Innsbruck', country: 'Österreich' }] });
+  eq(r, [{ id: '2775220', name: 'Innsbruck', detail: 'Tirol, Österreich', lat: 47.26, lon: 11.39, elevation: 574 }]);
+  eq(G.metaText(r[0]), 'Tirol, Österreich · 574 m');
+});
+test('fehlende Höhe ist null, nie 0; Meta ohne Höhe', function () {
+  var r = G.parseResults({ results: [{ id: 1, name: 'Ort', latitude: 46, longitude: 10, country: 'Italien' }, { id: 2, name: 'Null', latitude: 46, longitude: 10, elevation: 0 }] });
+  eq(r[0].elevation, null); eq(G.metaText(r[0]), 'Italien'); eq(r[1].elevation, 0);
+});
+test('Treffer ohne Namen oder mit ungültigen Koordinaten entfallen', function () {
+  var r = G.parseResults({ results: [{ id: 1, name: '', latitude: 1, longitude: 1 }, { id: 2, name: 'A', latitude: 91, longitude: 1 }, { id: 3, name: 'B', latitude: 'x', longitude: 1 }, { id: 4, name: 'C', latitude: 1, longitude: NaN }, null, { id: 5, name: 'Gut', latitude: 47, longitude: 11 }] });
+  eq(r.map(function (x) { return x.name; }), ['Gut']);
+});
+test('Antwort ohne results (keine Treffer) oder fremdes Format: leere Liste', function () {
+  eq(G.parseResults({}), []); eq(G.parseResults(null), []); eq(G.parseResults({ results: 'x' }), []); eq(G.parseResults({ generationtime_ms: 0.4 }), []);
+});
+test('höchstens 8 Treffer', function () {
+  var many = []; for (var i = 0; i < 12; i++) many.push({ id: i, name: 'Ort ' + i, latitude: 47, longitude: 11 });
+  eq(G.parseResults({ results: many }).length, 8);
+});
+test('Treffer ohne Kennung bekommen eine aus den Koordinaten', function () {
+  eq(G.parseResults({ results: [{ name: 'X', latitude: 47.5, longitude: 11.5 }] })[0].id, '47.5,11.5');
+});
+
+document.getElementById('result').textContent = JSON.stringify({ passed: results.filter(function (r) { return r.ok; }).length, failed: results.filter(function (r) { return !r.ok; }).length, results: results });
+</script>

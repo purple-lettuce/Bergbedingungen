@@ -38,8 +38,8 @@ async function check(w, h, label) {
   var names = layers.map(function (l) { return l[0]; });
   ok(t + 'Namen der Layer: Sperrungen & Hinweise, Schutzgebiete, Lawinenlage, Schummerung Österreich, Schummerung Oberfläche, Hangneigung Schweiz, Sonne und Schatten Schweiz', JSON.stringify(names) === JSON.stringify(['Sperrungen & Hinweise', 'Schutzgebiete', 'Lawinenlage', 'Schummerung Österreich', 'Schummerung Oberfläche', 'Hangneigung Schweiz', 'Sonne und Schatten Schweiz']), JSON.stringify(names));
   ok(t + 'Filter und Legenden verwenden dieselben Namen wie die Layer (die Schummerungen haben weder Filter noch Legende, Hangneigung sowie Sonne und Schatten haben eine Legende)', names.slice(0, 3).every(function (n) { return secs.indexOf('Legende ' + n) >= 0; }) && secs.indexOf('Filter Sperrungen & Hinweise') >= 0 && secs.indexOf('Filter Schutzgebiete') >= 0, secs.join(' | '));
-  var bar = txt(d.getElementById('status-bar') || d.querySelector('.mr-statusbar') || d.body).toLowerCase();
-  ok(t + 'Statusleiste nennt dieselben Layer (Sperrungen & Hinweise, Schutzgebiete, Lawinenlage)', ['sperrungen & hinweise', 'schutzgebiete', 'lawinenlage'].every(function (n) { return bar.indexOf(n) >= 0; }));
+  var bar = txt(d.getElementById('statusbar') || d.body).toLowerCase();
+  ok(t + 'Datenstatus (für Screenreader) nennt dieselben Layer (Sperrungen & Hinweise, Schutzgebiete, Lawinenlage)', ['sperrungen & hinweise', 'schutzgebiete', 'lawinenlage'].every(function (n) { return bar.indexOf(n) >= 0; }));
   var foot = txt(d.querySelector('footer'));
   ok(t + 'Fußzeile nennt die Quellen von Straßenkarte, Sperrungen & Hinweise und Lawinenlage', /OpenStreetMap/.test(foot) && /Digitize the Planet/.test(foot) && /Lawinenwarndienste/.test(foot), foot.slice(0, 120));
   var Mp = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")");

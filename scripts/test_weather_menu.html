@@ -1,0 +1,111 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Menüleiste und Wetter-Panel (UX12)</title>
+<pre id="result">läuft …</pre>
+<div id="frames"></div>
+<script>
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
+// Lädt die echte Anwendung (app.html) in einem Rahmen (Desktop 1440 px, Mobil 390 px) und prüft die Menüleiste: Eintrag „Wetter“ klappt oben ein Panel
+// mit Ortssuche auf, Ortssuche (Netzabruf nachgestellt, kein echter Zugriff), Treffer setzt Karte und Wetter, Esc, Tastatur; „Quellen“ führt zur Startseite.
+// Braucht keine Netzwerkverbindung.
+var results = [];
+function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+function openFrame(w, h) {
+  return new Promise(function (resolve) {
+    var f = document.createElement('iframe');
+    f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
+    f.src = '../app.html';
+    f.addEventListener('load', function () { wait(1500).then(function () { resolve(f); }); });
+    document.getElementById('frames').appendChild(f);
+  });
+}
+function key(win, el, k) { el.dispatchEvent(new win.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); }
+function type(win, el, v) { el.value = v; el.dispatchEvent(new win.Event('input', { bubbles: true })); }
+
+var DOC = { results: [
+  { id: 2775220, name: 'Innsbruck', latitude: 47.2627, longitude: 11.3945, elevation: 574, admin1: 'Tirol', country: 'Österreich' },
+  { id: 3, name: 'Innsbruck', latitude: 47.5, longitude: 12.1, elevation: 680, admin1: 'Salzburg', country: 'Österreich' }
+] };
+
+async function check(name, w, h) {
+  var f = await openFrame(w, h), d = f.contentDocument, win = f.contentWindow, t = name + ': ';
+  var Map = (await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")")).map;
+  var W = await win.eval("import(" + JSON.stringify(new URL('../js/weather_menu.js', location.href).href) + ")");
+  var btn = d.getElementById('menu-wx'), panel = d.getElementById('wx-panel'), q = d.getElementById('wx-q'), res = d.getElementById('wx-results'), src = d.getElementById('menu-sources');
+
+  ok(t + 'Header zeigt keine Daten mehr: keine sichtbare Statusleiste, Menüleiste mit „Wetter“ und „Quellen“', !d.querySelector('.mr-statusbar') && d.querySelectorAll('.mr-menubar__item').length === 2 && btn.tagName === 'BUTTON' && src.tagName === 'A');
+  ok(t + '„Quellen“ ist derselbe Link wie „Datenquellen“ der Startseite (Abschnitt Datenquellen & Transparenz)', src.getAttribute('href') === 'index.html#lp5-daten');
+  ok(t + 'Wetter-Panel ist zu Beginn zu (aria-expanded false)', panel.hidden && btn.getAttribute('aria-expanded') === 'false' && btn.getAttribute('aria-controls') === 'wx-panel');
+  ok(t + 'Wetter-Panel enthält Suchzeile, Knöpfe „Für Kartenmitte“ und „Mein Standort“, die Wetterkarte und die Ortsbezeichnung', panel.contains(q) && panel.contains(d.getElementById('wx-center')) && panel.contains(d.getElementById('wx-geo')) && panel.contains(d.getElementById('wx')) && !!d.getElementById('wx-place'));
+
+  // Menü öffnen
+  btn.click(); await wait(50);
+  var pr = panel.getBoundingClientRect(), br = d.querySelector('.mr-menubar').getBoundingClientRect(), mr = d.getElementById('map').getBoundingClientRect();
+  ok(t + 'Klick auf „Wetter“ öffnet das Panel direkt unter der Menüleiste, über der Karte, Fokus in der Suchzeile', !panel.hidden && btn.getAttribute('aria-expanded') === 'true' && Math.abs(pr.top - br.bottom) < 1.5 && pr.width >= w - 2 && pr.top < mr.top + 10 && d.activeElement === q, JSON.stringify([pr.top, br.bottom, pr.width, d.activeElement && d.activeElement.id]));
+  ok(t + 'Panel liegt in der Stapelordnung über Karte und Kartenelementen', d.elementFromPoint(Math.round(pr.left + 40), Math.round(pr.top + 12)).closest('#wx-panel') !== null);
+  var hs = [q, d.getElementById('wx-center'), d.getElementById('wx-geo')].map(function (e) { return Math.round(e.getBoundingClientRect().height); });
+  ok(t + 'Suchzeile und Knöpfe im Panel: mobil mindestens 44 px, Desktop mindestens 36 px', hs.every(function (x) { return x >= (w <= 820 ? 44 : 36); }), hs.join(','));
+
+  // Ortssuche mit nachgestelltem Abruf
+  var calls = [], loads = [];
+  var mode = 'ok';
+  var fake = { fetchJson: function (url) { calls.push(url); return mode === 'fail' ? Promise.reject(new Error('offline')) : Promise.resolve(mode === 'empty' ? { generationtime_ms: 0.3 } : DOC); }, delay: 20 };
+  // eigenes Menü mit nachgestelltem Abruf: das echte Menü bliebe auf dem Netz, deshalb eine zweite Instanz auf derselben Oberfläche
+  var btn2 = btn.cloneNode(true); btn.replaceWith(btn2);
+  var q2 = q.cloneNode(true); q.replaceWith(q2);
+  var list = d.getElementById('wx-list');
+  // Knöpfe ersetzen, damit die Handler der ersten Instanz nicht doppelt laufen
+  ['wx-center', 'wx-geo'].forEach(function (id) { var e = d.getElementById(id), c = e.cloneNode(true); e.replaceWith(c); });
+  W.initWeatherMenu(Map, function (lat, lon, label) { loads.push([lat, lon, label]); d.getElementById('wx-place').textContent = label; }, fake);
+  btn2.click(); await wait(30);
+  ok(t + 'Zweiter Klick auf „Wetter“ schließt das Panel wieder', panel.hidden && btn2.getAttribute('aria-expanded') === 'false');
+  btn2.click(); await wait(30);
+  type(win, q2, 'I'); await wait(80);
+  ok(t + 'Ein Zeichen: kein Abruf, Hinweis auf die Mindestlänge', calls.length === 0 && /mindestens 2/.test(d.getElementById('wx-note').textContent) && !res.hidden);
+  type(win, q2, 'Innsbruck'); await wait(120);
+  ok(t + 'Eingabe löst genau einen Abruf an die Ortssuche aus (deutsch, höchstens 8)', calls.length === 1 && /geocoding-api\.open-meteo\.com\/v1\/search\?name=Innsbruck&count=8&language=de/.test(calls[0]), calls.join(' '));
+  var opts = list.querySelectorAll('[role=option]');
+  ok(t + 'Treffer erscheinen mit Name und Ort/Höhe als Auswahlliste', opts.length === 2 && /Innsbruck/.test(opts[0].textContent) && /Tirol, Österreich · 574 m/.test(opts[0].textContent) && q2.getAttribute('aria-expanded') === 'true');
+  key(win, q2, 'ArrowDown'); key(win, q2, 'ArrowDown');
+  ok(t + 'Pfeil ab wählt den zweiten Treffer (aria-activedescendant)', q2.getAttribute('aria-activedescendant') === opts[1].id && opts[1].getAttribute('aria-selected') === 'true');
+  key(win, q2, 'Enter'); await wait(60);
+  var c = Map.getCenter();
+  ok(t + 'Enter nimmt den gewählten Treffer: Karte springt dorthin, Wetter wird dort geladen, Liste schließt', loads.length === 1 && loads[0][0] === 47.5 && loads[0][1] === 12.1 && /Innsbruck \(Salzburg, Österreich\)/.test(loads[0][2]) && Map.getBounds().contains([47.5, 12.1]) && Map.getZoom() >= 10 && res.hidden, JSON.stringify([loads, c, Map.getZoom()]));
+  ok(t + 'Ortsbezeichnung nennt den gewählten Ort', /Innsbruck \(Salzburg/.test(d.getElementById('wx-place').textContent));
+
+  // Klick auf einen Treffer
+  type(win, q2, 'Inns'); await wait(120);
+  d.getElementById('wx-list').querySelectorAll('[role=option]')[0].click(); await wait(40);
+  ok(t + 'Klick auf einen Treffer wirkt wie Enter', loads.length === 2 && loads[1][0] === 47.2627 && res.hidden);
+
+  // Keine Treffer, Fehler
+  mode = 'empty';
+  type(win, q2, 'Xyzxyz'); await wait(120);
+  ok(t + 'Keine Treffer: Hinweis „Keine Orte für …“', /Keine Orte für „Xyzxyz“/.test(d.getElementById('wx-note').textContent));
+  mode = 'fail';
+  type(win, q2, 'Innsbruck2'); await wait(120);
+  ok(t + 'Abruf schlägt fehl: Hinweis, kein Absturz, Wetter bleibt unverändert', /nicht erreichbar/.test(d.getElementById('wx-note').textContent) && loads.length === 2);
+
+  // Esc
+  key(win, q2, 'Escape');
+  ok(t + 'Esc schließt zuerst die Trefferliste, das Panel bleibt offen', res.hidden && !panel.hidden);
+  panel.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  ok(t + 'zweites Esc schließt das Panel und gibt den Fokus an „Wetter“ zurück', panel.hidden && d.activeElement === btn2);
+
+  // Kartenmitte
+  btn2.click(); await wait(30);
+  d.getElementById('wx-center').click(); await wait(20);
+  ok(t + '„Für Kartenmitte“ lädt das Wetter an der Kartenmitte', loads.length === 3 && loads[2][2] === 'Kartenmitte' && Math.abs(loads[2][0] - Map.getCenter().lat) < 1e-6);
+  if (w < 600) {
+    var ph = panel.getBoundingClientRect();
+    ok(t + 'Mobil: Panel in der Bildschirmbreite, scrollt für sich statt die Seite zu verschieben', ph.left >= 0 && ph.right <= w + 1 && d.documentElement.scrollWidth <= w + 1 && win.getComputedStyle(panel).overflowY === 'auto');
+  }
+}
+
+(async function () {
+  await check('Desktop 1440', 1440, 900);
+  await check('Mobil 390', 390, 844);
+  document.getElementById('result').textContent = JSON.stringify({ passed: results.filter(function (r) { return r.ok; }).length, failed: results.filter(function (r) { return !r.ok; }).length, results: results });
+})();
+</script>

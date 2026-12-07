@@ -45,27 +45,39 @@
   </div>
   <p class="mr-header__slogan">Know before you go.</p>
 </header>
-<section class="mr-statusbar" aria-label="Datenstatus" tabindex="0">
+<div class="mr-menubar-wrap">
+  <nav class="mr-menubar" aria-label="Hauptmenü">
+    <ul class="mr-menubar__list">
+      <li><button id="menu-wx" class="mr-menubar__item" type="button" aria-expanded="false" aria-controls="wx-panel">Wetter</button></li>
+      <li><a class="mr-menubar__item" id="menu-sources" href="index.html#lp5-daten">Quellen</a></li>
+    </ul>
+  </nav>
+  <section id="wx-panel" class="mr-wxpanel" aria-label="Wetter" hidden>
+    <div class="mr-wxpanel__inner mr-stack mr-gap-sm">
+      <div class="mr-search mr-search--block" role="search">
+        <input id="wx-q" class="mr-search__input" type="search" role="combobox" aria-expanded="false" aria-controls="wx-results" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Ort suchen, z. B. Innsbruck oder Großglockner" aria-label="Ort für das Wetter suchen">
+        <div id="wx-results" class="mr-search__panel" hidden>
+          <p id="wx-note" class="mr-search__note" role="status"></p>
+          <ul id="wx-list" class="mr-search__list" role="listbox" aria-label="Orte"></ul>
+        </div>
+      </div>
+      <div class="mr-cluster">
+        <button id="wx-center" type="button">Für Kartenmitte</button>
+        <button id="wx-geo" type="button">Mein Standort</button>
+      </div>
+      <p id="wx-place" class="mr-label mr-m-0" role="status"></p>
+      <div id="wx" class="mr-stack" aria-live="polite"><span class="muted">Wird geladen …</span></div>
+      <p class="mr-text-muted mr-text-sm mr-m-0">Tipp: Auf eine freie Stelle der Karte klicken, um das Wetter dort zu laden. Die Ortssuche sendet den Suchtext an Open-Meteo (GeoNames).</p>
+    </div>
+  </section>
+</div>
+<section id="statusbar" class="mr-visually-hidden" aria-label="Datenstatus" tabindex="-1">
   <ul class="mr-cluster mr-gap-lg mr-statusbar__list" id="statusbar-list"></ul>
 </section>
 <main>
   <div id="map" role="application" aria-label="Karte mit Sperrungen und Hinweisen"></div>
   <aside id="sheet" aria-label="Wetter und Sperrungen">
     <div id="warn" class="status err" hidden role="alert"></div>
-    <section class="mr-card mr-stack" id="wx-card" aria-live="polite">
-      <h2 class="mr-label mr-collapse"><button id="wx-toggle" class="mr-collapse__btn" type="button" aria-expanded="true" aria-controls="wx-body">Wetter</button></h2>
-      <div id="wx-body" class="mr-stack">
-        <div id="wx" class="mr-stack"><span class="muted">Wird geladen …</span></div>
-        <div class="mr-stack mr-gap-sm mr-divider-top">
-          <div class="mr-cluster">
-            <button id="wx-center" type="button">Für Kartenmitte</button>
-            <button id="wx-geo" type="button">Mein Standort</button>
-          </div>
-          <p class="mr-text-muted mr-text-sm mr-m-0">Tipp: Auf eine freie Stelle der Karte klicken, um das Wetter dort zu laden.</p>
-        </div>
-      </div>
-    </section>
-
     <section id="route-bar" class="mr-card mr-routebar" aria-labelledby="route-h">
       <div class="mr-routebar__head">
         <h2 class="mr-label" id="route-h">Route</h2>
@@ -121,7 +133,7 @@
   Karte Österreich, Luftbild Österreich und Schummerung (Gelände, Oberfläche): Datenquelle: <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> (CC BY 4.0) ·
   Hangneigung und Sonne und Schatten (Schweiz): berechnet aus <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissalti3d" target="_blank" rel="noopener">swisstopo swissALTI3D</a> (Open Government Data) ·
   Routing im Tourenplaner: <a href="https://brouter.de/" target="_blank" rel="noopener">BRouter</a> (brouter.de, Profil hiking-mountain), Ersatz: OSRM der <a href="https://www.fossgis.de/" target="_blank" rel="noopener">FOSSGIS e.V.</a> (routing.openstreetmap.de), jeweils mit Daten von OpenStreetMap-Mitwirkenden (ODbL; <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fehler in der Karte melden</a>) ·
-  Wetter: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, in Österreich und Umgebung mit dem Modell C-LAEF und der Niederschlags-Kurzfrist (Nowcast) von GeoSphere Austria (CC BY 4.0, Datenquelle: <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria – data.hub.geosphere.at</a>) ·
+  Wetter und Ortssuche: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (Ortssuche mit Daten von <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a>, CC BY 4.0), Wetter in Österreich und Umgebung mit dem Modell C-LAEF und der Niederschlags-Kurzfrist (Nowcast) von GeoSphere Austria (CC BY 4.0, Datenquelle: <a href="https://data.hub.geosphere.at" target="_blank" rel="noopener">GeoSphere Austria – data.hub.geosphere.at</a>) ·
   Lawinenlage: <a href="https://lawinen.report/more/open-data" target="_blank" rel="noopener">Lawinenwarndienste Tirol, Südtirol und Trentino (Euregio-Lawinenreport)</a> und <a href="https://www.slf.ch" target="_blank" rel="noopener">WSL-Institut für Schnee- und Lawinenforschung SLF</a> (jeweils CC BY 4.0), <a href="https://lawinenwarndienst.ktn.gv.at/" target="_blank" rel="noopener">Lawinenwarndienst Kärnten</a> (über avalanche.report, CC BY 4.0) sowie die Lawinenwarndienste Salzburg, Steiermark, Oberösterreich und Vorarlberg (über <a href="https://lawinen.at/" target="_blank" rel="noopener">lawinen.at</a> bzw. lawinen-warnung.eu, Lizenz in Klärung).
   <span id="dem-attribution" hidden>Höhen: Copernicus GLO-30 (© ESA, bereitgestellt über <a href="https://opentopography.org/" target="_blank" rel="noopener">OpenTopography</a>, <a href="https://doi.org/10.5069/G9028PQB" target="_blank" rel="noopener">DOI 10.5069/G9028PQB</a>) und AWS Terrain Tiles. Die für das Copernicus-Programm zuständigen Stellen übernehmen keine Haftung für die Nutzung des Copernicus WorldDEM-30 (The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30).</span>
 </div>

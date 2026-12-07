@@ -23,6 +23,8 @@ PAGES = [
     "test_avalanche_frontend.html",
     "test_protected_areas.html",
     "test_status_bar_logic.html",
+    "test_geocode_logic.html",
+    "test_weather_menu.html",
     "test_layout.html",
     "test_sidebar.html",
     "test_layer_names.html",

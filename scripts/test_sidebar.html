@@ -1,13 +1,13 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Tests Seitenleiste (UX2, UX2b): einklappbares Wetter, Spalte ausblenden, deckende Karten, kein Suchfeld</title>
+<title>Tests Seitenleiste (UX2, UX2b, UX12): Wetter nicht mehr in der Seitenleiste, Spalte ausblenden, deckende Karten, kein Suchfeld</title>
 <pre id="result">läuft …</pre>
 <div id="frames"></div>
 <script>
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
 // Lädt die echte Anwendung (app.html) in einem Rahmen (Desktop 1440 px, Mobil 390 px) und prüft:
 // - das Suchfeld der Seitenleiste ist weg (die globale Suche im Header bleibt),
-// - die Wetterkarte lässt sich ein- und ausklappen (aria-expanded, aria-controls, hidden, Tastatur über den Knopf),
+// - die Wetterkarte ist seit UX12 nicht mehr in der Seitenleiste (das Wetter steht im Panel der Menüleiste, scripts/test_weather_menu.html),
 // - die Karten der Seitenleiste sind deckend (Hintergrund ohne Durchsichtigkeit, keine Deckkraft unter 1, kein Weichzeichner).
 // - die ganze Spalte lässt sich ausblenden (UX2b, ab 1200 px): Reiter am Rand, Zoom rückt an den Rand, Popup-Abstand folgt, Zustand wird gemerkt;
 //   unter 1200 px (klassisch, mobil) ist der Knopf nicht sichtbar.
@@ -33,24 +33,15 @@ async function check(name, w, h) {
   var f = await openFrame(w, h), d = f.contentDocument, win = f.contentWindow, t = name + ': ';
   ok(t + 'Suchfeld der Seitenleiste ist entfernt', !d.getElementById('q') && !d.querySelector('main > aside input[type=search]'));
   ok(t + 'globale Suche im Header ist vorhanden', !!d.getElementById('gs'));
-  ok(t + 'Seitenleiste und Kartenbereich haben weiter Wetter, Routenmenü (mit Details) und Sperrungen', d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar').length === 3);
-
-  var btn = d.getElementById('wx-toggle'), body = d.getElementById('wx-body');
-  ok(t + 'Wetterknopf ist ein Knopf in der Überschrift mit aria-controls auf den Inhalt', !!btn && btn.tagName === 'BUTTON' && btn.closest('h2') && btn.getAttribute('aria-controls') === 'wx-body' && !!body);
-  ok(t + 'Wetterkarte ist zu Beginn ausgeklappt', btn.getAttribute('aria-expanded') === 'true' && !body.hidden);
-  ok(t + 'Wetter und Schaltflächen liegen im einklappbaren Inhalt', body.contains(d.getElementById('wx')) && body.contains(d.getElementById('wx-center')) && body.contains(d.getElementById('wx-geo')));
-  btn.click();
-  ok(t + 'Klick klappt die Wetterkarte ein (aria-expanded false, Inhalt verborgen)', btn.getAttribute('aria-expanded') === 'false' && body.hidden && win.getComputedStyle(body).display === 'none');
-  ok(t + 'Überschrift bleibt eingeklappt sichtbar', btn.getBoundingClientRect().height > 0 && d.getElementById('wx-card').querySelector('h2').textContent.trim() === 'Wetter');
-  btn.click();
-  ok(t + 'zweiter Klick klappt wieder aus', btn.getAttribute('aria-expanded') === 'true' && !body.hidden);
+  ok(t + 'Seitenleiste und Kartenbereich haben Routenmenü (mit Details) und Sperrungen, die Wetterkarte ist entfernt (UX12)', d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar').length === 2 && !d.getElementById('wx-card') && !d.getElementById('wx-toggle') && !d.querySelector('main #wx'));
+  ok(t + 'das Wetter liegt im Panel der Menüleiste, zu Beginn zu', !!d.getElementById('wx-panel') && d.getElementById('wx-panel').contains(d.getElementById('wx')) && d.getElementById('wx-panel').hidden);
 
   var cards = Array.prototype.slice.call(d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar')), bad = [];
   cards.forEach(function (c, i) {
     var s = win.getComputedStyle(c);
     if (alphaOf(s.backgroundColor) !== 1 || parseFloat(s.opacity) !== 1 || (s.backdropFilter && s.backdropFilter !== 'none')) bad.push(i + ':' + s.backgroundColor + '/' + s.opacity + '/' + s.backdropFilter);
   });
-  ok(t + 'Karten der Seitenleiste sind deckend (kein Alpha, keine Deckkraft, kein Weichzeichner)', cards.length === 3 && !bad.length, bad.join('; '));
+  ok(t + 'Karten der Seitenleiste sind deckend (kein Alpha, keine Deckkraft, kein Weichzeichner)', cards.length === 2 && !bad.length, bad.join('; '));
   var tg = d.getElementById('aside-toggle');
   if (w >= 1200) {
     var M = await win.eval("import(" + JSON.stringify(new URL('../js/layout.js', location.href).href) + ")"), map = (await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")")).map;

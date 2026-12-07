@@ -22,8 +22,10 @@ function nowcastFor(lat, lon, seq) {
   }, function () { return null; });
 }
 
-export async function loadWeather(lat, lon) {
+export async function loadWeather(lat, lon, label) {
   var seq = ++wxSeq;
+  var place = document.getElementById('wx-place');
+  if (place) place.textContent = label || 'Gewählter Punkt auf der Karte';
   if (wxMarker) wxMarker.setLatLng([lat, lon]);
   else wxMarker = L.marker([lat, lon], { icon: L.divIcon({ className: '', html: '<div class="wxpin"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }), interactive: false, keyboard: false }).addTo(map);
   el.wx.innerHTML = '<span class="muted">Wird geladen …</span>';
