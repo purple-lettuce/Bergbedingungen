@@ -315,18 +315,10 @@ export function legLabel(index, count) {
 export const PROVIDER_NAMES = { brouter: 'BRouter (Profil hiking-mountain)', osrm: 'OSRM-Fußgängerrouting der FOSSGIS (Ersatzdienst)' };
 export const DEM_NAMES = { copernicus: 'Copernicus GLO-30', terrain: 'AWS Terrain Tiles' };
 
-// Hinweiszeilen zur fertigen Route: woher Wege und Höhen stammen. Ergebnis [Text], leer ohne Abschnitte.
+// Hinweiszeilen zur fertigen Route: Punkte abseits der Wege und woher die Höhen stammen (die Routingdienste stehen im Fußzeilenmenü „Quellen und Lizenzen“). Ergebnis [Text], leer ohne Abschnitte.
 export function sourceNotes(plan, legResults) {
   var s = legSummary(plan, legResults), out = [];
   if (!s.legs) return out;
-  var ways = [];
-  Object.keys(s.providers).forEach(function (id) {
-    if (id === 'saved') ways.push(plural(s.providers[id], 'Abschnitt', 'Abschnitte') + ' mit Routing aus der gespeicherten Route übernommen');
-    else ways.push(plural(s.providers[id], 'Abschnitt', 'Abschnitte') + ' mit Routing über ' + (PROVIDER_NAMES[id] || id));
-  });
-  if (s.straight) ways.push(plural(s.straight, 'Abschnitt', 'Abschnitte') + ' als Luftlinie');
-  if (s.failed) ways.push(plural(s.failed, 'Abschnitt', 'Abschnitte') + ' ohne Routing (' + PROVISIONAL_TEXT + ')');
-  if (ways.length) out.push('Wegführung: ' + ways.join('; ') + '.');
   if (s.offRoadM >= 50) out.push('Gesetzte Punkte abseits der Wege: zusammen ' + formatMeters(s.offRoadM) + ' als gerade Verbindung zum nächsten Weg ergänzt.');
   var ele = [];
   if (s.elevation.service) ele.push(plural(s.elevation.service, 'Abschnitt', 'Abschnitte') + ' aus dem Routingdienst');
@@ -404,9 +396,6 @@ export function plannedStatus(plan, legResults, route) {
 export function elevationMethodText(hysteresisM) {
   return 'Höhenmeter aus den Höhen der Abschnitte (Routingdienst bzw. Höhenmodell); Änderungen unter ' + hysteresisM + ' m werden nicht gezählt (Hysterese). Modellwerte, andere Apps können abweichen.';
 }
-
-export const PRIVACY_TEXT = 'Im Modus „Routing auf Wegen“ gehen nur die gesetzten Punkte (Start, Ziel, Zwischenpunkte) an den Routingdienst BRouter (brouter.de, OpenStreetMap-Daten); ' +
-  'antwortet er nicht, an das Fußgängerrouting der FOSSGIS (routing.openstreetmap.de), das jede Anfrage protokolliert. Keine Datei und keine fertige Route verlassen den Browser. Luftlinien werden ohne Abruf berechnet; ihre Höhen kommen kachelweise aus dem Höhenmodell.';
 
 export const FIX_THE_MAP_URL = 'https://www.openstreetmap.org/fixthemap';
 export const FIX_THE_MAP_TEXT = 'Fehlt ein Weg oder ist er falsch? In OpenStreetMap melden';

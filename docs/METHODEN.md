@@ -632,9 +632,7 @@ Dateien: `js/planner_logic.js` (Logik und Texte), `js/routing_api.js` (Routingdi
 - Fehlertexte: „Routingdienst nicht erreichbar“, „Routingdienst antwortet nicht (Zeitüberschreitung)“, „Routingdienst meldet einen Fehler“, „für diesen Bereich liegen dem Routingdienst keine Daten vor“, „der Routingdienst findet keinen Weg zwischen den Punkten“, „Antwort des Routingdienstes nicht lesbar“, „Abschnitt zu lang für das Routing“.
 - Daten beider Dienste: OpenStreetMap (ODbL).
 
-Datenschutzhinweis im Planer (`PRIVACY_TEXT`):
-
-> Im Modus „Routing auf Wegen“ gehen nur die gesetzten Punkte (Start, Ziel, Zwischenpunkte) an den Routingdienst BRouter (brouter.de, OpenStreetMap-Daten); antwortet er nicht, an das Fußgängerrouting der FOSSGIS (routing.openstreetmap.de), das jede Anfrage protokolliert. Keine Datei und keine fertige Route verlassen den Browser. Luftlinien werden ohne Abruf berechnet; ihre Höhen kommen kachelweise aus dem Höhenmodell.
+Datenschutzhinweis zum Routing: steht seit UX13 nicht mehr im Planer, sondern im Fußzeilenmenü „Quellen und Lizenzen“ (`app.html`, Zeile „Routing im Tourenplaner“): Je Abschnitt gehen nur die gesetzten Punkte an den Routingdienst, das FOSSGIS-Routing protokolliert jede Anfrage, keine Datei und keine fertige Route verlassen den Browser. Die Quellenzeile „Wegführung“ der Routeninfo entfällt ebenfalls; `sourceNotes` nennt nur noch Punkte abseits der Wege und die Höhenquellen.
 
 ---
 

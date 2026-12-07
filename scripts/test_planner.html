@@ -84,7 +84,7 @@ async function desktop() {
   btnPlan.click(); await wait(150);
   ok(t + 'Planung gestartet: Klasse mr-planning, Planer sichtbar (auch wenn die Details eingeklappt waren), Modus Routing vorgewählt, Abschluss gesperrt mit Grund, Fokus im Planer',
     d.body.classList.contains('mr-planning') && !planner.hidden && !details.hidden && /Start/.test(role('hint').textContent) && c.PL.debugState().mode === 'route' && role('finish').disabled &&
-    /zwei Punkte/.test(role('finish-note').textContent) && btnPlan.hidden && btnLoad.hidden && /brouter\.de/.test(role('privacy').textContent) && planner.contains(d.activeElement), d.activeElement && d.activeElement.outerHTML.slice(0, 80));
+    /zwei Punkte/.test(role('finish-note').textContent) && btnPlan.hidden && btnLoad.hidden && !role('privacy') && planner.contains(d.activeElement), d.activeElement && d.activeElement.outerHTML.slice(0, 80));
   ok(t + 'Fadenkreuz, Doppelklick-Zoom aus, Hinweis zur Kartenkorrektur verlinkt', win.getComputedStyle(q('#map')).cursor === 'crosshair' && !map.doubleClickZoom.enabled() && planner.querySelector('a[href="https://www.openstreetmap.org/fixthemap"]'));
   var pbar = q('#route-bar'), pmain = q('main'), pmr = pmain.getBoundingClientRect(), pbr = pbar.getBoundingClientRect();
   ok(t + 'Planung (UX11): Menü ist das Vollbreiten-Panel am unteren Kartenrand, nicht die schmale Karte in der Seitenleiste', pbar.parentNode === pmain && pbar.classList.contains('mr-routebar--wide') && Math.abs(pbr.left - pmr.left) < 2 && Math.abs(pbr.right - pmr.right) < 2 && Math.abs(pbr.bottom - pmr.bottom) < 2, JSON.stringify(pbr));
@@ -139,20 +139,21 @@ async function desktop() {
   ok(t + 'Strg+Y wirkt wie Wiederholen', c.wps().length === 4 && role('redo').disabled);
   role('undo').click(); await wait(100);   // zurück auf drei Punkte für den weiteren Ablauf
 
-  // Punkt per Knopf in der Kartenmitte (Tastatur)
-  role('center').click(); await wait(100);
-  var mid = c.PL.debugState().plan.waypoints[3];
-  ok(t + '„Punkt in Kartenmitte setzen“ hängt einen Punkt im sichtbaren Kartenbereich an', c.wps().length === 4 && map.getBounds().contains([mid.lat, mid.lon]));
-  role('undo').click(); await wait(100);
+  // Reihenfolge im Planer (UX13): Name, Rückgängig/Wiederholen/Umkehren, ..., Abschließen/Verwerfen ganz unten; entfernte Bedienelemente und Erklärtexte
+  var order = ['name', 'undo', 'redo', 'reverse', 'finish', 'cancel'].map(function (r) { return role(r); });
+  var follows = order.every(function (n, i) { return !i || !!(order[i - 1].compareDocumentPosition(n) & win.Node.DOCUMENT_POSITION_FOLLOWING); });
+  ok(t + 'Planer (UX13): Reihenfolge Name, Rückgängig, Wiederholen, Umkehren, Abschließen, Verwerfen; „Abschließen“ steht unterhalb von Hinweis und Status', follows &&
+    !!(role('status').compareDocumentPosition(role('finish')) & win.Node.DOCUMENT_POSITION_FOLLOWING) && planner.firstElementChild.contains(role('name')), planner.firstElementChild.outerHTML.slice(0, 80));
+  ok(t + 'Planer (UX13): „Punkt in Kartenmitte setzen“, „Letzten Punkt entfernen“ und der Datenschutz-Erklärtext sind entfernt', !role('center') && !role('pop') && !role('privacy') && !/Kartenmitte|Letzten Punkt/.test(planner.textContent) && !/gehen nur die gesetzten Punkte/.test(planner.textContent));
 
   // Routing: vierter Punkt mit Dienst-Attrappe
   planner.querySelector('input[value="route"]').click(); await wait(50);
   c.click(47.22, 11.44);
-  var routed = await until(function () { var r = c.PL.debugState().results; return r.length === 3 && r[2].state === 'ready' && r[2].provider === 'brouter' && /BRouter/.test(role('notes').textContent); }, 4000);
-  ok(t + 'Routing-Abschnitt: Dienst-Attrappe liefert die Linie mit Höhen, Abschnitt als Routing gezeichnet, Hinweis nennt BRouter',
-    routed && c.legs()[2] && /mr-plan-leg--route/.test(c.legs()[2].options.className) && c.PL.debugState().results[2].elevation === 'service' && c.PL.debugState().results[2].points.length >= 5, role('notes').textContent);
-  await until(function () { return /BRouter/.test(q('#route-info').textContent); }, 2000);
-  ok(t + 'Routeninfo nennt Wegführung und Höhenquellen', /Wegführung: 1 Abschnitt mit Routing über BRouter/.test(q('#route-info').textContent) && /2 Abschnitte als Luftlinie/.test(q('#route-info').textContent), q('#route-info').textContent.slice(0, 600));
+  var routed = await until(function () { var r = c.PL.debugState().results; return r.length === 3 && r[2].state === 'ready' && r[2].provider === 'brouter' && c.PL.debugState().results[2].provider === 'brouter'; }, 4000);
+  ok(t + 'Routing-Abschnitt: Dienst-Attrappe liefert die Linie mit Höhen, Abschnitt als Routing gezeichnet',
+    routed && c.legs()[2] && /mr-plan-leg--route/.test(c.legs()[2].options.className) && c.PL.debugState().results[2].elevation === 'service' && c.PL.debugState().results[2].points.length >= 5);
+  await until(function () { return /Höhen/.test(q('#route-info').textContent); }, 2000);
+  ok(t + 'Routeninfo nennt die Höhenquellen, aber keine „Wegführung“-Zeile mehr (UX13)', /Höhen/.test(q('#route-info').textContent) && !/Wegführung/.test(q('#route-info').textContent), q('#route-info').textContent.slice(0, 600));
 
   // Routing scheitert (östlich von 11,5°): Hinweis, vorläufige Luftlinie, Umschalten
   c.click(47.23, 11.55);
