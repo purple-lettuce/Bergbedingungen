@@ -80,7 +80,7 @@ Die Tourenplaner-Bilder erzeugt `scripts/messung_tourenplaner.py`.
 | [README.md](README.md) | Einstieg: Funktionen, Aufbau, Datenpipelines, Entwicklung. |
 | [CLAUDE.md](CLAUDE.md) | Arbeitsanweisungen für Claude Code in diesem Repository. |
 | [.github/copilot-instructions.md](.github/copilot-instructions.md) | Verbindliche Projektregeln für Agenten und Mitwirkende (Sprache, Qualität, Dokumentation). |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Plattform-Landkarte (Stand je Bereich), einzige Arbeitsliste und Entscheidungen E1–E26. |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Plattform-Landkarte (Stand je Bereich), einzige Arbeitsliste und Entscheidungen E1–E27. |
 | [docs/TOURVERLAUF.md](docs/TOURVERLAUF.md) | Zielbild „Tourverlauf“ (Zeit entlang der Route, Beschattung, Spuren): Userstory, Marktvergleich, Ist-Analyse, Architektur, Darstellung. Konzept ohne Aufgaben. |
 | [docs/WORKFLOW.md](docs/WORKFLOW.md) | Ablauf je Arbeitspaket von der Umsetzung bis zur Übernahme. |
 | [docs/DATENQUELLEN.md](docs/DATENQUELLEN.md) | Katalog der Datenquellen mit Zugang, Lizenz und Nutzung im Projekt. |

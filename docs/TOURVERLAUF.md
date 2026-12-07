@@ -2,7 +2,7 @@
 
 > Letzte Aktualisierung: 07.12.2026
 >
-> Konzeptdokument wie [ALPINE_RISK_ENGINE.md](ALPINE_RISK_ENGINE.md): Es beschreibt Ziel, Architektur und Darstellung, enthält aber **keine Aufgaben**. Aufgaben, Reihenfolge, Abhängigkeiten und Abnahmen stehen nur in der Arbeitsliste der [ROADMAP](ROADMAP.md); hier stehen nur die Kennungen der Pakete als Verweis (Gruppen: `TV-*`, `SUN-1`, `AT-*`, `RI15*`, `RI16`–`RI19`). Verbindliche Entscheidungen (E21 bis E26) stehen in der Roadmap, Verfahren und Konstanten nach der Umsetzung in [METHODEN.md](METHODEN.md).
+> Konzeptdokument wie [ALPINE_RISK_ENGINE.md](ALPINE_RISK_ENGINE.md): Es beschreibt Ziel, Architektur und Darstellung, enthält aber **keine Aufgaben**. Aufgaben, Reihenfolge, Abhängigkeiten und Abnahmen stehen nur in der Arbeitsliste der [ROADMAP](ROADMAP.md); hier stehen nur die Kennungen der Pakete als Verweis (Gruppen: `TV-*`, `SUN-1`, `AT-*`, `RI15*`, `RI16`–`RI19`). Verbindliche Entscheidungen (E21 bis E27) stehen in der Roadmap, Verfahren und Konstanten nach der Umsetzung in [METHODEN.md](METHODEN.md).
 
 ## Inhalt
 
@@ -43,7 +43,7 @@ Mountain Radar **informiert, entscheidet aber nicht** (Produktregeln der Roadmap
 | A2 | Alle Faktoren teilen ein Streckenraster und eine Achse | TV-3, RI18, TV-8, TV-9 |
 | A3 | Wetter stündlich zur Uhrzeit des Kilometers, nicht „jetzt“ | TV-4, TV-10 |
 | A4 | Beschattung nach Ursache getrennt: Eigenschatten, Berge, Wald; Wald wird berücksichtigt | SUN-1, RI15h-a/b, RI15a–e, RI15k, TV-5 (E25) |
-| A5 | Strahlung auf den Hang als Zahl (die Sonne „brennt“) ohne Bewertungswort | TV-6, TV-10 (E24) |
+| A5 | Strahlung auf den Hang und UV-Index als Zahl (die Sonne „brennt“) ohne Bewertungswort | TV-6, TV-10 (E24) |
 | A6 | Lawinenlage mit Gültigkeit für das Datum, Tageszeit und Gegenüberstellung mit Höhe und Exposition | TV-7, TV-11 |
 | A7 | Schutzgebiete und Sperrungen als Spuren, mit Datumsbezug, wo die Daten ihn haben | TV-11, AT-4 |
 | A8 | Hangneigung und Exposition aus einem Höhenmodell, das steile Hänge nicht verflacht (Österreich) | AT-1a, AT-1, AT-3 |
@@ -52,6 +52,7 @@ Mountain Radar **informiert, entscheidet aber nicht** (Produktregeln der Roadmap
 | A11 | Jede Spur nennt Quelle, Stand, Zeitbezug und Grenze; keine Spur ist ohne Grund leer | TV-8, TV-16 |
 | A12 | Übersichtlich auf Desktop und Handy; ein Knopf für die Berechnung | TV-14, TV-15 |
 | A13 | Fokus Österreich: alles dort vollständig und geprüft; außerhalb ehrliche Hinweise | E21, TV-16, AT-3, AT-4, LA-2 |
+| A14 | Summen je Spur und Streckenabschnitte in Worten („insgesamt 5,0 km volle Sonne“, „km 2 bis 3 Waldschatten“, „danach 5 km Sonne, ab km 5,4 steil“) | TV-13, TV-14 (E23) |
 
 ---
 
@@ -149,7 +150,7 @@ Grundsatz der Roadmap bleibt: **Parser, Modell, Datenzugriff, Logik und Anzeige 
 
 ### 4.2 Tourzeit (E22)
 
-- Eingabe: Datum, Startzeit (Ortszeit, fest Europe/Vienna wegen E21), Tempo (Voreinstellung nach der Schweizer Wanderzeit beziehungsweise DIN 33466: 4 km/h horizontal, 300 Höhenmeter je Stunde im Aufstieg, 500 im Abstieg; je Abschnitt zählt der größere Anteil plus die Hälfte des kleineren; Quelle und Formel prüft TV-1 gegen die Norm), Pausen optional.
+- Eingabe: Datum, Startzeit (Ortszeit, fest Europe/Vienna wegen E21), Tempo (Voreinstellung nach den Angaben des Alpenvereins, DIN 33466, vom Nutzer **individuell einstellbar** (die drei Werte und ein Gesamtfaktor): 4 km/h horizontal, 300 Höhenmeter je Stunde im Aufstieg, 500 im Abstieg; je Abschnitt zählt der größere Anteil plus die Hälfte des kleineren; Quelle und Formel prüft TV-1 gegen die Norm), Pausen optional.
 - Ausgabe: `etaAt(km)` und `kmAt(zeit)`; Zeiten aus der GPX-Datei nur auf ausdrücklichen Wunsch und nur, wenn jeder Punkt eine Zeit hat.
 - **Es ist eine Annahme des Nutzers, keine Prognose.** Die Oberfläche nennt Startzeit und Tempo immer neben jeder Uhrzeit („bei Start 11:00 und 300 hm/h“). Persönliche Leistung, Wetter und Schneelage fließen nicht ein.
 - Höhen für die Gehzeit: GPX-Höhen mit der Hysterese der Statistik (5 m); fehlen sie, zählt nur der horizontale Anteil und das steht dabei. Nie „0 Höhenmeter“ erfinden.
@@ -227,14 +228,15 @@ Aus dem stündlichen Wettermodell (direkte Normalstrahlung `direct_normal_irradi
 
 - direkt: `E_dir = DNI × cos(Einfallswinkel)` wenn Zustand `sun`, sonst 0 (bei `canopyShade` unbestimmt, nicht skaliert);
 - diffus: `DHI × Himmelsöffnung` (aus dem Horizont, Näherung isotrop);
-- Ausgabe als Zahl in W/m², gekennzeichnet als **Modellwert für die Hangfläche**, ohne Klassenwort („heiß“) und ohne Hitzeindex. Das Wettermodell C-LAEF liefert nativ nur die Globalstrahlung; die direkte Strahlung entsteht bei Open-Meteo über ein Trennmodell (Dokumentation Open-Meteo, 07.12.2026). Das steht in der Quellenangabe.
+- Ausgabe als Zahl in W/m², gekennzeichnet als **Modellwert für die Hangfläche**, ohne Klassenwort („heiß“) und ohne Hitzeindex.
+- **UV-Index** als Zahl aus dem Wettermodell (`uv_index`; Verfügbarkeit beim GeoSphere-Modell in TV-4 zu prüfen). Er gilt für eine horizontale Fläche auf Modellhöhe; Hangneigung und Höhenlage sind nicht eingerechnet, das steht in der Quellenangabe. Der Nutzer kennt den Index; **Einstufung in Stufen und Schutzempfehlungen** (etwa nach Texten des Deutschen Wetterdienstes) sind eine spätere, eigene Entscheidung (Zurückgestellt), weil Empfehlungen heute Nicht-Ziel sind (E24). Das Wettermodell C-LAEF liefert nativ nur die Globalstrahlung; die direkte Strahlung entsteht bei Open-Meteo über ein Trennmodell (Dokumentation Open-Meteo, 07.12.2026). Das steht in der Quellenangabe.
 
 ### 4.8 Wetter zur Tourzeit
 
 - Stützpunkte: Start, Ziel, höchster Punkt und weitere so, dass zwischen zwei Punkten höchstens etwa 5 km oder 400 Höhenmeter liegen (höchstens 10); Koordinaten wie heute auf 2 Nachkommastellen gerundet, eine Abfrage.
 - Je Punkt stündliche Reihen für den Tourtag: Temperatur, gefühlte Temperatur, Niederschlag, Schneefall, Bewölkung, Wind und Böen, Wettercode, Strahlung, Nullgradgrenze (oder ihr Fehlen mit Grund, WX-1).
 - Wert an (Kilometer, Zeit): lineare Interpolation in der Zeit zwischen Stundenwerten (Strahlung ist ein Mittel der vorangehenden Stunde) und in Kilometern zwischen den Stützpunkten. Diese Interpolation ist eine Annahme und wird in METHODEN genannt.
-- **Höhe (E26):** Modellwerte gelten für die Höhe des Modellgitters. In den Bergen liegen Route und Gitterpunkt oft Hunderte Meter auseinander (Temperaturunterschied etwa 0,65 K je 100 m, Größenordnung). Die Ansicht nennt Routenhöhe und Modellhöhe nebeneinander; ob zusätzlich auf Routenhöhe umgerechnet wird (Parameter `elevation` von Open-Meteo), entscheidet der Nutzer (E26).
+- **Höhe (E26):** Modellwerte gelten für die Höhe des Modellgitters. In den Bergen liegen Route und Gitterpunkt oft Hunderte Meter auseinander (Temperaturunterschied etwa 0,65 K je 100 m, Größenordnung). Die Ansicht nennt Routenhöhe und Modellhöhe nebeneinander; ob zusätzlich auf Routenhöhe umgerechnet wird (Parameter `elevation` von Open-Meteo), entscheidet eine Messung gegen gemessene Werte einer Bergstation in TV-4 (E26): Es werden nur verlässliche Werte gezeigt.
 
 ### 4.9 Lawinenlage zur Tourzeit
 
@@ -244,11 +246,17 @@ Das Datenmodell trägt Gefahrenstufen und Probleme mit Höhe, Exposition und Tag
 2. **Tageszeit neben der Uhrzeit:** „später am Tag: Stufe 3 (Nassschnee)“ steht neben „Abschnitt km 6 bis 8, etwa 11:30 bis 12:10“. Es wird **keine** Uhrzeit für „früher“ und „später“ erfunden.
 3. **Gegenüberstellung** je Probe: Exposition und Höhe des Geländes neben den Expositionen und Höhen der Lawinenprobleme („Hang exponiert NO auf 2.350 m; Bericht nennt N, NO, O über 2.200 m“). Die Neigung wird **nicht** als Lawinenaussage verwendet (Regel der Roadmap und METHODEN).
 
-### 4.10 Befunde und Zusammentreffen (E23)
+### 4.10 Summen, Streckenabschnitte und Befunde (E23)
 
-- Das Befundmodell `Finding` (RI16) bekommt `fromTime` und `toTime` (optional) und `lane`.
-- **Zusammentreffen** sind beschreibende Aussagen über mehrere Spuren an derselben Stelle und Zeit, nach festen Regeln mit Quelle der Schwellen, zum Beispiel: „km 6,2 bis 7,0 (etwa 14:05 bis 14:25): Hang 35° bis 40°, Exposition S, Sonne direkt laut Modell, kein Wald; Modelltemperatur 19 °C“. Keine Summe, keine Rangfolge, keine Ampel, kein „Achtung“. Stufen nur nach E9; alle Zusammentreffen tragen `info`, bis E9 die Gewichtung regelt.
-- Die Befundliste „Worauf achten?“ (RI17) ist nach Kilometer und Uhrzeit sortiert, filterbar nach Spur, mit Sprung in Karte und Diagramm.
+Drei Arten von Aussagen, alle beschreibend:
+
+1. **Summen je Spur** (Aufschlüsselung wie die Untergrund-Aufschlüsselung bei Komoot: „insgesamt 5 km über Asphalt“): Strecke in km und Anteil je Klasse, zum Beispiel für Sonne und Schatten „Sonne direkt 5,0 km · Wald kann beschatten 2,1 km · Bergschatten 1,2 km · Eigenschatten 0,8 km · unbekannt 0,3 km“, für die Neigung „über 35°: 1,8 km“. Die Klassen plus die unbekannte Strecke ergeben die Routenlänge. Zeitabhängige Spuren gelten für die gewählte Startzeit und das Tempo, die Summen ändern sich also mit dem Regler. Dazu der längste zusammenhängende Abschnitt je Klasse.
+2. **Streckenabschnitte in Worten:** Die Route wird entlang der Spur Sonne und Schatten in Stücke ab 100 m zerlegt; je Stück nennt der Text die übrigen Merkmale als Tatsachen: „km 2,0 bis 3,0 (1,0 km, etwa 09:40 bis 10:05): Wald kann beschatten, Hang 10° bis 20°.“ – „km 3,0 bis 8,0 (5,0 km, etwa 10:05 bis 11:50): Sonne direkt, weder Berge noch Wald beschatten; ab km 5,4 Hang 38° nach Süd, 640 W/m² laut Modell.“
+3. **Zusammentreffen:** Regeln, die mindestens zwei auffällige Merkmale an derselben Stelle und Zeit zusammenführen (Neigungsklasse, Exposition, Sonnenzustand, Wald, Lawinenproblem-Gegenüberstellung, Schutzgebiet, Sperrung), mit Schwellen nur aus belegten Quellen.
+
+Gemeinsam: Das Befundmodell `Finding` (RI16) trägt `fromTime`, `toTime` und `lane`; Aussagen aus 2 und 3 sind `Finding` mit Stufe `info`, bis E9 die Gewichtung regelt, mit Quelle und Stand. **Verboten** sind ein Gesamtwert, der verschiedene Faktoren verrechnet, eine Ampel, eine Rangfolge und eine Empfehlung; ein Wortlistentest prüft auf Bewertungswörter. Summen je Spur sind keine Wertung: Sie zählen Kilometer, sie sagen nicht, ob etwas gut oder schlecht ist.
+
+Die Befundliste „Worauf achten?“ (RI17) ist nach Kilometer und Uhrzeit sortiert, filterbar nach Spur, mit Sprung in Karte und Diagramm.
 
 ### 4.11 Rechenlast
 
@@ -315,7 +323,7 @@ Die Skizze zeigt die Struktur, nicht die endgültige Gestaltung; maßgeblich ist
 | Exposition | Klassen | 8 Sektoren und „flach“, Hinweis Oberflächenmodell | – | TV-9 |
 | Bewuchs | Klassen | Wald, Gebüsch, Wiese, Fels, Schnee/Eis, Wasser (Gruppen aus RI15a) | – | RI15d |
 | Sonne und Schatten | Klassen | Sonne, Eigenschatten, Bergschatten, Wald, Nacht, unbekannt; Muster zusätzlich | Uhrzeit des Kilometers | TV-5, TV-9 |
-| Strahlung | Linie | W/m² auf die Hangfläche, Modell | Uhrzeit | TV-6, TV-10 |
+| Strahlung und UV-Index | Linie | W/m² auf die Hangfläche und UV-Index, Modellwerte | Uhrzeit | TV-6, TV-10 |
 | Temperatur | Linie | Temperatur und gefühlte Temperatur, Modell | Uhrzeit | TV-10 |
 | Niederschlag, Bewölkung, Wind | Balken, Fläche, Linie | mm/h, Prozent, km/h mit Böen | Uhrzeit | TV-10 |
 | Lawinenlage | Bereiche | Stufe in Routenhöhe mit den offiziellen Lawinenfarben, Tageszeit, Gültigkeit | Datum, Tageszeit | TV-7, TV-11 |
@@ -324,6 +332,10 @@ Die Skizze zeigt die Struktur, nicht die endgültige Gestaltung; maßgeblich ist
 ### 5.4 „An dieser Stelle“
 
 Textblock mit den Werten aller sichtbaren Spuren am Zeiger: Kilometer, Uhrzeit (mit Annahme), Höhe, Neigung und Exposition, Sonnenzustand mit Ursache, Strahlung, Temperatur, Lawinenzeile, Schutzgebiet und Sperrung. Dient zugleich als Textalternative für Screenreader (`aria-live` bei Tastaturbedienung) (TV-12).
+
+### 5.4a Aufschlüsselung und Streckenabschnitte
+
+Im Kopf des Panels steht die **Aufschlüsselung** der gewählten Spuren als gestapelte Leiste mit Kilometern und Anteilen je Klasse (Muster wie die Untergrund-Leiste bei Komoot): Sonne und Schatten nach Ursache, Neigung, Bewuchs. Darunter, in den Befunden, stehen die **Streckenabschnitte in Worten** in Reihenfolge der Strecke. Beide folgen dem Regler der Startzeit (TV-13, TV-14).
 
 ### 5.5 Eingabe „Wann gehst du?“
 
@@ -394,13 +406,13 @@ Vorschlag der Freigabeschwelle (in RI15h-a endgültig festzulegen): Horizontwink
 | Risiko | Gegenmaßnahme |
 |---|---|
 | Die Tourzeit wird als Prognose gelesen („ich bin um 14:10 dort“) | Annahme neben jeder Uhrzeit, Startzeit und Tempo sichtbar, Regler statt Festwert, Text in METHODEN |
-| Die Zusammenschau wirkt wie ein Gesamturteil | keine Summe, keine Ampel, keine Rangfolge, Wortlisten-Test auf Bewertungswörter (TV-13), Dauerhinweis |
+| Die Zusammenschau wirkt wie ein Gesamturteil | Summen nur je Spur und Klasse, kein Gesamtwert über Faktoren, keine Ampel, keine Rangfolge, Wortlistentest auf Bewertungswörter (TV-13), Dauerhinweis |
 | „Sonne direkt“ wird als Wettervorhersage gelesen | Bewölkung als eigene Spur, Pflichtangabe „geometrisch, ohne Bewölkung“ an der Sonnenspur |
 | Wald-Logik behauptet mehr, als die Daten tragen | „kann beschatten“ mit Bedeckung und Quelle, Laubzustand und Lichtungen als Grenze |
 | Modellwerte in der Höhe weichen ab (Gitterhöhe gegen Routenhöhe) | beide Höhen nennen, E26 |
 | Rechenlast auf dem Handy | Worker, Tagescache, Nachschlag, Messung (TV-15, PF-1) |
 | Eine Quelle fällt aus oder liegt außerhalb des Datenfensters | eigener Spurzustand mit Grund, nie leer, nie geschätzt |
-| Lizenz der Höhen- und Baumdaten ungeklärt (BEV, Copernicus, Open-Meteo nur nicht kommerziell) | Lizenzteile von PUB-1 für Österreich vorgezogen, Quellenkette mit Rückfall |
+| Lizenz der Höhen- und Baumdaten ungeklärt (BEV, Copernicus, Open-Meteo nur nicht kommerziell) | private Nutzung (E27), Lizenzstatus in DATENQUELLEN, Vorbehalt vor jeder Veröffentlichung (PUB-1), Quellenkette mit Rückfall |
 | Zu viele Spuren überfordern | Voreinstellung mit wenigen Spuren, Schalter, Methoden hinter Info-Knopf |
 | Aufwand: sehr viele Pakete | Wellen und disjunkte Dateien in der Arbeitsliste, Spuren als eigene Dateien |
 
@@ -424,5 +436,7 @@ Nicht Teil des Zielbilds (Nicht-Ziele der Roadmap): Empfehlung der besten Startz
 | **Bergschatten (Fernschatten)** | umliegendes Gelände verdeckt die Sonne |
 | **Waldschatten** | Baumkrone kann die Sonne verdecken |
 | **Zusammentreffen** | beschreibende Aussage über mehrere Spuren an derselben Stelle und Zeit |
+| **Aufschlüsselung** | Summe je Spur: Strecke in km und Anteil je Klasse, wie die Untergrund-Aufschlüsselung bei Komoot |
+| **Streckenabschnitt in Worten** | Satz zu einem Streckenstück ab 100 m, der die Merkmale an dieser Stelle nebeneinander nennt |
 | **Datenfenster** | Zeitraum, für den eine Quelle Werte liefert |
 | **DSM, DTM** | Oberflächenmodell (mit Bäumen und Gebäuden), Geländemodell (ohne) |
