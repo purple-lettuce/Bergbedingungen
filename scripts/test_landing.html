@@ -58,6 +58,13 @@ async function lowWindow() {
 async function appBackLink() {
   var f = await openFrame('../app.html', 1440, 900), d = f.contentDocument, a = d.querySelector('a.mr-brand');
   ok('Anwendung: Marke im Header führt zur Startseite', a && a.getAttribute('href') === './' && text(d, 'a.mr-brand .mr-brand__name') === 'Mountain Radar');
+  // UX14: durchgehender Header: Marke, Claim und Navigation sind auf Startseite und Anwendung gleich (Reihenfolge, Beschriftung, Ziele)
+  var g = (await openFrame('../index.html', 1440, 900)).contentDocument;
+  function sig(doc) { return JSON.stringify({ brand: text(doc, '.mr-header .mr-brand'), href: doc.querySelector('.mr-header a.mr-brand').getAttribute('href'), nav: Array.prototype.map.call(doc.querySelectorAll('.mr-header nav .mr-nav__link'), function (e) { return e.textContent.trim(); }) }); }
+  ok('UX14: Header der Anwendung hat dieselbe Marke und dieselben Menüpunkte in derselben Reihenfolge wie die Startseite', sig(d) === sig(g), sig(d) + ' / ' + sig(g));
+  var ha = d.querySelector('.mr-header').getBoundingClientRect(), hg = g.querySelector('.mr-header').getBoundingClientRect();
+  ok('UX14: gleiche Höhe des Headers auf Startseite und Anwendung (1440 px)', Math.abs(ha.height - hg.height) < 1.5, Math.round(ha.height) + ' / ' + Math.round(hg.height));
+  ok('UX14: Wetter führt auf der Startseite nach app.html#wetter und ist in der Anwendung der Knopf des Wetter-Panels', g.querySelectorAll('.mr-header .mr-nav__link')[1].getAttribute('href') === 'app.html#wetter' && d.getElementById('menu-wx').getAttribute('aria-controls') === 'wx-panel');
 }
 
 async function whatIs() {
@@ -170,7 +177,7 @@ async function datasources() {
   var f = await openFrame('../index.html', w, h), d = f.contentDocument, de = d.documentElement, tag = 'LP7 ' + w + ' px: ';
   var links = Array.prototype.slice.call(d.querySelectorAll('header nav a'));
   var names = links.map(function (a) { return a.textContent.trim(); });
-  ok(tag + 'Navigation: Karte, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar', JSON.stringify(names) === JSON.stringify(['Karte', 'Alpine Risk Intelligence', 'Datenquellen', 'Über Mountain Radar']), names.join(' | '));
+  ok(tag + 'Navigation: Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar', JSON.stringify(names) === JSON.stringify(['Karte', 'Wetter', 'Alpine Risk Intelligence', 'Datenquellen', 'Über Mountain Radar']), names.join(' | '));
   ok(tag + 'Navigation ist beschriftet und liegt im Header', d.querySelectorAll('header nav[aria-label]').length === 1);
   var dead = [];
   for (var i = 0; i < links.length; i++) {
@@ -183,10 +190,11 @@ async function datasources() {
   ok(tag + 'kein leerer Link', empty.length === 0);
   var targets = links.filter(function (a) { return a.getAttribute('href').charAt(0) === '#'; }).map(function (a) { return d.getElementById(a.getAttribute('href').slice(1)); });
   ok(tag + 'Anker zeigen auf vorhandene Abschnittsüberschriften', targets.length === 3 && targets.every(function (e) { return e && e.tagName === 'H2'; }));
-  var fits = links.every(function (a) { var b = a.getBoundingClientRect(); return b.height >= 44 && b.left >= 0 && b.right <= w; });
-  ok(tag + 'Links mindestens 44 px hoch und im Bildschirm', fits);
+  var nv = d.querySelector('header nav').getBoundingClientRect();
+  var fits = links.every(function (a) { var b = a.getBoundingClientRect(); return b.height >= 44 && b.left >= 0 && (w > 820 ? b.right <= w : true); }) && nv.right <= w + 1;
+  ok(tag + 'Links mindestens 44 px hoch; die Navigation passt in den Bildschirm (schmal: eine Zeile, die waagerecht scrollt)', fits);
   ok(tag + 'kein waagerechter Überlauf', de.scrollWidth <= w, 'Breite ' + de.scrollWidth);
-  links[1].click(); await wait(1200);
+  links[2].click(); await wait(1200);
   var top = d.getElementById('lp4-ari').getBoundingClientRect().top;
   ok(tag + 'Klick springt zum Abschnitt', top >= -2 && top < h, 'oben ' + Math.round(top));
 }

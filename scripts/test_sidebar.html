@@ -7,7 +7,7 @@
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
 // Lädt die echte Anwendung (app.html) in einem Rahmen (Desktop 1440 px, Mobil 390 px) und prüft:
 // - das Suchfeld der Seitenleiste ist weg (die globale Suche im Header bleibt),
-// - die Wetterkarte ist seit UX12 nicht mehr in der Seitenleiste (das Wetter steht im Panel der Menüleiste, scripts/test_weather_menu.html),
+// - die Wetterkarte ist seit UX12 nicht mehr in der Seitenleiste (das Wetter steht im Wetter-Panel des Header-Menüs, scripts/test_weather_menu.html),
 // - die Karten der Seitenleiste sind deckend (Hintergrund ohne Durchsichtigkeit, keine Deckkraft unter 1, kein Weichzeichner).
 // - die ganze Spalte lässt sich ausblenden (UX2b, ab 1200 px): Reiter am Rand, Zoom rückt an den Rand, Popup-Abstand folgt, Zustand wird gemerkt;
 //   unter 1200 px (klassisch, mobil) ist der Knopf nicht sichtbar.
@@ -34,7 +34,7 @@ async function check(name, w, h) {
   ok(t + 'Suchfeld der Seitenleiste ist entfernt', !d.getElementById('q') && !d.querySelector('main > aside input[type=search]'));
   ok(t + 'globale Suche im Header ist vorhanden', !!d.getElementById('gs'));
   ok(t + 'Seitenleiste und Kartenbereich haben Routenmenü (mit Details) und Sperrungen, die Wetterkarte ist entfernt (UX12)', d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar').length === 2 && !d.getElementById('wx-card') && !d.getElementById('wx-toggle') && !d.querySelector('main #wx'));
-  ok(t + 'das Wetter liegt im Panel der Menüleiste, zu Beginn zu', !!d.getElementById('wx-panel') && d.getElementById('wx-panel').contains(d.getElementById('wx')) && d.getElementById('wx-panel').hidden);
+  ok(t + 'das Wetter liegt im Wetter-Panel des Header-Menüs, zu Beginn zu', !!d.getElementById('wx-panel') && d.getElementById('wx-panel').contains(d.getElementById('wx')) && d.getElementById('wx-panel').hidden);
 
   var cards = Array.prototype.slice.call(d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar')), bad = [];
   cards.forEach(function (c, i) {

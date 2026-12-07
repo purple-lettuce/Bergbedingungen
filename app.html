@@ -36,20 +36,13 @@
       <p class="mr-brand__claim">ALPINE RISK INTELLIGENCE</p>
     </div>
   </a>
-  <div class="mr-search" role="search">
-    <input id="gs" class="mr-search__input" type="search" role="combobox" aria-expanded="false" aria-controls="gs-panel" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Suchen: Schutzgebiet, Sperrung, Hinweis" aria-label="Schutzgebiete, Sperrungen und Hinweise suchen">
-    <div id="gs-panel" class="mr-search__panel" hidden>
-      <p id="gs-note" class="mr-search__note" role="status"></p>
-      <ul id="gs-list" class="mr-search__list" role="listbox" aria-label="Suchtreffer"></ul>
-    </div>
-  </div>
-  <p class="mr-header__slogan">Know before you go.</p>
-</header>
-<div class="mr-menubar-wrap">
-  <nav class="mr-menubar" aria-label="Hauptmenü">
-    <ul class="mr-menubar__list">
-      <li><button id="menu-wx" class="mr-menubar__item" type="button" aria-expanded="false" aria-controls="wx-panel">Wetter</button></li>
-      <li><a class="mr-menubar__item" id="menu-sources" href="index.html#lp5-daten">Quellen</a></li>
+  <nav class="mr-nav" aria-label="Hauptnavigation">
+    <ul class="mr-nav__list">
+      <li><a class="mr-nav__link" href="app.html" aria-current="page">Karte</a></li>
+      <li><button id="menu-wx" class="mr-nav__link" type="button" aria-expanded="false" aria-controls="wx-panel">Wetter</button></li>
+      <li><a class="mr-nav__link" href="index.html#lp4-ari">Alpine Risk Intelligence</a></li>
+      <li><a class="mr-nav__link" id="menu-sources" href="index.html#lp5-daten">Datenquellen</a></li>
+      <li><a class="mr-nav__link" href="index.html#lp2-was">Über Mountain Radar</a></li>
     </ul>
   </nav>
   <section id="wx-panel" class="mr-wxpanel" aria-label="Wetter" hidden>
@@ -70,6 +63,15 @@
       <p class="mr-text-muted mr-text-sm mr-m-0">Tipp: Auf eine freie Stelle der Karte klicken, um das Wetter dort zu laden. Die Ortssuche sendet den Suchtext an Open-Meteo (GeoNames).</p>
     </div>
   </section>
+</header>
+<div class="mr-searchbar">
+  <div class="mr-search" role="search">
+    <input id="gs" class="mr-search__input" type="search" role="combobox" aria-expanded="false" aria-controls="gs-panel" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Suchen: Schutzgebiet, Sperrung, Hinweis" aria-label="Schutzgebiete, Sperrungen und Hinweise suchen">
+    <div id="gs-panel" class="mr-search__panel" hidden>
+      <p id="gs-note" class="mr-search__note" role="status"></p>
+      <ul id="gs-list" class="mr-search__list" role="listbox" aria-label="Suchtreffer"></ul>
+    </div>
+  </div>
 </div>
 <section id="statusbar" class="mr-visually-hidden" aria-label="Datenstatus" tabindex="-1">
   <ul class="mr-cluster mr-gap-lg mr-statusbar__list" id="statusbar-list"></ul>

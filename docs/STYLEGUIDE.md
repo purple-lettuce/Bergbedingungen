@@ -505,8 +505,8 @@ Bis 820 px Breite (Smartphones und Tablets hochkant; gleiche Grenze in `style.cs
 | Bereich | Umsetzung |
 |---|---|
 | Seite | `body` 100 dvh, `html, body, main` mit `overflow: clip` (Rückfall `hidden`): Die Seite scrollt nie, auch nicht programmatisch (`scrollIntoView`). `#map` absolut in `main`. |
-| Header | kompakt (Emblem 36 px); Slogan bis 560 px ausgeblendet. |
-| Menüleiste | eine Zeile, 44 px hoch, Einträge mindestens 44 px (siehe „Menüleiste“). |
+| Header | kompakt (Emblem 36 px); Navigation darunter in einer Zeile, 44 px hoch, scrollt waagerecht (siehe „Header“). |
+| Suchzeile | eigene Zeile unter dem Header, volle Breite. |
 | Seitenleiste | `main > aside` ist das **Bottom Sheet** (`js/sheet.js`): Wetter und Sperrungen unverändert darin, Fußzeile (Quellenangaben) am Ende des Sheets. |
 | Bedienfeld „Karten & Layer“ | Knopf oben rechts (`.kl-head`, 44 px); aufgeklappt ein **Sheet über der Karte** (`.kl-dock.is-open`), unten, volle Breite, höchstens 85 % hoch, Abdunklung `--mr-scrim` dahinter, Kopf mit „✕“. Schließen: Kopf, Tippen auf die Abdunklung, Esc. Der Inhalt (Layer, Kartenstil, Filter, Legenden) ist unverändert und scrollt im Sheet. |
 | Legendenkarte | bleibt Kartenelement unten rechts, zunächst zu; steht über dem Bottom Sheet, höchstens 30 vh hoch. |
@@ -540,30 +540,33 @@ Test: `scripts/test_layout.html` (Anordnung, Überlauf, Zustände inkl. Wischges
 
 ---
 
-# Header (seit D4)
+# Header (seit D4, durchgehend seit UX14)
 
-Der Header ist eine ruhige, weiße App-Shell (Fläche `--mr-surface`, unten 1 px `--mr-line`; im Dunkelmodus dunkle Fläche). Er besteht aus:
+Der Header ist auf **Startseite und Anwendung derselbe** (UX14, 07.12.2026): gleiche Marke, gleiche Navigation, gleiche Höhe und Optik, damit man von jeder Seite jederzeit in jeden Menüpunkt springen kann. Er ist eine ruhige, weiße App-Shell (Fläche `--mr-surface`, unten 1 px `--mr-line`; im Dunkelmodus dunkle Fläche). Er besteht aus:
 
 - **Emblem** (`docs/design/mountain-radar-emblem.svg`, Ausschnitt aus dem Hauptlogo ohne Schrift, 44 px, mobil 36 px). Dekorativ (`alt=""`), der Name steht im `h1`.
 - **Wortmarke** „Mountain Radar“ als `h1`, gesperrte Großbuchstaben, Inter 600, Farbe `--mr-link` (Deep Alpine Blue, im Dunkelmodus hell).
 - **Claim** „ALPINE RISK INTELLIGENCE“, 12 px, gesperrt, Farbe `--mr-success` (Mountain Green, im Dunkelmodus heller).
-- **Slogan** „Know before you go.“, gedämpft (`--mr-text-muted`); rechts im Header, auf Smartphones (bis 560 px) ausgeblendet, damit die Karte mehr Platz hat (D11; Name und Claim bleiben).
+- **Navigation** (`nav.mr-nav`, rechts; Regeln siehe „Navigation“ unten): Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar. Der Slogan „Know before you go.“ steht nur noch im Hero der Startseite.
+- **Wetter-Panel** (nur in der Anwendung, `#wx-panel`, Kind des Headers): klappt unter dem Header auf, siehe „Wetter-Panel“.
 
-Klassen: `.mr-header`, `.mr-brand` (`__emblem`, `__text`, `__name`, `__claim`), `.mr-header__slogan`. Der Text ist HTML (nicht im Bild), damit er skaliert, übersetzbar ist und die Inter-Schrift verwendet.
+Klassen: `.mr-header` (`position: relative`, `z-index` 1500), `.mr-brand` (`__emblem`, `__text`, `__name`, `__claim`), `.mr-nav` (`__list`, `__link`). Der Text ist HTML (nicht im Bild), damit er skaliert, übersetzbar ist und die Inter-Schrift verwendet.
 
 Regeln:
 
-- **Keine Navigation, keine Aktionen im Header**, solange es keine weiteren Bereiche gibt (die Menüleiste der Anwendung steht seit UX12 in einer eigenen Zeile unter dem Header, siehe „Menüleiste“). Ausnahmen: die globale Suche (seit D13, siehe „Globale Suche“), weil sie eine echte Funktion ist, und die Marke selbst, die in der Anwendung als Link zur Startseite dient (seit LP1, `a.mr-brand`, Ziel `./`). Die Startseite verwendet denselben Header ohne Suche und ohne Slogan (siehe „Landing Page“). Nichts darf Funktionen vortäuschen (keine toten Links, keine Buttons ohne Funktion, keine Platzhalter). Kommt ein echter Bereich hinzu, wird die Navigation als `nav` mit nur existierenden Zielen ergänzt.
-- Der Header zeigt keine Daten (Uhrzeit, Status). Seit UX12 zeigt auch die Zeile darunter keinen Datenstatus mehr (siehe „Menüleiste“ und „Datenstatus (seit D5)“).
+- **Ein Header für alle Seiten:** Marke, Claim und Navigation stehen auf der Startseite (`index.html`) und in der Anwendung (`app.html`) in derselben Reihenfolge mit denselben Beschriftungen; die Marke ist überall der Link zur Startseite (`a.mr-brand`, Ziel `./`). Neue Menüpunkte kommen in beiden Dateien gleichzeitig hinzu (Test `scripts/test_landing.html`, „UX14“). Nichts darf Funktionen vortäuschen (keine toten Links, keine Knöpfe ohne Funktion, keine Platzhalter).
+- Unterschied nur in der Technik: Die Startseite braucht kein JavaScript. „Wetter“ ist dort ein Link nach `app.html#wetter` (öffnet das Panel beim Laden), in der Anwendung der Knopf des Panels; die Ziele der Anker lauten auf der Startseite `#…`, in der Anwendung `index.html#…`.
+- Die globale Suche (seit D13) steht nicht mehr im Header, sondern in der Suchzeile direkt darunter (`.mr-searchbar`, nur in der Anwendung), weil sie JavaScript braucht und der Header gleich bleiben soll.
+- Der Header zeigt keine Daten (Uhrzeit, Status); der Datenstatus ist unsichtbar (siehe „Datenstatus (seit D5)“).
 - Das Hauptlogo (`mountain-radar-main-hauptlogo.svg`) bleibt für Material außerhalb der App (README, Social Preview). In der App wird nur das Emblem verwendet, weil die Wortmarke im Hauptlogo als SVG-Text mit Fallback-Schriften gesetzt ist.
 
 ---
 
 # Globale Suche (seit D13)
 
-Die globale Suche (`#gs`) ist das einzige Suchfeld für Fachdaten der Anwendung (die Ortssuche im Wetter-Panel der Menüleiste sucht nur Orte für das Wetter): ein Suchfeld im Header mit gruppierter Trefferliste. Sie arbeitet **nur mit bereits geladenen Daten**: kein Netzwerkzugriff, keine Ortssuche, keine Gipfel- oder Adresssuche, kein Geocoding, kein Nominatim.
+Die globale Suche (`#gs`) ist das einzige Suchfeld für Fachdaten der Anwendung (die Ortssuche im Wetter-Panel des Header-Menüs sucht nur Orte für das Wetter): ein Suchfeld in der Suchzeile unter dem Header mit gruppierter Trefferliste. Sie arbeitet **nur mit bereits geladenen Daten**: kein Netzwerkzugriff, keine Ortssuche, keine Gipfel- oder Adresssuche, kein Geocoding, kein Nominatim.
 
-**Platz (Entscheidung):** im Header, zwischen Wortmarke und Slogan (Desktop, max. 420 px breit); mobil (bis 820 px) in einer eigenen Zeile unter Name und Claim, volle Breite. Begründung: Der Header ist in jedem Layout sichtbar (schwebende Karten ab 1200 px, klassisches Layout, Bottom Sheet), konkurriert mit keiner Karte und keinem Bedienelement der Karte und verdeckt keine Kartenfläche. Verworfen: Seitenleiste (mobil im Zustand „peek“ verdeckt), Kartenelement oben links (Zoom und schwebende Karten, mobil Zoom und Layer-Knopf). Das frühere Textfeld der Liste „Sperrungen und Hinweise“ in der Seitenleiste ist seit UX2 entfernt; die Liste zeigt immer die Einträge im Kartenausschnitt.
+**Platz (Entscheidung, seit UX14):** in der Suchzeile (`.mr-searchbar`, Fläche `--mr-bg`, unten 1 px Linie) direkt unter dem durchgehenden Header (Desktop max. 420 px breit, mobil volle Breite). Früher stand sie im Header zwischen Wortmarke und Slogan. Begründung: Die Zeile ist in jedem Layout sichtbar (schwebende Karten ab 1200 px, klassisches Layout, Bottom Sheet), konkurriert mit keiner Karte und keinem Bedienelement der Karte und verdeckt keine Kartenfläche. Verworfen: Seitenleiste (mobil im Zustand „peek“ verdeckt), Kartenelement oben links (Zoom und schwebende Karten, mobil Zoom und Layer-Knopf). Das frühere Textfeld der Liste „Sperrungen und Hinweise“ in der Seitenleiste ist seit UX2 entfernt; die Liste zeigt immer die Einträge im Kartenausschnitt.
 
 **Durchsucht wird:** Schutzgebiete (Name und Kategorie; Flächen gleichen Namens und gleicher Kategorie sind ein Treffer), Sperrungen (Name und Beschreibung, Typ `CLOSURE`) und Hinweise (Name und Beschreibung, Typ `NOTICE`). Abgelaufene Einträge sind wie in der Liste ausgenommen, geplante (noch nicht gültige) Einträge erscheinen mit „Geplant“. Die Schalter im Filter („Sperrungen“, „Hinweise“, „Geplant“) beeinflussen die Suche nicht. **Nicht durchsucht:** Lawinenlage (Warnregionen, keine Orte), Wetter, Regeln und Wildlife der Schutzgebiete, Orte, Gipfel, Routen, Adressen.
 
@@ -589,7 +592,7 @@ Die Startseite `index.html` ist eine statische Seite ohne JavaScript; die Karten
 
 | Bereich | Umsetzung |
 |---|---|
-| Header | Derselbe Header wie in der Anwendung (`.mr-header`, `.mr-brand`: Emblem, Wortmarke als `h1`, Claim), ohne Suche und ohne Slogan, dazu die Navigation (LP7). Er ist die **einzige** Markenführung der Seite; der Hero wiederholt weder Logo noch Namen noch Claim. |
+| Header | Derselbe Header wie in der Anwendung (UX14: `.mr-header`, `.mr-brand`: Emblem, Wortmarke als `h1`, Claim; dazu die Navigation, LP7). Er ist die **einzige** Markenführung der Seite; der Hero wiederholt weder Logo noch Namen noch Claim. |
 | Slogan | „Know before you go.“ als große Überschrift (`.mr-hero__title`, `h2`, Inter 600, 56 px Desktop, 40 px bis 820 px, aus `--mr-text-display` abgeleitet) |
 | Einleitung | ein Satz (`.mr-hero__lead`, `--mr-text-xl`, mobil `--mr-text-lg`): „Die aktuelle Lage im Alpenraum – gebündelt auf einer Karte.“ Keine Funktionsliste, keine technischen Details. |
 | Aktion | genau ein Link „Zur Karte“ (`.mr-button.mr-button--primary`, siehe Komponenten); bis 560 px volle Breite. Keine zweite Aktion, keine Demo, keine Registrierung. |
@@ -603,23 +606,24 @@ Die Startseite `index.html` ist eine statische Seite ohne JavaScript; die Karten
 - **Warmer Landing-Hintergrund (seit LP1b):** `--mr-landing-bg: #EFE5CF` (Sandton, aus der Vorgabe `#EBDFC3` leicht aufgehellt, damit gedämpfter Text 4,78 : 1 statt 4,52 : 1 erreicht) und `--mr-landing-line: #DCD0B5`. Sie ersetzen `--mr-bg` und `--mr-line` nur unter `<body class="mr-landing">`; die Anwendung bleibt bei `#F5F7F6` (sachlich, datenorientiert). Karten bleiben `--mr-surface` (weiß), Abschnitte `--alt` weiß. Im Dunkelmodus entsprechen beide Tokens den Dunkelwerten (`#0E1620`, `#2A3947`). Kontraste auf `#EFE5CF`: Text 12,1 : 1, Link 10,5 : 1, Mountain Green 5,0 : 1.
 - **Hero-Bild (LP1b):** Tokens `--mr-hero-image`, `--mr-hero-overlay` (RGB) und `--mr-hero-overlay-a` (Deckkraft). Ein Bild für Hell und Dunkel; nur die Deckkraft des Overlays unterscheidet sich. Keine weiteren Bilder, Illustrationen oder Animationen auf der Startseite.
 - Neue Abschnitte kommen unter den Hero; der Hero behält genau einen Link zur Karte, der Inhalt (`main`) insgesamt genau eine Aktion.
-- **Navigation (LP7):** `nav.mr-nav` im Header mit `.mr-nav__list` und `.mr-nav__link` (Regeln am Ende von `style.css`). Vier Einträge: Karte (`app.html`), Alpine Risk Intelligence, Datenquellen, Über Mountain Radar (Anker auf vorhandene `h2`). Keine Unterseiten, kein JavaScript, keine festen Farben (Tokens `--mr-text`, `--mr-link`, `--mr-primary-soft`), Links mind. 44 px hoch; ≤ 820 px steht die Navigation unter der Marke. Neue Abschnitte werden nur dann aufgenommen, wenn sie ein eigenes Ziel verdienen; es gibt keine toten Links und keine leeren Ziele.
+- **Navigation (LP7, UX14):** `nav.mr-nav` im Header mit `.mr-nav__list` und `.mr-nav__link` (Regeln am Ende von `style.css`), auf Startseite und Anwendung gleich. Fünf Einträge: Karte (`app.html`), Wetter (`app.html#wetter`), Alpine Risk Intelligence, Datenquellen, Über Mountain Radar (Anker auf vorhandene `h2`). Keine Unterseiten, kein JavaScript auf der Startseite, keine festen Farben (Tokens `--mr-text`, `--mr-link`, `--mr-primary-soft`), Einträge mind. 44 px hoch, nie umbrechend; ≤ 820 px steht die Navigation in einer eigenen Zeile unter der Marke und scrollt waagerecht (ohne Scrollleiste). Neue Abschnitte werden nur dann aufgenommen, wenn sie ein eigenes Ziel verdienen; es gibt keine toten Links und keine leeren Ziele.
 
 **Abschnitte seit LP2** (Regeln im Abschnitt „Landing (LP2)“ von `style.css`): `.mr-section` (`--alt` = Fläche `--mr-surface`) mit `.mr-section__inner` (max. 1080 px), Titel `.mr-section__title` (`h2`, 22 px) und Einleitung `.mr-section__lead` (`--mr-text-lg`, gedämpft, max. 56 Zeichen breit). „Was ist Mountain Radar?“ zeigt fünf `.mr-card.mr-card--raised` mit `.mr-label` als Titel (`h3`) in `.mr-feature-grid` (umbrechendes Raster, mobil eine Spalte); „Für wen?“ zeigt die Zielgruppen als `.mr-card--tight` in `.mr-pills` (`.mr-cluster`). Karten sind reine Information, ohne Link und ohne Schalter. Inhaltsregel: nur Funktionen, die die Anwendung heute hat; Risk Engine, GPX, Geländeanalyse, Routenanalyse und automatische Risikobewertung gehören zu LP4. **LP3 „Aktuelle Informationsquellen“** nutzt dieselben Bausteine (`.mr-section`, `.mr-feature-grid`, `.mr-card--raised`, `.mr-label`) ohne neue Komponente: fünf Karten mit Titel und einem Satz, nur reale Funktionen. **LP4 „Alpine Risk Intelligence“** (`--alt`) trennt Vision und Gegenwart sichtbar: drei Erklärungen (`.mr-vision-text`, `.mr-label` mit `.mr-section__lead`), dann vor der Vision der Block „Heute verfügbar“ (`.mr-label` mit `.mr-section__lead`, ohne Badge und ohne Karten), dann die Zwischenüberschrift „Vision“ mit `.mr-badge.mr-badge--upcoming` („Noch nicht verfügbar“) und die Zukunftsthemen als einfache `.mr-card` in `.mr-vision-grid` (nicht `--raised`, jeder Text beginnt mit „Ziel:“). Zukunftsthemen stehen nur in diesem Abschnitt, ohne Link, ohne KI-Begriffe. **LP5 „Datenquellen & Transparenz“** nutzt wieder `.mr-feature-grid` mit `.mr-card--raised` (zusätzlich `.mr-source-grid`: die Quelle als `strong` in `--mr-text`, ein Satz gedämpft zur Aktualität; sechs Karten) und darunter einen Abschnitt „Hinweis“ (`--alt`, `.mr-notice-list` aus drei `.mr-section__lead`). Nur Quellen, die die Anwendung heute nutzt; keine Links, keine geplanten Quellen. **LP6 „Produktvision“** (normale Fläche, nach dem Hinweis) nutzt `.mr-vision-text` wie LP4 (vier `.mr-label` mit `.mr-section__lead`, ohne Karten) und endet mit einem Schlusssatz (`.mr-vision-closing`), in dem der Slogan als `strong` in `--mr-text` steht. Inhaltsregel: sachlich und in Du-Form, keine Superlative, keine Startup- oder Investorensprache, keine Sicherheitsversprechen, keine Zukunftsfunktionen, keine Aktion. Hero und Abschnitte stehen gemeinsam in `<main>`; `.mr-landing main` nimmt das Kartenraster der Anwendung zurück.
 - Test: `scripts/test_landing.html` (in `scripts/run_js_tests.py`) prüft Marke, Claim, Slogan, die LP2- bis LP6-Abschnitte, die LP7-Navigation (Einträge, keine toten Links), die LP8-Metadaten (Titel, Beschreibung, Open Graph, Twitter/X, Vorschaubild 1200 × 630) (bei LP5 nur reale Quellen, bei LP6 keine Floskeln) (fünf Bereiche, Zielgruppen, keine Zukunftsbegriffe), genau eine Aktion im Inhalt mit erreichbarem Ziel, keine Skripte, Überlauf bei 1440, 390 und 320 px, niedriges Fenster und den Rückweg aus der Anwendung.
 
 ---
 
-# Menüleiste (seit UX12)
+# Wetter-Panel im Header-Menü (seit UX12, im durchgehenden Header seit UX14)
 
-Zeile direkt unter dem Header (`.mr-menubar`, Fläche `--mr-bg`, unten 1 px Linie, 44 px hoch, in jeder Breite einzeilig). Sie ersetzt die frühere Datenstatus-Leiste („n Hinweise geladen, Wetter vom Stand …“). Einträge (`.mr-menubar__item`, mind. 44 px hoch, Schrift Inter 500, Hover und geöffnet auf `--mr-primary-soft`):
+Die frühere Menüleiste (UX12, `.mr-menubar`) gibt es nicht mehr: „Wetter“ und der Link zu den Datenquellen sind Einträge der Navigation des durchgehenden Headers (siehe „Header“). Der Datenstatus-Leiste von früher entspricht nichts Sichtbares mehr. Die Einträge der Anwendung:
 
 | Eintrag | Art | Wirkung |
 |---|---|---|
-| Wetter | Knopf (`aria-expanded`, `aria-controls="wx-panel"`) | klappt das **Wetter-Panel** unter der Leiste auf und zu (Fokus in die Suchzeile) |
-| Quellen | Link (`index.html#lp5-daten`) | derselbe Link wie „Datenquellen“ in der Navigation der Startseite: führt zum Abschnitt „Datenquellen & Transparenz“ |
+| Karte | Link (`app.html`, `aria-current="page"`) | die Anwendung selbst |
+| Wetter | Knopf (`#menu-wx`, `aria-expanded`, `aria-controls="wx-panel"`) | klappt das **Wetter-Panel** unter dem Header auf und zu (Fokus in die Suchzeile); `app.html#wetter` öffnet es beim Laden |
+| Alpine Risk Intelligence, Datenquellen, Über Mountain Radar | Links (`index.html#lp4-ari`, `#lp5-daten`, `#lp2-was`) | dieselben Ziele wie auf der Startseite |
 
-**Wetter-Panel** (`.mr-wxpanel`, `#wx-panel`): liegt über der Karte (`z-index` 1500, über den Kartenebenen, unter der Trefferliste der Header-Suche), volle Breite, Inhalt höchstens 720 px, scrollt für sich bei geringer Höhe. Inhalt von oben nach unten: Suchzeile „Ort suchen“ (Combobox mit Trefferliste wie die globale Suche, Klassen `.mr-search--block`, `.mr-search__panel` …), Knöpfe „Für Kartenmitte“ und „Mein Standort“, Ortsbezeichnung (`#wx-place`, `.mr-label`), Wetterkarte (`#wx`, Inhalt von `js/weather.js`), Hinweiszeile mit dem Datenschutzhinweis zur Ortssuche. Die Wetterkarte der Seitenleiste entfällt; ein Klick auf die Karte lädt das Wetter weiter in dieses Panel (und ins Punktinfo-Popup), ohne es zu öffnen.
+**Wetter-Panel** (`.mr-wxpanel`, `#wx-panel`, Kind von `.mr-header`, `position: absolute; top: 100%`): liegt über der Karte (`z-index` des Headers 1500, über den Kartenebenen, unter der Trefferliste der Suche), volle Breite, Inhalt höchstens 720 px, scrollt für sich bei geringer Höhe. Inhalt von oben nach unten: Suchzeile „Ort suchen“ (Combobox mit Trefferliste wie die globale Suche, Klassen `.mr-search--block`, `.mr-search__panel` …), Knöpfe „Für Kartenmitte“ und „Mein Standort“, Ortsbezeichnung (`#wx-place`, `.mr-label`), Wetterkarte (`#wx`, Inhalt von `js/weather.js`), Hinweiszeile mit dem Datenschutzhinweis zur Ortssuche. Die Wetterkarte der Seitenleiste entfällt; ein Klick auf die Karte lädt das Wetter weiter in dieses Panel (und ins Punktinfo-Popup), ohne es zu öffnen.
 
 **Bedienung:** Eingabe ab 2 Zeichen, nach 300 ms Pause eine Abfrage an die Open-Meteo-Ortssuche (DATENQUELLEN.md); Pfeil ab/auf wählt, Enter nimmt den gewählten (sonst den ersten) Treffer, Esc schließt zuerst die Trefferliste, dann das Panel (Fokus zurück auf „Wetter“). Ein Treffer setzt die Karte (Zoom 11) und lädt das Wetter dort; die Ortsbezeichnung nennt Ort und Region. Meldungen: „Keine Orte für …“, „Die Ortssuche ist gerade nicht erreichbar.“ Mobil (bis 820 px) sind Suchzeile und Knöpfe mindestens 44 px hoch. Module: `js/weather_menu.js` (Oberfläche), `js/geocode_logic.js` (rein, `scripts/test_geocode_logic.html`); Test der Oberfläche `scripts/test_weather_menu.html`.
 
@@ -627,7 +631,7 @@ Zeile direkt unter dem Header (`.mr-menubar`, Fläche `--mr-bg`, unten 1 px Lini
 
 # Datenstatus (seit D5, seit UX12 unsichtbar)
 
-Die frühere sichtbare Datenstatus-Leiste ist seit UX12 durch die Menüleiste ersetzt. Der Status bleibt als unsichtbarer Block `#statusbar` (`.mr-visually-hidden`, `aria-label="Datenstatus"`) erhalten: Die Module melden weiter mit `setSourceStatus()`, Screenreader und Tests lesen Name, Zustand und Text. Die folgenden Angaben zu Einträgen, Zuständen und Regeln gelten unverändert für diesen Block; Punkt, Farbe, seitliches Scrollen und Leistenhöhe entfallen.
+Die frühere sichtbare Datenstatus-Leiste ist seit UX12 durch das Header-Menü ersetzt. Der Status bleibt als unsichtbarer Block `#statusbar` (`.mr-visually-hidden`, `aria-label="Datenstatus"`) erhalten: Die Module melden weiter mit `setSourceStatus()`, Screenreader und Tests lesen Name, Zustand und Text. Die folgenden Angaben zu Einträgen, Zuständen und Regeln gelten unverändert für diesen Block; Punkt, Farbe, seitliches Scrollen und Leistenhöhe entfallen.
 
 Ursprüngliche Beschreibung der Leiste:
 
@@ -707,4 +711,4 @@ Diese Regeln gelten für jede Design-Änderung.
 - Keine externen Ressourcen (Schriften, Icons) ohne Self-Hosting.
 - Nach jedem PR STYLEGUIDE und ROADMAP (Plattform-Landkarte) prüfen.
 
-**Grundentscheidungen:** Schrift Inter (selbst gehostet), Farbwerte des Styleguides als Basis, Emblem im Header mit HTML-Text für Wortmarke und Claim, Navigation im Header nur auf der Startseite (LP7), Bottom Sheet mit drei Zuständen mobil (D11).
+**Grundentscheidungen:** Schrift Inter (selbst gehostet), Farbwerte des Styleguides als Basis, Emblem im Header mit HTML-Text für Wortmarke und Claim, durchgehender Header mit Navigation auf Startseite und Anwendung (LP7, UX14), Bottom Sheet mit drei Zuständen mobil (D11).
