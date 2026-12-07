@@ -1,8 +1,9 @@
 // Einstieg: verbindet Karte, Wetter, Sperrungen, Schutzgebiete, Lawinenlage und globale Suche,
 // registriert die Ereignisse und startet das Laden in der ursprünglichen Reihenfolge.
 
-import { map, el } from './map.js';
+import { map } from './map.js';
 import { loadWeather } from './weather.js';
+import { initWeatherMenu } from './weather_menu.js';
 import { loadProtectedAreas, protectedAreasSearchSource } from './protected_areas.js';
 import { initAvalanche } from './avalanche.js';
 import { loadData, render, scheduleRender, closuresSearchSource } from './closures.js';
@@ -16,29 +17,20 @@ import { initSheet } from './sheet.js';
 import { initSearch } from './search.js';
 import { initRoute } from './route.js';
 import { initDemView } from './dem_view.js';
-import { bindCollapse } from './collapse.js';
 import { initSideToggle } from './side_toggle.js';
 import { initRouteBar } from './route_bar.js';
 import { initPointInfo } from './point_info.js';
 
 // ---------- Ereignisse ----------
-bindCollapse(document.getElementById('wx-toggle'), document.getElementById('wx-body'), true);
 map.on('moveend', scheduleRender);
-document.getElementById('wx-center').addEventListener('click', function () { var c = map.getCenter(); loadWeather(c.lat, c.lng); });
-document.getElementById('wx-geo').addEventListener('click', function () {
-  if (!navigator.geolocation) { el.wx.innerHTML = '<span class="muted">Standort wird von diesem Browser nicht unterstützt.</span>'; return; }
-  navigator.geolocation.getCurrentPosition(function (p) {
-    map.setView([p.coords.latitude, p.coords.longitude], 12);
-    loadWeather(p.coords.latitude, p.coords.longitude);
-  }, function () { el.wx.innerHTML = '<span class="muted">Standort wurde nicht freigegeben.</span>'; }, { timeout: 10000 });
-});
 
 // ---------- Start ----------
 initLayout(map);
 initSideToggle(map);
 initSheet(map);
 var c0 = map.getCenter();
-loadWeather(c0.lat, c0.lng);
+loadWeather(c0.lat, c0.lng, 'Kartenmitte beim Start');
+initWeatherMenu(map, loadWeather);
 
 initSearch([protectedAreasSearchSource, closuresSearchSource('closure', 'Sperrungen'), closuresSearchSource('notice', 'Hinweise')]);
 

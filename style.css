@@ -183,26 +183,25 @@ body {
 .mr-search__title { font-size: var(--mr-text-base); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .mr-search__meta { color: var(--mr-text-muted); font-size: var(--mr-text-sm); overflow-wrap: anywhere; }
 .mr-search__more { padding: var(--mr-space-xs) var(--mr-space-sm); color: var(--mr-text-muted); font-size: var(--mr-text-sm); }
-/* Datenstatus-Leiste (D5): Zeile unter dem Header. Punkt = Zustand, Name = .mr-label, Text = echter Wert aus den Daten.
-   Zustände (data-state): ok, limited, unavailable, loading, error. Der Zustand steht zusätzlich als Text für Screenreader. */
-.mr-statusbar { position: relative; flex: none; padding: var(--mr-space-sm) var(--mr-space-xl); background: var(--mr-bg); border-bottom: 1px solid var(--mr-line); }
-.mr-statusbar__list { margin: 0; padding: 0; list-style: none; row-gap: var(--mr-space-xs); }
-.mr-statusbar__item { display: inline-flex; align-items: baseline; gap: var(--mr-space-sm); min-width: 0; }
-.mr-statusbar__dot { align-self: center; flex: none; width: var(--mr-space-sm); height: var(--mr-space-sm); border-radius: var(--mr-radius-pill); background: var(--mr-text-muted); }
-.mr-statusbar__text { color: var(--mr-text); font-size: var(--mr-text-sm); }
-.mr-statusbar__item[data-state="ok"] .mr-statusbar__dot { background: var(--mr-success); }
-.mr-statusbar__item[data-state="limited"] .mr-statusbar__dot { background: var(--mr-notice); }
-.mr-statusbar__item[data-state="error"] .mr-statusbar__dot { background: var(--mr-closure); }
-.mr-statusbar__item[data-state="loading"] .mr-statusbar__dot { background: transparent; box-shadow: inset 0 0 0 2px var(--mr-text-muted); }
-.mr-statusbar__item[data-state="unavailable"] .mr-statusbar__text, .mr-statusbar__item[data-state="loading"] .mr-statusbar__text { color: var(--mr-text-muted); }
-.mr-statusbar:focus-visible { outline: 2px solid var(--mr-link); outline-offset: -2px; }
-/* Einzeilig in jeder Breite (seit 06.12.2026, vorher nur mobil): Die Leiste behält ihre Höhe, auch wenn Einträge hinzukommen (Route, Höhenmodell,
-   Layer). Vorher brach sie am Desktop um und schob die Karte beim Planen um rund 35 px nach unten. Weitere Einträge erreicht man durch seitliches
-   Scrollen (Mausrad, Wischen, Pfeiltasten bei Fokus); der ausgeblendete rechte Rand zeigt, dass die Leiste weiterläuft. Mobil setzt unten Höhe und Abstände. */
-.mr-statusbar { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - var(--mr-space-xl)), transparent); mask-image: linear-gradient(to right, #000 calc(100% - var(--mr-space-xl)), transparent); }
-.mr-statusbar::-webkit-scrollbar { display: none; }
-.mr-statusbar .mr-statusbar__list { flex-wrap: nowrap; width: max-content; padding-right: var(--mr-space-xl); }   /* zwei Klassen: schlägt den Umbruch aus .mr-cluster weiter unten */
-.mr-statusbar__item { flex: none; white-space: nowrap; }
+/* Datenstatus (D5): Die Zustände der Quellen stehen weiter in #statusbar (unsichtbar, für Screenreader; js/status_bar.js), die sichtbare Leiste
+   unter dem Header ist seit UX12 die Menüleiste. */
+/* Menüleiste (UX12): Zeile unter dem Header mit „Wetter“ (klappt das Wetter-Panel mit Ortssuche auf) und „Quellen“ (Link zur Startseite). */
+.mr-menubar-wrap { position: relative; flex: none; z-index: 1500; }
+.mr-menubar { background: var(--mr-bg); border-bottom: 1px solid var(--mr-line); padding: 0 var(--mr-space-xl); }
+.mr-menubar__list { display: flex; flex-wrap: nowrap; gap: var(--mr-space-xs); margin: 0; padding: 0; list-style: none; }
+.mr-menubar__item { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: 0 var(--mr-space-md); border: 0; border-radius: var(--mr-radius-md); background: transparent; color: var(--mr-text); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; }
+.mr-menubar__item:hover { background: var(--mr-primary-soft); color: var(--mr-link); }
+.mr-menubar__item[aria-expanded="true"] { background: var(--mr-primary-soft); color: var(--mr-link); font-weight: 600; }
+.mr-menubar__item:focus-visible { outline: 2px solid var(--mr-link); outline-offset: -2px; }
+/* Wetter-Panel: liegt über der Karte, unter der Menüleiste; scrollt für sich, wenn es höher als der Bildschirm ist. */
+.mr-wxpanel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px); overflow-y: auto; overscroll-behavior: contain; background: var(--mr-surface); color: var(--mr-text); border-bottom: 1px solid var(--mr-line); box-shadow: var(--mr-shadow-md); }
+.mr-wxpanel[hidden] { display: none; }
+.mr-wxpanel__inner { box-sizing: border-box; width: 100%; max-width: 720px; padding: var(--mr-space-md) var(--mr-space-xl); }
+.mr-search--block { flex: none; max-width: none; }
+.mr-wxpanel .mr-search__panel { z-index: 1; }
+.mr-wxpanel .mr-search { order: 0; flex: none; }   /* zwei Klassen: schlägt die mobile Regel der Header-Suche (order: 3), im Panel bleibt die Suchzeile oben */
+.mr-wxpanel button { padding: var(--mr-space-sm) var(--mr-space-md); border-radius: var(--mr-radius-md); font-weight: 500; }
+@media (pointer: coarse) { .mr-wxpanel button { min-height: 44px; } }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 400px; }
 #map { position: relative; min-height: 320px; height: 100%; background: var(--line); }   /* ausdrücklich, sonst setzt Leaflet inline `position: relative` und überschreibt die Positionierung im Layout mit schwebenden Karten */
 aside { overflow-y: auto; border-left: 1px solid var(--line); background: var(--bg); display: flex; flex-direction: column; gap: var(--mr-space-md); padding: var(--mr-space-md); min-width: 0; }
@@ -631,10 +630,10 @@ footer { position: relative; display: flex; flex-wrap: wrap; align-items: center
   .mr-search__option { min-height: 44px; justify-content: center; }
   .mr-search__panel { max-height: 60vh; }
 
-  /* Statusleiste: eine Zeile, die Leiste selbst scrollt seitlich (nie die Seite) */
-  /* Statusleiste: eine Zeile mit 44 px Höhe (einzeilig und seitlich scrollend gilt in jeder Breite, siehe oben) */
-  .mr-statusbar { display: flex; align-items: center; min-height: 44px; padding: 0 var(--mr-space-lg); }
-  .mr-statusbar__list { --mr-gap: var(--mr-space-xl); flex: none; }
+  /* Menüleiste: eine Zeile mit 44 px Höhe */
+  .mr-menubar { padding: 0 var(--mr-space-lg); }
+  .mr-wxpanel__inner { padding: var(--mr-space-md) var(--mr-space-lg); }
+  .mr-wxpanel button { min-height: 44px; }
 
   /* Karte füllt den Rest; das Sheet liegt darüber */
   main { position: relative; display: block; }

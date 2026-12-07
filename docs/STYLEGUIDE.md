@@ -506,7 +506,7 @@ Bis 820 px Breite (Smartphones und Tablets hochkant; gleiche Grenze in `style.cs
 |---|---|
 | Seite | `body` 100 dvh, `html, body, main` mit `overflow: clip` (Rückfall `hidden`): Die Seite scrollt nie, auch nicht programmatisch (`scrollIntoView`). `#map` absolut in `main`. |
 | Header | kompakt (Emblem 36 px); Slogan bis 560 px ausgeblendet. |
-| Statusleiste | eine Zeile, mind. 44 px, scrollt für sich (siehe „Datenstatus-Leiste“). |
+| Menüleiste | eine Zeile, 44 px hoch, Einträge mindestens 44 px (siehe „Menüleiste“). |
 | Seitenleiste | `main > aside` ist das **Bottom Sheet** (`js/sheet.js`): Wetter und Sperrungen unverändert darin, Fußzeile (Quellenangaben) am Ende des Sheets. |
 | Bedienfeld „Karten & Layer“ | Knopf oben rechts (`.kl-head`, 44 px); aufgeklappt ein **Sheet über der Karte** (`.kl-dock.is-open`), unten, volle Breite, höchstens 85 % hoch, Abdunklung `--mr-scrim` dahinter, Kopf mit „✕“. Schließen: Kopf, Tippen auf die Abdunklung, Esc. Der Inhalt (Layer, Kartenstil, Filter, Legenden) ist unverändert und scrollt im Sheet. |
 | Legendenkarte | bleibt Kartenelement unten rechts, zunächst zu; steht über dem Bottom Sheet, höchstens 30 vh hoch. |
@@ -553,15 +553,15 @@ Klassen: `.mr-header`, `.mr-brand` (`__emblem`, `__text`, `__name`, `__claim`), 
 
 Regeln:
 
-- **Keine Navigation, keine Aktionen im Header**, solange es keine weiteren Bereiche gibt. Ausnahmen: die globale Suche (seit D13, siehe „Globale Suche“), weil sie eine echte Funktion ist, und die Marke selbst, die in der Anwendung als Link zur Startseite dient (seit LP1, `a.mr-brand`, Ziel `./`). Die Startseite verwendet denselben Header ohne Suche und ohne Slogan (siehe „Landing Page“). Nichts darf Funktionen vortäuschen (keine toten Links, keine Buttons ohne Funktion, keine Platzhalter). Kommt ein echter Bereich hinzu, wird die Navigation als `nav` mit nur existierenden Zielen ergänzt.
-- Der Header zeigt keine Daten (Uhrzeit, Status): Datenstatus gehört in die Statusleiste (D5).
+- **Keine Navigation, keine Aktionen im Header**, solange es keine weiteren Bereiche gibt (die Menüleiste der Anwendung steht seit UX12 in einer eigenen Zeile unter dem Header, siehe „Menüleiste“). Ausnahmen: die globale Suche (seit D13, siehe „Globale Suche“), weil sie eine echte Funktion ist, und die Marke selbst, die in der Anwendung als Link zur Startseite dient (seit LP1, `a.mr-brand`, Ziel `./`). Die Startseite verwendet denselben Header ohne Suche und ohne Slogan (siehe „Landing Page“). Nichts darf Funktionen vortäuschen (keine toten Links, keine Buttons ohne Funktion, keine Platzhalter). Kommt ein echter Bereich hinzu, wird die Navigation als `nav` mit nur existierenden Zielen ergänzt.
+- Der Header zeigt keine Daten (Uhrzeit, Status). Seit UX12 zeigt auch die Zeile darunter keinen Datenstatus mehr (siehe „Menüleiste“ und „Datenstatus (seit D5)“).
 - Das Hauptlogo (`mountain-radar-main-hauptlogo.svg`) bleibt für Material außerhalb der App (README, Social Preview). In der App wird nur das Emblem verwendet, weil die Wortmarke im Hauptlogo als SVG-Text mit Fallback-Schriften gesetzt ist.
 
 ---
 
 # Globale Suche (seit D13)
 
-Die globale Suche (`#gs`) ist das einzige Suchfeld der Anwendung: ein Suchfeld im Header mit gruppierter Trefferliste. Sie arbeitet **nur mit bereits geladenen Daten**: kein Netzwerkzugriff, keine Ortssuche, keine Gipfel- oder Adresssuche, kein Geocoding, kein Nominatim.
+Die globale Suche (`#gs`) ist das einzige Suchfeld für Fachdaten der Anwendung (die Ortssuche im Wetter-Panel der Menüleiste sucht nur Orte für das Wetter): ein Suchfeld im Header mit gruppierter Trefferliste. Sie arbeitet **nur mit bereits geladenen Daten**: kein Netzwerkzugriff, keine Ortssuche, keine Gipfel- oder Adresssuche, kein Geocoding, kein Nominatim.
 
 **Platz (Entscheidung):** im Header, zwischen Wortmarke und Slogan (Desktop, max. 420 px breit); mobil (bis 820 px) in einer eigenen Zeile unter Name und Claim, volle Breite. Begründung: Der Header ist in jedem Layout sichtbar (schwebende Karten ab 1200 px, klassisches Layout, Bottom Sheet), konkurriert mit keiner Karte und keinem Bedienelement der Karte und verdeckt keine Kartenfläche. Verworfen: Seitenleiste (mobil im Zustand „peek“ verdeckt), Kartenelement oben links (Zoom und schwebende Karten, mobil Zoom und Layer-Knopf). Das frühere Textfeld der Liste „Sperrungen und Hinweise“ in der Seitenleiste ist seit UX2 entfernt; die Liste zeigt immer die Einträge im Kartenausschnitt.
 
@@ -610,7 +610,26 @@ Die Startseite `index.html` ist eine statische Seite ohne JavaScript; die Karten
 
 ---
 
-# Datenstatus-Leiste (seit D5)
+# Menüleiste (seit UX12)
+
+Zeile direkt unter dem Header (`.mr-menubar`, Fläche `--mr-bg`, unten 1 px Linie, 44 px hoch, in jeder Breite einzeilig). Sie ersetzt die frühere Datenstatus-Leiste („n Hinweise geladen, Wetter vom Stand …“). Einträge (`.mr-menubar__item`, mind. 44 px hoch, Schrift Inter 500, Hover und geöffnet auf `--mr-primary-soft`):
+
+| Eintrag | Art | Wirkung |
+|---|---|---|
+| Wetter | Knopf (`aria-expanded`, `aria-controls="wx-panel"`) | klappt das **Wetter-Panel** unter der Leiste auf und zu (Fokus in die Suchzeile) |
+| Quellen | Link (`index.html#lp5-daten`) | derselbe Link wie „Datenquellen“ in der Navigation der Startseite: führt zum Abschnitt „Datenquellen & Transparenz“ |
+
+**Wetter-Panel** (`.mr-wxpanel`, `#wx-panel`): liegt über der Karte (`z-index` 1500, über den Kartenebenen, unter der Trefferliste der Header-Suche), volle Breite, Inhalt höchstens 720 px, scrollt für sich bei geringer Höhe. Inhalt von oben nach unten: Suchzeile „Ort suchen“ (Combobox mit Trefferliste wie die globale Suche, Klassen `.mr-search--block`, `.mr-search__panel` …), Knöpfe „Für Kartenmitte“ und „Mein Standort“, Ortsbezeichnung (`#wx-place`, `.mr-label`), Wetterkarte (`#wx`, Inhalt von `js/weather.js`), Hinweiszeile mit dem Datenschutzhinweis zur Ortssuche. Die Wetterkarte der Seitenleiste entfällt; ein Klick auf die Karte lädt das Wetter weiter in dieses Panel (und ins Punktinfo-Popup), ohne es zu öffnen.
+
+**Bedienung:** Eingabe ab 2 Zeichen, nach 300 ms Pause eine Abfrage an die Open-Meteo-Ortssuche (DATENQUELLEN.md); Pfeil ab/auf wählt, Enter nimmt den gewählten (sonst den ersten) Treffer, Esc schließt zuerst die Trefferliste, dann das Panel (Fokus zurück auf „Wetter“). Ein Treffer setzt die Karte (Zoom 11) und lädt das Wetter dort; die Ortsbezeichnung nennt Ort und Region. Meldungen: „Keine Orte für …“, „Die Ortssuche ist gerade nicht erreichbar.“ Mobil (bis 820 px) sind Suchzeile und Knöpfe mindestens 44 px hoch. Module: `js/weather_menu.js` (Oberfläche), `js/geocode_logic.js` (rein, `scripts/test_geocode_logic.html`); Test der Oberfläche `scripts/test_weather_menu.html`.
+
+---
+
+# Datenstatus (seit D5, seit UX12 unsichtbar)
+
+Die frühere sichtbare Datenstatus-Leiste ist seit UX12 durch die Menüleiste ersetzt. Der Status bleibt als unsichtbarer Block `#statusbar` (`.mr-visually-hidden`, `aria-label="Datenstatus"`) erhalten: Die Module melden weiter mit `setSourceStatus()`, Screenreader und Tests lesen Name, Zustand und Text. Die folgenden Angaben zu Einträgen, Zuständen und Regeln gelten unverändert für diesen Block; Punkt, Farbe, seitliches Scrollen und Leistenhöhe entfallen.
+
+Ursprüngliche Beschreibung der Leiste:
 
 Schmale Zeile direkt unter dem Header (`.mr-statusbar`, Fläche `--mr-bg`, unten 1 px Linie). Sie schafft Vertrauen, indem sie je Datenquelle zeigt, ob und wann Daten geladen wurden. Aufbau je Eintrag: Punkt (Zustand), Name als `.mr-label`, Text mit dem echten Wert; Liste als `.mr-cluster`. Seit 06.12.2026 ist die Leiste in jeder Breite einzeilig und scrollt seitlich (vorher brach sie am Desktop um; kamen beim Planen „Route“ und „Höhenmodell“ hinzu, rutschte die Karte um rund 35 px). Ihre Höhe ändert sich nie; keine sichtbare Scrollleiste, der rechte Rand ist ausgeblendet (Hinweis auf weitere Einträge), am Desktop scrollt ein senkrechtes Mausrad die Leiste seitlich (`js/status_bar.js`), mit Fokus die Pfeiltasten. Die Reihenfolge stellt die wichtigsten Quellen nach vorn. Mobil (bis 820 px, D11) läuft die Leiste ebenso einzeilig horizontal (Punkt, Name und Wert nebeneinander, mind. 44 px hoch, die Leiste selbst scrollt, nie die Seite; ein ausgeblendeter rechter Rand zeigt, dass sie weiterläuft; per Tastatur fokussierbar).
 

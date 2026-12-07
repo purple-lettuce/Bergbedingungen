@@ -27,9 +27,10 @@ Stand: 06.12.2026.
 - Basiskarten: Straßenkarte (OpenStreetMap), Topokarte (OpenTopoMap), Outdoorkarte (Freemap), Karte Österreich und Luftbild Österreich (basemap.at); Maßstab oben links
 - Layer: Sperrungen & Hinweise, Schutzgebiete (Filter nach Kategorie, Regeln und Wildlife mit Liniensymbolen im Popup), Lawinenlage (Euregio, Schweiz, Kärnten), Schummerung Österreich und Schummerung Oberfläche (basemap.at), Hangneigung Schweiz (swissALTI3D 2 m, ab Zoomstufe 15, Modell, keine Lawinenaussage), Sonne und Schatten Schweiz (berechnete Schattenfläche für Datum und Uhrzeit, Raster 20 m, Eigenschatten ohne Fernschatten und Bewölkung)
 - Bedienfeld „Karten & Layer“ mit Basiskarte, Layern, Filtern und Legenden; Legendenkarte zeigt nur die eingeblendeten Ebenen
+- Menüleiste unter dem Header (UX12): „Wetter“ klappt ein Panel mit Ortssuche (Open-Meteo-Ortssuche), „Für Kartenmitte“, „Mein Standort“ und der Wetterkarte auf; „Quellen“ führt zur Startseite (Abschnitt Datenquellen)
 - Wetter: Open-Meteo, in Österreich mit dem GeoSphere-Modell C-LAEF (1 km) und Niederschlags-Nowcast (3 h) von GeoSphere Austria
 - Punktinfo per Klick: Koordinaten, Höhe, Wetter, auf Knopfdruck Entfernung zum Standort (Luftlinie, der Standort wird nicht gespeichert) und Messung zwischen zwei Punkten
-- Globale Suche im Header: Schutzgebiete, Sperrungen und Hinweise aus den geladenen Daten (keine Ortssuche)
+- Globale Suche im Header: Schutzgebiete, Sperrungen und Hinweise aus den geladenen Daten (keine Ortssuche; die Ortssuche gibt es nur im Wetter-Panel)
 - Datenstatus-Leiste: je Quelle Ladezustand und, wo vorhanden, Datenstand; in jeder Breite einzeilig, weitere Einträge per seitlichem Scrollen
 - Layout: ab 1200 px füllt die Karte die Fläche, Seitenleiste und Dock schweben und lassen sich einklappen; bis 820 px Bottom Sheet und Bedienfeld als Sheet über der Karte
 
@@ -100,7 +101,7 @@ Mountain Radar ist eine statische Webanwendung (HTML, CSS, JavaScript als ES-Mod
 - **Karte:** OpenStreetMap, OpenTopoMap, Freemap und basemap.at (Karte, Luftbild, Schummerung Gelände und Oberfläche), dargestellt mit Leaflet (`vendor/leaflet`)
 - **Sperrungen und Hinweise:** [Digitize the Planet e.V.](https://platform.digitizetheplanet.org/en/api/docs/) (CC0)
 - **Schutzgebiete:** Digitize the Planet, mit Regeltexten und aufgelösten Schutzgütern (Wildlife)
-- **Wetter:** [Open-Meteo](https://open-meteo.com/) ohne Schlüssel, in Österreich mit dem GeoSphere-Modell C-LAEF; Nowcast direkt vom GeoSphere Data Hub (CC BY 4.0)
+- **Wetter und Ortssuche:** [Open-Meteo](https://open-meteo.com/) ohne Schlüssel (Ortssuche: Open-Meteo Geocoding, GeoNames), in Österreich mit dem GeoSphere-Modell C-LAEF; Nowcast direkt vom GeoSphere Data Hub (CC BY 4.0)
 - **Lawinenlage:** Euregio-Lawinenreport ([avalanche.report](https://lawinen.report/more/open-data), CC BY 4.0), Lawinenbulletin des [WSL-Instituts für Schnee- und Lawinenforschung SLF](https://www.slf.ch) (CC BY 4.0) und Lawinenwarndienst Kärnten (über avalanche.report, CC BY 4.0); Polygone aus [EAWS Regions](https://gitlab.com/eaws/eaws-regions) (CC0). Die Sammeldatei für Salzburg, Steiermark, Oberösterreich und Vorarlberg (lawinen-warnung.eu) ist als Quelle registriert, liefert derzeit aber keine Daten; ihre Lizenz ist nicht bestätigt.
 - **Höhenmodell:** Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz; für die Schweizer Layer swisstopo swissALTI3D (2 m)
 - **Routing (Tourenplaner):** [BRouter](https://brouter.de/) (Profil hiking-mountain) und als Ersatz das OSRM-Fußgängerrouting der [FOSSGIS e.V.](https://www.fossgis.de/) (routing.openstreetmap.de), jeweils mit OpenStreetMap-Daten (ODbL); nur die gesetzten Wegpunkte gehen an den Dienst
@@ -179,8 +180,9 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `layout.js` | Layout mit schwebenden Karten (ab 1200 px) und mobiles Layout (bis 820 px), Autopan der Popups, Kartengröße |
 | `sheet.js`, `sheet_logic.js` | Bottom Sheet (mobil): Zustände peek, half, full; Berechnung der Höhen |
 | `side_toggle.js` | Seitenleiste und Dock ab 1200 px einklappen, Zustand in `localStorage` |
-| `collapse.js` | einklappbarer Kartenbereich (z. B. Wetterkarte) |
-| `status_bar.js`, `status_bar_logic.js` | Datenstatus-Leiste: Module melden mit `setSourceStatus()`; Zustand und Text nur aus echten Werten |
+| `collapse.js` | einklappbarer Kartenbereich (z. B. Routendetails) |
+| `status_bar.js`, `status_bar_logic.js` | Datenstatus (seit UX12 unsichtbar, für Screenreader): Module melden mit `setSourceStatus()`; Zustand und Text nur aus echten Werten |
+| `weather_menu.js`, `geocode_logic.js` | Menüleiste „Wetter“ (UX12): Panel mit Ortssuche, Kartenmitte, Standort; Adresse und Auswertung der Open-Meteo-Ortssuche (rein, getestet) |
 | `search.js`, `search_logic.js` | globale Suche: Suchfeld und Trefferliste; Index und Suche |
 | `icon_set.js` | Liniensymbole (Lucide, Tabler) als Pfaddaten, erzeugt von `scripts/build_icons.py` |
 

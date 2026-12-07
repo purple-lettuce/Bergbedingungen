@@ -2,7 +2,7 @@
 
 ALPINE RISK INTELLIGENCE · Know before you go.
 
-> Letzte Aktualisierung: 06.12.2026 · Version: siehe Versionshistorie am Ende · Repository: `Bergbedingungen` · Live: https://purple-lettuce.github.io/Bergbedingungen/
+> Letzte Aktualisierung: 07.12.2026 · Version: siehe Versionshistorie am Ende · Repository: `Bergbedingungen` · Live: https://purple-lettuce.github.io/Bergbedingungen/
 >
 > **Für Menschen und Agenten:** Diese Roadmap ist die einzige Stelle mit Aufgaben. Den Stand je Bereich zeigt die **Plattform-Landkarte**, die Aufgaben stehen in der **Arbeitsliste**, verbindliche **Entscheidungen** und **Produktregeln** stehen weiter unten. Wie ein Paket umgesetzt wird, regelt [WORKFLOW.md](WORKFLOW.md). Analyseverfahren und Konstanten: [METHODEN.md](METHODEN.md). Datenquellen: [DATENQUELLEN.md](DATENQUELLEN.md). Gestaltung: [STYLEGUIDE.md](STYLEGUIDE.md).
 
@@ -22,19 +22,19 @@ Mountain Radar wird vom Lagebild auf der Karte zum digitalen Tourenassistenten f
 
 # Plattform-Landkarte
 
-Stand: 06.12.2026. Einzige Stelle mit dem Gesamtstand je Bereich; nach jedem Paket wird die betroffene Zeile nachgezogen ([WORKFLOW.md](WORKFLOW.md)).
+Stand: 07.12.2026. Einzige Stelle mit dem Gesamtstand je Bereich; nach jedem Paket wird die betroffene Zeile nachgezogen ([WORKFLOW.md](WORKFLOW.md)).
 
 | Bereich | Stand heute | Als Nächstes (Pakete) |
 |---|---|---|
 | **Karte und Kartenebenen** | Basiskarten Straßenkarte (OSM), Topokarte (OpenTopoMap), Outdoorkarte (Freemap), Karte und Luftbild Österreich (basemap.at); Layer Sperrungen & Hinweise, Schutzgebiete (Filter nach Kategorie, Regeln und Wildlife im Popup), Lawinenlage, Schummerung Österreich und Oberfläche, Hangneigung Schweiz (swissALTI3D 2 m, ab Zoomstufe 15), Sonne und Schatten Schweiz (berechnet, ab Zoomstufe 15); Legendenkarte; Maßstab; globale Suche über vorhandene Daten | WL-1, BK-1, CT-3c; Österreich-Layer nach AT-1/AT-2; Suche mit Orten (SUCH-2, zurückgestellt) |
 | **Lawinenlage** | Provider-Framework mit einem Datenmodell; Euregio, Schweiz (SLF) und Kärnten produktiv; Quelle `oesterreich` (Salzburg, Steiermark, Oberösterreich, Vorarlberg) registriert, liefert derzeit keine Daten; Popup mit Lagebericht; Lawinenlage entlang der Route; mit aktuellen Berichten im Browser geprüft (04.12.2026) | LA-2, ENT-1; weitere Länder (zurückgestellt) |
-| **Wetter** | Wetter am Punkt (Wetterkarte und Punktinfo) über Open-Meteo, in Österreich und Umgebung mit dem GeoSphere-Modell C-LAEF; Niederschlags-Nowcast (GeoSphere Data Hub); Wetter entlang der Route auf Knopfdruck | WX-1, WX-2 |
+| **Wetter** | Wetter am Punkt (Wetter-Panel der Menüleiste mit Ortssuche über Open-Meteo Geocoding, und Punktinfo) über Open-Meteo, in Österreich und Umgebung mit dem GeoSphere-Modell C-LAEF; Niederschlags-Nowcast (GeoSphere Data Hub); Wetter entlang der Route auf Knopfdruck | WX-1, WX-2 |
 | **Eigene Route und Tourenplaner** | GPX lokal laden oder im Tourenplaner planen (Routing auf Wegen über BRouter, Ersatz OSRM der FOSSGIS, oder Luftlinie); Statistik, Höhenprofil, Meine Routen (IndexedDB), GPX-Export mit Planung; Entlang der Route (Schutzgebiete, Sperrungen); Lawinenlage, Wetter, Steigung und Sonne und Schatten entlang der Route; Befund-Zusammenfassung „Was erwartet mich?“ im Vollbreiten-Panel (ab 1200 px) | TP-2, RI14b, RI15 |
 | **Gelände (Höhenmodell)** | Höhe an jedem Punkt (Copernicus GLO-30 über OpenTopography, Ersatz AWS Terrain Tiles); Hangneigung und Exposition aus dem Höhenmodell (Exposition ohne Anzeige); Sonnenstand und Hangbesonnung (eigener Code); Hangneigung gegen swissALTI3D geprüft (HN-1) | RI14b, RI15, AT-1a, AT-1, AT-2; Land Cover (RI15a–e) |
 | **Alpine Risk Engine** | Konzept; Befund-Zusammenfassung als Vorstufe (stellt vorhandene Ergebnisse zusammen, ohne Bewertung) | RI16, RI17, RI18, RI19 |
 | **Toolbox (Website)** | Punktinfo: Koordinaten (kopierbar), Modellhöhe, Wetter, Entfernung zum Standort, Messung zwischen zwei Punkten; Höhenprofil entlang einer Linie über die Luftlinie im Tourenplaner | Mobile Toolbox (zurückgestellt) |
 | **Startseite und Auftritt** | Startseite mit Erklärung, Quellen, Vision, Navigation, Metadaten für Suchmaschinen und Teilen | RI-L, PUB-1 |
-| **Qualität und Betrieb** | 46 JavaScript-Testseiten und Python-Tests; GitHub-Workflows für Sperrungen (alle 3 h), Lawinenlage (2× täglich), Schutzgebiete (manuell); Veröffentlichung über GitHub Pages aus `main` | TEST-1, QA-1, PF-1, RI-Q |
+| **Qualität und Betrieb** | 48 JavaScript-Testseiten und Python-Tests; GitHub-Workflows für Sperrungen (alle 3 h), Lawinenlage (2× täglich), Schutzgebiete (manuell); Veröffentlichung über GitHub Pages aus `main` | TEST-1, QA-1, PF-1, RI-Q |
 | **Mobile App, Offline** | nicht begonnen | zurückgestellt |
 
 ---
@@ -160,7 +160,7 @@ Die einzige Aufgabenliste des Projekts. Regeln:
 - **Status:** offen
 - **Abhängig von:** PUB-1 (Lizenz der Sammeldatei)
 - **Auftrag:** Die Quelle `oesterreich` (Sammeldatei von lawinen-warnung.eu für Salzburg, Steiermark, Oberösterreich, Vorarlberg) ist in `scripts/avalanche_sources.py` registriert, fehlt aber in `data/avalanche/index.json`. Ursache klären (Diagnose mit `scripts/probe_austria.py` bzw. Workflow `probe-avalanche-urls.yml`), Lizenz klären, dann aufnehmen oder entfernen.
-- **Abnahme:** Quelle liefert Regionen und erscheint in Karte, Popup und Statusleiste, oder sie ist mit Begründung entfernt; `python scripts/test_avalanche_austria.py` grün; DATENQUELLEN, AVALANCHE_ARCHITECTURE und Fußzeile aktuell.
+- **Abnahme:** Quelle liefert Regionen und erscheint in Karte, Popup und Datenstatus, oder sie ist mit Begründung entfernt; `python scripts/test_avalanche_austria.py` grün; DATENQUELLEN, AVALANCHE_ARCHITECTURE und Fußzeile aktuell.
 - **Dateien:** `scripts/avalanche_providers.py`, `scripts/avalanche_sources.py`, `scripts/fetch_avalanche.py`, Tests
 
 ### RI-Q Offene Prüfreste der Routenanalyse
@@ -208,7 +208,7 @@ Die einzige Aufgabenliste des Projekts. Regeln:
 ### AT-2 Hangneigung und Sonne und Schatten für Österreich
 - **Status:** offen
 - **Abhängig von:** AT-1 (Schwelle bestanden, Lizenz bestätigt)
-- **Auftrag:** Die Schweiz-Layer auf Österreich erweitern (gemeinsamer Lader, Abdeckungshinweis, Statusleiste).
+- **Auftrag:** Die Schweiz-Layer auf Österreich erweitern (gemeinsamer Lader, Abdeckungshinweis, Datenstatus).
 - **Abnahme:** wie CT-3a und CT-3b (Rechenzeit gemessen, Modellhinweis, hell und dunkel, Tests); Fußzeile und DATENQUELLEN ergänzt.
 
 ### RI15a Land-Cover-Quelle wählen (Spike, Entscheidung E15)
@@ -220,7 +220,7 @@ Die einzige Aufgabenliste des Projekts. Regeln:
 - **Status:** offen
 - **Abhängig von:** RI15a
 - **Auftrag:** RI15b Zugriff `js/landcover.js` (`coverAt`, `coversAlong`; nächster Pixel, NoData = unbekannt); RI15c Abschnitte und Anteile je Gruppe entlang der Route (Mindestlänge 50 m); RI15d Block „Geländebedeckung“ und Band im Profil mit Dauerhinweis „Landbedeckung aus Satellitendaten (Referenzjahr …, 10-m-Raster). Beschreibt die Oberfläche, keine Gefahr und keine Begehbarkeit.“; RI15e (optional) Bedeckung mit Neigung und Exposition kombinieren. Je Teil ein Pull Request.
-- **Abnahme:** je Teil Tests, Namensnennung in der Fußzeile, Eintrag in der Statusleiste, METHODEN und STYLEGUIDE ergänzt.
+- **Abnahme:** je Teil Tests, Namensnennung in der Fußzeile, Eintrag im Datenstatus, METHODEN und STYLEGUIDE ergänzt.
 
 ### DEM-1 Feinere Höhenquelle für die Routenanalyse in der Schweiz (Entscheidung)
 - **Status:** offen
@@ -256,7 +256,7 @@ Diese Themen werden erst zu Paketen, wenn die Voraussetzung erfüllt ist. Dann w
 | Thema | Voraussetzung |
 |---|---|
 | OSM Overpass: Infrastruktur entlang der Route (Hütten, Wasser, Notunterkünfte) und Wegschwierigkeit (`sac_scale`) | Abfrage- und Cache-Konzept (E8), Umgang mit widersprüchlichen Daten (E12) |
-| SUCH-2 Globale Suche mit Orten, Gipfeln und Adressen (Geocoding) | Entscheidung über Quelle, Lizenz und Datenschutz |
+| SUCH-2 Globale Suche mit Orten, Gipfeln und Adressen in der Header-Suche | Messung der Ortssuche aus UX12 (E20) im Betrieb, Entscheidung über Gipfel- und Adressquelle |
 | Fernschatten durch umliegende Berge (RI15h) | Machbarkeit (Suchradius, Datenmenge, Rechenzeit) nach Rückmeldungen zu Sonne und Schatten |
 | Wald-Beschattung und Hitze (RI15k) | RI15c, Rückmeldungen; kein Hitzeindex ohne fachliche Prüfung |
 | Geländecharakteristik: Grat, Steilstufe, Rinne (RI20) | Machbarkeit mit swissALTI3D 2 m |
@@ -282,7 +282,7 @@ Einzelheiten stehen in der Versionshistorie unten und in der Git-Historie.
 - **Route Intelligence:** RI0–RI12 (GPX, Routenmodell, Anzeige, Statistik, Höhenprofil, Meine Routen, Schnitt, Entlang der Route, Lawinenlage und Wetter entlang der Route, Höhenmodell), RI13a/b (Steigung), RI14a (Exposition, Logik), RI15f/g/i/j (Sonne und Schatten), HN-1 (Hangneigung gegen Referenz), CT-1, CT-2 (Vollbreiten-Panel, Befund-Zusammenfassung), CT-3a/b (Layer Hangneigung und Sonne und Schatten Schweiz; Handy-Messung in TEST-1), TP-1 (Tourenplaner).
 - **Toolbox:** WEB-T1 bis WEB-T5 und WEB-T7 (Wetter, Koordinaten, Höhe, Entfernung zum Standort und zwischen zwei Punkten, Wetter im Punktinfo); WEB-T6 (Höhenprofil entlang einer Linie) über die Luftlinie im Tourenplaner.
 - **Lawinenlage:** mehrländriges Provider-Framework, Euregio, Schweiz, Kärnten; LA-1 (Test mit aktuellen Berichten, 04.12.2026).
-- **Bedienung und Karte:** UX1–UX10b (Seitenleiste, Routenmenü, Punktinfo, Kartenquellen, Maßstab, Symbole, GeoSphere); Statusleiste einzeilig (06.12.2026); UX11 (Planer als Vollbreiten-Panel, Quellenangaben einklappbar, 06.12.2026).
+- **Bedienung und Karte:** UX1–UX10b (Seitenleiste, Routenmenü, Punktinfo, Kartenquellen, Maßstab, Symbole, GeoSphere); Statusleiste einzeilig (06.12.2026, seit UX12 ersetzt); UX11 (Planer als Vollbreiten-Panel, Quellenangaben einklappbar, 06.12.2026); UX12 (Menüleiste mit Wetter-Panel und Ortssuche, Quellen-Link, 07.12.2026).
 - **Design:** D1–D13 (Branding, Tokens, Komponenten, Header, Statusleiste, Karten, Popups, Layout, mobil, Suche).
 - **Startseite:** LP1–LP8b, LP-1.
 - **Crunchtime 04.–06.12.2026:** abgeschlossen; seitdem gilt nur noch [WORKFLOW.md](WORKFLOW.md).
@@ -314,6 +314,7 @@ Verbindlich für alle Pakete. Eine Änderung braucht einen eigenen Pull Request 
 | E17 | Zeitbezug der Sonnenanalyse | Datum und Uhrzeit oder Zeitfenster in Ortszeit (Voreinstellung Europe/Vienna); ein Zeitpunkt für die ganze Route, keine Gehzeitprognose. | bestätigt |
 | E18 | GeoTIFF und Koordinaten | Eigener Code (`js/dem_tiff.js`, LZW und LV95 in `js/slope_reference_logic.js`); BigTIFF, EPSG:3035 und MGI folgen in AT-1a. | entschieden |
 | E19 | Routing im Tourenplaner | BRouter (Profil `hiking-mountain`), Ersatz OSRM der FOSSGIS; nur die gesetzten Punkte gehen an den Dienst; Drosselung nach den Nutzungsbedingungen (METHODEN, Tourenplaner). | bestätigt |
+| E20 | Ortssuche für das Wetter | Open-Meteo Geocoding (GeoNames), direkt aus dem Browser, nur nach Eingabe im Wetter-Panel der Menüleiste; der Suchtext geht an Open-Meteo (Hinweis im Panel). Die globale Suche mit Gipfeln und Adressen (SUCH-2) bleibt zurückgestellt. Vorschlag des Agenten (UX12), vom Nutzer zu bestätigen; Messung gegen den echten Dienst offen. | vorgeschlagen |
 
 ---
 
@@ -381,6 +382,7 @@ Nur vorhandene Wetterdaten, keine zweite Abfrage (die Wetterkarte und das Popup 
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.74 | 2026-12-07 | UX12: Menüleiste unter dem Header ersetzt die sichtbare Datenstatus-Leiste (der Status bleibt unsichtbar für Screenreader): „Wetter“ klappt ein Panel mit Ortssuche (Open-Meteo Geocoding, Entscheidung E20), Kartenmitte, Standort und Wetterkarte auf, die Wetterkarte der Seitenleiste entfällt; „Quellen“ führt zum Abschnitt Datenquellen der Startseite; Module `js/weather_menu.js`, `js/geocode_logic.js`; Tests `scripts/test_geocode_logic.html`, `scripts/test_weather_menu.html`, Tests der Seitenleiste und des Layouts angepasst; STYLEGUIDE, DATENQUELLEN, README |
 | 4.73 | 2026-12-06 | UX11: Routenmenü ist ab 1200 px auch während der Planung das Vollbreiten-Panel am unteren Kartenrand (Planer in Spalten, nicht mehr schmale Karte in der linken Spalte); Größenwahl des Vollbreiten-Panels „Minimieren“, „Halbe Höhe“, „Vollbild“ (Planer, geladene Route); Quellenangaben der Fußzeile eingeklappt („Quellen und Lizenzen“), geöffnet als Fläche über der Fußzeile; Test in `test_planner.html` |
 | 4.72 | 2026-12-06 | Aufräumen nach Crunchtime und TP-1: Roadmap mit einer einzigen Arbeitsliste (alle offenen Pakete mit Auftrag, Abnahme, Abhängigkeiten; Zurückgestellt; Erledigt), Entscheidungen E1–E19 und Produktregeln aus dem Route-Intelligence-Plan übernommen; Verfahren und Konstanten in neuem `docs/METHODEN.md`; gelöscht: ROUTE_INTELLIGENCE_PLAN, BEDIENUNG_PLAN, HANGNEIGUNG_UEBERGABE, AGENTEN_WORKFLOW, RECHERCHE_LAWINEN, Crunchtime-Workflows, alte Screenshots und Spikes; DATENQUELLEN, STYLEGUIDE, README, Lawinendokumente, ALPINE_RISK_ENGINE, IDEENSAMMLUNG, WILDLIFE_ANALYSE, WORKFLOW und Agentenanweisungen (Copilot, CLAUDE.md) aktualisiert |
 | 4.71 | 2026-12-06 | Crunchtime abgeschlossen: Bilanz in der Arbeitsliste (15 Pakete erledigt, dazu TP-1; CT-3b mit offener Handy-Messung; PF-1, QA-1, DEMO-1, AT-1 gehen in den normalen Ablauf), veraltete Stände bereinigt (CT-1, LA-1, WEB-T4), QA-1 mit dem Ergebnis der vollen Suite vom 06.12.2026; ab jetzt gilt wieder docs/WORKFLOW.md |

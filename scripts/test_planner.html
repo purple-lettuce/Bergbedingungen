@@ -297,8 +297,8 @@ async function mobile() {
     Array.prototype.every.call(bar.querySelectorAll('button'), function (b) { return b.getBoundingClientRect().height >= 44; }), bar.textContent + ' ' + JSON.stringify(br) + ' / ' + sheetTop);
   ok(t + 'Griff des Sheets nennt Punkte und Länge', /Route planen · 2 Punkte · \d/.test(q('.mr-sheet__title').textContent), q('.mr-sheet__title').textContent);
   bar.querySelector('[data-role="bar-more"]').click(); await wait(500);
-  var rb = q('#route-bar').getBoundingClientRect(), wx = q('#wx-card').getBoundingClientRect();
-  ok(t + '„Mehr“ öffnet das Sheet; der Planer steht vor Wetter und Sperrungen', main.dataset.sheet === 'half' && rb.top < wx.top && !q('#route-planner').hidden, rb.top + ' / ' + wx.top);
+  var rb = q('#route-bar').getBoundingClientRect(), wx = q('#list').closest('.mr-card').getBoundingClientRect();
+  ok(t + '„Mehr“ öffnet das Sheet; der Planer steht vor den Sperrungen', main.dataset.sheet === 'half' && rb.top < wx.top && !q('#route-planner').hidden, rb.top + ' / ' + wx.top);
   var small = Array.prototype.filter.call(q('#route-planner').querySelectorAll('button, input[type=text]'), function (b) { return !b.hidden && b.getBoundingClientRect().height > 0 && b.getBoundingClientRect().height < 44; });
   ok(t + 'Touch-Ziele im Planer mindestens 44 px', small.length === 0, small.map(function (b) { return b.textContent + ':' + b.getBoundingClientRect().height; }).join(', '));
   ok(t + 'Wegpunkt-Marker mindestens 26 px und beschriftet; Abschnitte mit breiter Trefferfläche', c.wps().every(function (m) { var e = m.getElement(); return e && e.getBoundingClientRect().width >= 26 && /^[12]$/.test(e.textContent.trim()); }) &&

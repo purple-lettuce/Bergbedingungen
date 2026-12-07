@@ -24,6 +24,7 @@ Stand 06.12.2026. ✅ produktiv · 🟡 eingebaut mit Einschränkung · ⏸ zur�
 |------------|------------|------------|------------|
 | **Wetter** | | | |
 | Open-Meteo (Forecast API) | ✅ Produktiv, Live-Abruf im Browser (`js/weather_api.js`) | Wetter am Punkt, Wetterkarte, Wetter entlang der Route | 🔴 Sehr hoch |
+| Open-Meteo Geocoding (Ortssuche) | ✅ Produktiv seit UX12, Live-Abruf im Browser (`js/weather_menu.js`, `js/geocode_logic.js`); im Projekt noch nicht gegen den echten Dienst gemessen | Ortssuche im Wetter-Panel der Menüleiste | 🟡 Mittel |
 | GeoSphere Austria C-LAEF über Open-Meteo (`geosphere_seamless`) | 🟡 Produktiv im Modellgebiet (Österreich und Umgebung), Rückfall auf das Standardmodell; Nullgradgrenze fehlt (`freezing_level_height` leer) | Wetter | 🔴 Sehr hoch |
 | GeoSphere Data Hub Nowcast (15 min, 3 h) | 🟡 Produktiv, nur Österreich (`js/nowcast_api.js`); CORS belegt, Antwortzeit gemessen 4 bis über 60 s, die App bricht nach 4 s ab | Niederschlag der nächsten 3 Stunden am Punkt | 🟠 Hoch |
 | Meteostat | 📝 Geplant | Historische Wetterdaten | 🟡 Mittel-Hoch |
@@ -107,6 +108,20 @@ Nicht dargestellt, weil keine belastbare Grundlage existiert:
 | **Lizenzsituation** | Nutzung kostenlos nur für nicht kommerzielle Zwecke (laut Open-Meteo, Recherche UX10, 03.12.2026). Lizenz der Daten im Projekt nicht dokumentiert. Namensnennung „Open-Meteo“ mit Link in der Fußzeile von `app.html` |
 | **Priorität** | 🔴 Sehr hoch |
 | **Status** | ✅ Produktiv |
+
+### Open-Meteo Geocoding (🌍 im Einsatz seit UX12)
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | `https://geocoding-api.open-meteo.com/v1/search?name=<Text>&count=8&language=de&format=json` (Dokumentation: https://open-meteo.com/en/docs/geocoding-api) |
+| **Beschreibung** | Ortssuche über GeoNames-Daten: Orte, Berge und Verwaltungseinheiten mit Name, Koordinaten, Höhe, Land und Verwaltungsebenen |
+| **Abruf** | Direkt aus dem Browser, ohne Schlüssel, nur nach Eingabe im Wetter-Panel der Menüleiste (ab 2 Zeichen, 300 ms nach der letzten Eingabe, ein laufender Abruf wird beim nächsten abgebrochen). Verarbeitung: `js/geocode_logic.js` (rein, getestet), Oberfläche: `js/weather_menu.js` |
+| **Felder** | `results[]`: `id`, `name`, `latitude`, `longitude`, `elevation`, `admin1`, `admin2`, `country`; ohne Treffer fehlt `results` ganz |
+| **Datenschutz** | Der eingegebene Suchtext geht an Open-Meteo (derselbe Anbieter wie beim Wetter); das Panel sagt es in einer Zeile. Es werden keine Koordinaten des Nutzers übertragen, der Text wird nicht gespeichert |
+| **Lizenzsituation** | Wie die Open-Meteo-Schnittstellen (kostenlos für nicht kommerzielle Nutzung, laut Open-Meteo); GeoNames-Daten unter CC BY 4.0. Namensnennung „Open-Meteo“ in der Fußzeile von `app.html`; die Lizenzfrage fällt unter PUB-1 |
+| **Entscheidung** | Gewählt, weil derselbe Anbieter wie das Wetter, ohne Schlüssel und mit Browserzugriff; verworfen vorerst: Nominatim (nach der Nutzungsrichtlinie, hier nicht neu geprüft: höchstens 1 Abfrage je Sekunde und keine Vervollständigung beim Tippen). Die globale Suche (SUCH-2: Gipfel, Adressen) bleibt zurückgestellt |
+| **Offen** | Messung gegen den echten Dienst im Browser (Antwortzeit, CORS, Treffer für Gipfel wie „Großglockner“, „Zugspitze“); aus dem Arbeitsrechner nicht erreichbar |
+| **Status** | ✅ Produktiv, ungeprüft gegen den echten Dienst |
 
 ### GeoSphere Austria (🇦🇹 im Einsatz: C-LAEF über Open-Meteo, Nowcast direkt)
 
