@@ -580,7 +580,7 @@ footer { position: relative; display: flex; flex-wrap: wrap; align-items: center
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routesummary:not([hidden]) { display: flex; order: 2; grid-column: 1 / -1; }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-planner:not([hidden]) { display: block; column-width: 320px; column-gap: var(--mr-space-xl); order: 0; grid-column: 1 / -1; padding-top: 0; border-top: 0; }   /* Tourenplaner (TP-1) zuoberst über die ganze Breite, Bedienelemente in Spalten nebeneinander (UX11) */
   .mr-floating .mr-planner > * { break-inside: avoid; margin: 0 0 var(--mr-space-sm); }
-  .mr-floating .mr-planner > h3, .mr-floating .mr-planner > [data-role="hint"], .mr-floating .mr-planner > [data-role="privacy"] { column-span: all; }
+  .mr-floating .mr-planner > [data-role="hint"] { column-span: all; }
   .mr-floating .mr-routebar--wide .mr-routebar__toggle { display: none; }   /* im Vollbreiten-Panel ersetzt die Größenwahl (Minimieren, Halbe Höhe, Vollbild) den Einzelknopf (UX11) */
   .mr-floating .mr-routebar--wide .mr-routebar__size { flex: none; margin-left: auto; }
   .mr-floating main > .mr-routebar--wide.mr-routebar--full { top: 0; max-height: none; border-radius: 0; }

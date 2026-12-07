@@ -203,9 +203,9 @@ test('legSummary und sourceNotes: Zählung je Zustand, Wegführung und Höhen al
   eq(s.elevation, { service: 1, saved: 0, dem: 0, partial: 1, none: 0, pending: 0 });
   eq(s.demSources, ['copernicus']);
   var notes = P.sourceNotes(plan, res);
-  eq(notes.length, 2);
-  eq(notes[0], 'Wegführung: 1 Abschnitt mit Routing über BRouter (Profil hiking-mountain); 1 Abschnitt als Luftlinie; 1 Abschnitt ohne Routing (vorläufig als Luftlinie gezeichnet).');
-  eq(notes[1], 'Höhen: 1 Abschnitt aus dem Routingdienst; 1 Abschnitt aus dem Höhenmodell (Copernicus GLO-30), teilweise ohne Wert. Modellwerte, keine Messung vor Ort.');
+  eq(notes.length, 1);
+  eq(/Wegführung/.test(notes.join(' ')), false);
+  eq(notes[0], 'Höhen: 1 Abschnitt aus dem Routingdienst; 1 Abschnitt aus dem Höhenmodell (Copernicus GLO-30), teilweise ohne Wert. Modellwerte, keine Messung vor Ort.');
   eq(P.sourceNotes({ waypoints: [A], legs: [] }, []), []);
 });
 
@@ -227,8 +227,8 @@ test('statusLine, hintText, waypointLabel, legLabel, plannedStatus', function ()
   eq(P.plannedStatus(plan, [okLeg, { state: 'failed', mode: 'route', elevation: 'none', demSources: [] }], route), { state: 'limited', text: '3 Wegpunkte · 12,3 km · geplant · 1 Abschnitt ohne Routing' });
 });
 
-test('Texte: Datenschutz nennt die Dienste und dass keine Datei übertragen wird; Methodentext; zu lang', function () {
-  eq(/brouter\.de/.test(P.PRIVACY_TEXT) && /routing\.openstreetmap\.de/.test(P.PRIVACY_TEXT) && /Keine Datei/.test(P.PRIVACY_TEXT) && /protokolliert/.test(P.PRIVACY_TEXT), true);
+test('Texte: Methodentext; zu lang; Datenschutztext steht in der Fußzeile, nicht mehr im Planer', function () {
+  eq(P.PRIVACY_TEXT, undefined);
   eq(/5 m/.test(P.elevationMethodText(5)) && /Höhenmodell/.test(P.elevationMethodText(5)), true);
   eq(/100 km/.test(P.TOO_LONG_TEXT), true);
   eq(P.FIX_THE_MAP_URL, 'https://www.openstreetmap.org/fixthemap');
@@ -285,9 +285,9 @@ test('sourceNotes: übernommene Abschnitte und Punkte abseits der Wege', functio
   var res = [ready([{ lat: 47.2, lon: 11.4, ele: 1 }, { lat: 47.21, lon: 11.41, ele: 2 }], { provider: 'saved', elevation: 'saved' }),
     ready([{ lat: 47.21, lon: 11.41, ele: 2 }, { lat: 47.22, lon: 11.43, ele: 3 }], { offRoadM: 120 })];
   var notes = P.sourceNotes(plan, res);
-  eq(notes[0], 'Wegführung: 1 Abschnitt mit Routing aus der gespeicherten Route übernommen; 1 Abschnitt mit Routing über BRouter (Profil hiking-mountain).');
-  eq(notes[1], 'Gesetzte Punkte abseits der Wege: zusammen 120 m als gerade Verbindung zum nächsten Weg ergänzt.');
-  eq(notes[2], 'Höhen: 1 Abschnitt aus dem Routingdienst; 1 Abschnitt aus der gespeicherten Route. Modellwerte, keine Messung vor Ort.');
+  eq(notes.length, 2);
+  eq(notes[0], 'Gesetzte Punkte abseits der Wege: zusammen 120 m als gerade Verbindung zum nächsten Weg ergänzt.');
+  eq(notes[1], 'Höhen: 1 Abschnitt aus dem Routingdienst; 1 Abschnitt aus der gespeicherten Route. Modellwerte, keine Messung vor Ort.');
 });
 
 var passed = results.filter(function (r) { return r.ok; }).length;

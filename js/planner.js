@@ -11,7 +11,6 @@
 
 import { map } from './map.js';
 import { revealMap, setSheetTitle, setSheetState } from './sheet.js';
-import { coveredInsets } from './layout.js';
 import { elevationsAlong as demElevationsAlong } from './dem.js';
 import { routeLeg as apiRouteLeg } from './routing_api.js';
 import { routeStats } from './route_stats.js';
@@ -272,30 +271,26 @@ function buildPanel() {
   box.replaceChildren();
   box.classList.add('mr-planner');
   box.setAttribute('aria-label', 'Route planen');
-  box.append(el('h3', 'mr-label', 'Route planen'));
-  ui.hint = el('p', 'mr-m-0 mr-text-sm');
-  ui.hint.dataset.role = 'hint';
-  box.append(ui.hint);
 
-  // Zustand, Probleme und Abschluss stehen oben: in der linken Spalte (Desktop) bleiben sie ohne Scrollen sichtbar
-  ui.status = el('p', 'mr-m-0 mr-text-sm mr-tabular');
-  ui.status.dataset.role = 'status';
-  ui.status.setAttribute('role', 'status');
-  ui.issues = el('div', 'mr-stack mr-gap-xs');
-  ui.issues.dataset.role = 'issues';
-  box.append(ui.status, ui.issues);
+  // Reihenfolge von oben nach unten = Ablauf der Planung (UX13): Name, Bearbeiten, Modus, Hinweis und Zustand, Probleme, Abschluss
+  var nameLab = el('label', 'mr-planner__name');
+  ui.name = el('input');
+  ui.name.type = 'text'; ui.name.maxLength = 80; ui.name.placeholder = P.DEFAULT_NAME; ui.name.dataset.role = 'name';
+  ui.name.addEventListener('input', function () { name = ui.name.value.replace(/\s+/g, ' ').trim(); emitSoon(); });
+  nameLab.append(el('span', 'mr-text-muted mr-text-sm', 'Name der Route'), ui.name);
+  box.append(nameLab);
 
-  var done = el('div', 'mr-cluster');
-  ui.finish = button('Planung abschließen', 'finish', finish, 'primary');
-  ui.finishNote = el('span', 'mr-text-muted mr-text-sm');
-  ui.finishNote.id = 'route-planner-finish-note';
-  ui.finishNote.dataset.role = 'finish-note';
-  ui.finish.setAttribute('aria-describedby', ui.finishNote.id);
-  ui.cancel = button('Verwerfen', 'cancel', cancel);
-  done.append(ui.finish, ui.cancel, ui.finishNote);
-  box.append(done);
+  var actions = el('div', 'mr-cluster');
+  actions.dataset.role = 'actions';
+  ui.undo = button('Rückgängig', 'undo', undo);
+  ui.redo = button('Wiederholen', 'redo', redo);
+  ui.reverse = button('Umkehren', 'reverse', function () { commit(P.reversePlan(plan)); });
+  ui.undo.setAttribute('aria-keyshortcuts', 'Control+Z');
+  ui.redo.setAttribute('aria-keyshortcuts', 'Control+Y');
+  actions.append(ui.undo, ui.redo, ui.reverse);
+  box.append(actions);
 
-  var modeRow = el('div', 'mr-cluster mr-divider-top');
+  var modeRow = el('div', 'mr-cluster');
   var seg = el('div', 'mr-segment');
   seg.setAttribute('role', 'radiogroup');
   seg.setAttribute('aria-label', 'Modus für neue Abschnitte');
@@ -313,36 +308,31 @@ function buildPanel() {
   modeRow.append(seg, ui.applyAll);
   box.append(modeRow);
 
-  var actions = el('div', 'mr-cluster');
-  actions.dataset.role = 'actions';
-  ui.center = button('Punkt in Kartenmitte setzen', 'center', addAtCenter);
-  ui.undo = button('Rückgängig', 'undo', undo);
-  ui.redo = button('Wiederholen', 'redo', redo);
-  ui.pop = button('Letzten Punkt entfernen', 'pop', function () { if (plan.waypoints.length) commit(P.removeWaypoint(plan, plan.waypoints.length - 1)); });
-  ui.reverse = button('Umkehren', 'reverse', function () { commit(P.reversePlan(plan)); });
-  ui.undo.setAttribute('aria-keyshortcuts', 'Control+Z');
-  ui.redo.setAttribute('aria-keyshortcuts', 'Control+Y');
-  actions.append(ui.center, ui.undo, ui.redo, ui.pop, ui.reverse);
-  box.append(actions);
+  ui.hint = el('p', 'mr-m-0 mr-text-sm');
+  ui.hint.dataset.role = 'hint';
+  ui.status = el('p', 'mr-m-0 mr-text-sm mr-tabular');
+  ui.status.dataset.role = 'status';
+  ui.status.setAttribute('role', 'status');
+  ui.issues = el('div', 'mr-stack mr-gap-xs');
+  ui.issues.dataset.role = 'issues';
+  box.append(ui.hint, ui.status, ui.issues);
 
-  var nameLab = el('label', 'mr-planner__name');
-  ui.name = el('input');
-  ui.name.type = 'text'; ui.name.maxLength = 80; ui.name.placeholder = P.DEFAULT_NAME; ui.name.dataset.role = 'name';
-  ui.name.addEventListener('input', function () { name = ui.name.value.replace(/\s+/g, ' ').trim(); emitSoon(); });
-  nameLab.append(el('span', 'mr-text-muted mr-text-sm', 'Name der Route'), ui.name);
-  box.append(nameLab);
-
-  ui.notes = el('div', 'mr-stack mr-gap-xs');
-  ui.notes.dataset.role = 'notes';
-  box.append(ui.notes);
-
-  var privacy = el('p', 'mr-text-muted mr-text-sm mr-m-0', P.PRIVACY_TEXT);
-  privacy.dataset.role = 'privacy';
   var fix = el('p', 'mr-text-muted mr-text-sm mr-m-0');
   var a = el('a', null, P.FIX_THE_MAP_TEXT);
   a.href = P.FIX_THE_MAP_URL; a.target = '_blank'; a.rel = 'noopener';
   fix.append(a);
-  box.append(privacy, fix);
+  box.append(fix);
+
+  // Abschluss ganz unten
+  var done = el('div', 'mr-cluster');
+  ui.finish = button('Planung abschließen', 'finish', finish, 'primary');
+  ui.finishNote = el('span', 'mr-text-muted mr-text-sm');
+  ui.finishNote.id = 'route-planner-finish-note';
+  ui.finishNote.dataset.role = 'finish-note';
+  ui.finish.setAttribute('aria-describedby', ui.finishNote.id);
+  ui.cancel = button('Verwerfen', 'cancel', cancel);
+  done.append(ui.finish, ui.cancel, ui.finishNote);
+  box.append(done);
 }
 
 function render() {
@@ -353,9 +343,7 @@ function render() {
   ui.applyAll.hidden = !plan.legs.length || plan.legs.every(function (l) { return l.mode === newMode; });
   ui.undo.disabled = !history.past.length;
   ui.redo.disabled = !history.future.length;
-  ui.pop.disabled = !plan.waypoints.length;
   ui.reverse.disabled = plan.waypoints.length < 2;
-  ui.center.disabled = plan.waypoints.length >= P.MAX_WAYPOINTS;
   ui.finish.disabled = !!blocked;
   ui.finishNote.textContent = blocked;
   ui.cancel.textContent = hasPrevious ? 'Abbrechen' : 'Verwerfen';
@@ -381,8 +369,6 @@ function render() {
     row.append(acts);
     ui.issues.append(row);
   });
-  ui.notes.replaceChildren();
-  P.sourceNotes(plan, results).forEach(function (t) { ui.notes.append(el('p', 'mr-text-muted mr-text-sm mr-m-0', t)); });
   var short = P.shortStatus(plan, results, lastRoute);
   setSheetTitle(short);
   if (bar) {
@@ -485,14 +471,6 @@ function onMapClick(ev) {
   var last = plan.waypoints[plan.waypoints.length - 1];
   if (last && ev.containerPoint && map.latLngToContainerPoint([last.lat, last.lon]).distanceTo(ev.containerPoint) < DUPLICATE_PX) return;
   addPoint(ev.latlng);
-}
-
-// Punkt in der Mitte des sichtbaren Kartenbereichs (ohne die überdeckenden Karten) setzen: für Tastatur und Screenreader (Karte mit Pfeiltasten verschieben).
-function addAtCenter() {
-  var size = map.getSize(), ins = coveredInsets(map);
-  var x = (ins.left + size.x - ins.right) / 2, y = (ins.top + size.y - ins.bottom) / 2;
-  if (!(x > 0 && y > 0 && x < size.x && y < size.y)) { x = size.x / 2; y = size.y / 2; }
-  addPoint(map.containerPointToLatLng([x, y]));
 }
 
 function onKey(ev) {
@@ -620,8 +598,9 @@ export function startPlanning(existingPlan, existingName, opts) {
   emitNow();
   // Fokus in den Planer: der Knopf „Route planen“ ist jetzt verborgen und darf den Fokus nicht verlieren. Erst nach dem Aufklappen der Routendetails
   // (route_bar.js reagiert per MutationObserver), sonst ist das Ziel noch verborgen und nicht fokussierbar.
-  var head = box.querySelector('h3');
-  if (head) { head.tabIndex = -1; setTimeout(function () { if (planning) head.focus({ preventScroll: true }); }, 0); }
+  // Seit UX13 gibt es keine Überschrift mehr: der Planerblock selbst nimmt den Fokus (auf Touchgeräten öffnet das keine Bildschirmtastatur).
+  box.tabIndex = -1;
+  setTimeout(function () { if (planning) box.focus({ preventScroll: true }); }, 0);
 }
 
 export function isPlanning() { return planning; }
