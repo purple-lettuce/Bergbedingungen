@@ -85,6 +85,18 @@ Spontane Hinweise durch Nutzer, z. B. frischer Steinschlag, vereiste Passagen, L
 
 # Erweiterte Tourenanalyse
 
+## Aus dem Marktvergleich (07.12.2026)
+
+Ideen aus den Selbstbeschreibungen von Miraneve, skitour.app und Komoot ([TOURVERLAUF.md](TOURVERLAUF.md), Abschnitt 2); keine ist beauftragt.
+
+- **Tagesplan mit Umkehrzeit** (skitour.app: „Tagesplan mit Startzeit und Umkehrzeit“). Die Umkehrzeit ist eine Empfehlung und damit Nicht-Ziel; denkbar wäre eine vom Nutzer selbst gesetzte Marke auf der Zeitachse („Umkehr um 13:00“), die Mountain Radar nur anzeigt, nie vorschlägt.
+- **Schneebedeckung aus Satelliten** (Miraneve: Sentinel-2 für Schnee, Sentinel-1 für Nassschnee) als Spur oder Layer; siehe „Zurückgestellt“ in der Roadmap.
+- **Wetterstationen** mit der letzten Messung entlang der Route (Miraneve) und **Webcams** am Weg.
+- **3D-Ansicht und Flug entlang der Route** (skitour.app).
+- **Hütten mit Winterstatus, Parkplätze, Lifte, Bushaltestellen** als Punkte entlang der Route (skitour.app); gehört zum Infrastrukturmodul.
+- **Untergrund-Aufschlüsselung** (Komoot, „surface type breakdown“) aus OSM-Daten.
+- **Lawinenlage im Lauf des Tages** als Animation entlang der Zeitachse (Miraneve zeigt „morgens Stufe 1, nachmittags Stufe 2“), sobald TV-7 die Tageszeit trägt.
+
 ## Touren vergleichen
 
 Mehrere Touren oder GPX-Tracks gegeneinander vergleichen.

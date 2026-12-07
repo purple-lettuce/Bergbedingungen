@@ -5,7 +5,8 @@
 - Aufgaben stehen ausschließlich in der **Arbeitsliste von `docs/ROADMAP.md`**. Jedes Paket hat Kennung, Status, Abhängigkeiten, Auftrag, Abnahme und Dateien. Nur Pakete umsetzen, deren Abhängigkeiten erledigt sind und die nicht als „blockiert“ oder „Nutzer“ markiert sind.
 - Der Ablauf (Zweig, Tests, Dokumentation, Pull Request, Definition of Done) steht verbindlich in **`docs/WORKFLOW.md`**. Ein Paket, ein Zweig von `main`, ein Pull Request gegen `main`.
 - Fehlt eine Entscheidung oder ist der Auftrag unklar: nicht raten, sondern nachfragen und das Paket als blockiert markieren. Keine eigenen To-do-Listen anlegen; neue Aufgaben als Paket in die Arbeitsliste eintragen.
-- Den aktuellen Stand je Bereich zeigt die Plattform-Landkarte in der Roadmap. Entscheidungen (E1 bis E19) und Produktregeln stehen ebenfalls dort. Analyseverfahren, Konstanten und feste Hinweistexte stehen in `docs/METHODEN.md`, Datenquellen mit Lizenz in `docs/DATENQUELLEN.md`.
+- Den aktuellen Stand je Bereich zeigt die Plattform-Landkarte in der Roadmap. Entscheidungen (E1 bis E26) und Produktregeln stehen ebenfalls dort. Analyseverfahren, Konstanten und feste Hinweistexte stehen in `docs/METHODEN.md`, Datenquellen mit Lizenz in `docs/DATENQUELLEN.md`.
+- Für die Pakete `TV-*`, `SUN-1`, `AT-3`, `AT-4`, `RI15h-a/b`, `RI15k` und `RI16` bis `RI19` (Tourverlauf: Zeit entlang der Route, Beschattung, Spuren) zuerst **`docs/TOURVERLAUF.md`** lesen (Zielbild, Architektur, Spur-Vertrag, Begriffe). Es enthält keine Aufgaben; die Pakete stehen nur in der Roadmap. Ein Paket mit einer noch „vorgeschlagenen“ Entscheidung (E22 bis E26) startet erst nach TV-0. Der Tourverlauf gilt zuerst für Österreich (E21).
 
 ## Aufbau des Projekts
 
