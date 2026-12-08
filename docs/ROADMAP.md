@@ -51,7 +51,7 @@ Die einzige Aufgabenliste des Projekts. Regeln:
 
 - **„Bearbeite Paket X“** (Auftrag des Nutzers an einen Agenten) heißt immer: genau dieses eine Paket nach [WORKFLOW.md](WORKFLOW.md) umsetzen — Abhängigkeiten und Status prüfen, Zweig von aktuellem `main`, Auftrag und Abnahme wörtlich nehmen, nur die Dateien des Pakets ändern, Tests, Dokumentation, ein Pull Request gegen `main`. Nichts umsetzen, was nicht im Auftrag steht: keine Nebenverbesserungen, keine neuen Funktionen, keine Umbauten „bei der Gelegenheit“. Auffälliges wird als neues Paket eingetragen. Ist etwas unklar oder fehlt eine Entscheidung, nicht raten: Paket auf „blockiert“ setzen und die Frage stellen.
 - Ein Paket startet erst, wenn alle Pakete unter „Abhängig von“ erledigt sind. Pakete, die dieselben Dateien ändern, laufen nicht gleichzeitig.
-- **Nutzer:** Das Paket erledigt der Nutzer selbst (Test, Entscheidung, Anfrage). **Entscheidung:** Das Paket braucht vorher eine Entscheidung des Nutzers; ein Agent bereitet sie vor (Optionen mit Belegen), entscheidet aber nicht.
+- **Nutzer:** Pakete der Tabelle „Nutzerpakete“ erledigt der Nutzer selbst (Test, Anfrage, Feldtest); sie halten keinen Agenten auf. **Entscheidung:** Braucht ein künftiges Paket eine Entscheidung des Nutzers, bereitet ein Agent sie vor (Optionen mit Belegen), entscheidet aber nicht; bis zur Entscheidung ist das Paket „blockiert“. Heute trägt kein offenes Paket diesen Vermerk — wo eine Wahl nötig ist, steht eine Entscheidungsregel im Paket.
 - Die Abnahme ist verbindlich. Erledigt heißt: Abnahme erfüllt, Tests grün, Dokumentation nach [WORKFLOW.md](WORKFLOW.md), Pull Request in `main`. Dann wandert das Paket in den Abschnitt „Erledigt“.
 - Kann ein Paket nicht abgeschlossen werden, bekommt es den Status „blockiert“ mit Grund. Neue Erkenntnisse werden als neues Paket eingetragen, nicht als Notiz an anderer Stelle.
 - **Tourverlauf:** Die Pakete `TV-*`, `SUN-1`, `AT-3`, `AT-4`, `RI15h-a/b`, `RI15k` und die erweiterten `RI15a`–`RI19` setzen das Zielbild aus [TOURVERLAUF.md](TOURVERLAUF.md) um. Wer eines aufnimmt, liest zuerst dieses Dokument (Architektur, Spur-Vertrag, Begriffe) und hält den dortigen Vertrag ein; ändert ein Paket den Vertrag, zieht es TOURVERLAUF.md im selben Pull Request nach. Ein Paket, dessen Entscheidung noch „vorgeschlagen“ ist, startet erst nach der Bestätigung durch den Nutzer; heute (08.12.2026) sind alle Entscheidungen E20 bis E31 bestätigt — kein offenes Paket wartet mehr auf eine Grundsatzentscheidung.
@@ -60,74 +60,85 @@ Die einzige Aufgabenliste des Projekts. Regeln:
 
 ## Übersicht
 
-Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselben Welle hängen nicht voneinander ab und dürfen parallel laufen, **wenn ihre Dateien sich nicht überschneiden** (Feld „Dateien“ im Paket; häufige Überschneidungen: `style.css`, `app.html`, `js/route.js`, `scripts/run_js_tests.py`, die Dokumente). Überschneiden sich zwei Pakete, werden sie nacheinander gemergt und das zweite rebased. „frei“ heißt: unabhängig vom Tourverlauf, jederzeit möglich (Abhängigkeiten in der Spalte). Das Zielbild und die Gründe für die Reihenfolge stehen in [TOURVERLAUF.md](TOURVERLAUF.md).
+Die Spalte **Nr.** ist die Warteschlange. **Das nächste Paket ist das offene Paket mit der kleinsten Nummer, dessen Abhängigkeiten erledigt sind** („blockiert“ wird übersprungen und gemeldet). Sagt der Nutzer nur „weiter“ oder „nächstes Paket“, gilt diese Regel. Laufen mehrere Agenten parallel, nimmt jeder das kleinste freie Paket, dessen Dateien sich nicht mit einem laufenden Paket überschneiden (Feld „Dateien“ im Paket; häufige Überschneidungen: `style.css`, `app.html`, `js/route.js`, `scripts/run_js_tests.py`, die Dokumente); überschneiden sich zwei, wird nacheinander gemergt und das zweite rebased. Die Nummer ist eine Empfehlung nach Nutzen und Abhängigkeiten; verbindlich sind nur Abhängigkeiten, Status und Abnahme. Das Zielbild und die Gründe für die Reihenfolge stehen in [TOURVERLAUF.md](TOURVERLAUF.md).
 
-| Welle | Paket | Art | Abhängig von |
-|---|---|---|---|
-| 0 | TEST-1 Live-Test der veröffentlichten Seite | Nutzer | – |
-| 0 | SUN-1 Beschattung gegen Referenz prüfen und Anzeige ehrlich benennen | Agent und Nutzer | – |
-| 0 | QA-1 Live-Tests von Pflichttests trennen | Agent | – |
-| 0 | WX-1 Nullgradgrenze und Schneefallgrenze beim GeoSphere-Modell | Agent | – |
-| 0 | PF-1 Performance messen | Agent | – |
-| 0 | AT-1a Leser für die Höhendaten des BEV | Agent | – |
-| 0 | RI15a Land-Cover- und Baumhöhen-Quelle wählen (Spike) | Agent (Regel E15) | – |
-| 0 | AT-4 Österreich: Abdeckung von Schutzgebieten und Sperrungen prüfen (Spike) | Agent | – |
-| 0 | DS-1 Datenstand der Schutzgebiete | Agent | – |
-| 0 | PUB-1 Vorbehalte vor einer breiten Veröffentlichung | Nutzer | – |
-| 0 | TV-1 Tourzeit (reine Logik) | Agent | – |
-| 0 | LA-2 Lawinenlage Österreich (alle Bundesländer) | Agent | – |
-| 1 | TV-3 Gemeinsames Streckenraster und geteilter Geländeabruf | Agent | SUN-1 (gleiche Dateien) |
-| 1 | AT-1 BEV-Höhendaten messen und Lizenzstatus festhalten | Agent | AT-1a |
-| 1 | TV-4 Stündliches Wetter zur Tourzeit | Agent | TV-1, WX-1 |
-| 1 | RI16 Befundmodell (mit Zeitbezug) | Agent | TV-1 |
-| 2 | TV-2 Zeitwahl „Wann gehst du?“ und Sonne zur Tourzeit | Agent | TV-1, TV-3 |
-| 2 | TV-7 Lawinenlage zur Tourzeit | Agent | TV-1, TV-3 |
-| 2 | AT-3 Österreichische Höhenquelle in der Routenanalyse | Agent | AT-1 (Schwelle bestanden), TV-3 |
-| 2 | RI15h-a Bergschatten: Machbarkeit und Referenz (Spike) | Agent | TV-3, SUN-1 |
-| 2 | RI15b–RI15c Geländebedeckung: Zugriff und Abschnitte | Agent | RI15a, TV-3 |
-| 3 | RI18 Tour-Engine: Orchestrierung der Analysemodule | Agent | TV-3, RI16 |
-| 3 | RI15h-b Bergschatten (Umsetzung) | Agent | RI15h-a |
-| 3 | RI15k Waldbeschattung | Agent | RI15b–RI15c |
-| 4 | TV-5 Beschattungsmodell zusammenführen | Agent | TV-2, RI15h-b, RI15k |
-| 4 | TV-8 Spur-Vertrag und Verlaufsdiagramm (Logik) | Agent | TV-1, TV-3, RI18 |
-| 5 | TV-6 Strahlung und UV-Index auf den Hang (Logik) | Agent | TV-4, TV-5 |
-| 5 | TV-9 Verlaufsdiagramm (Ansicht) | Agent | TV-8 |
-| 5 | TV-15 Rechnen im Worker | Agent | TV-5, PF-1 |
-| 5 | TV-13 Summen je Spur, Streckenabschnitte in Worten und Zusammentreffen | Agent | RI16, TV-4, TV-5, TV-7, TV-8 |
-| 6 | TV-10 Spuren Wetter und Strahlung | Agent | TV-4, TV-6, TV-9 |
-| 6 | TV-11 Spuren Schutzgebiete, Sperrungen, Lawinenlage | Agent | TV-7, TV-9 |
-| 6 | TV-12 „An dieser Stelle“ und Route einfärben | Agent | TV-9 |
-| 6 | TV-16 Abdeckung je Spur | Agent | TV-9 |
-| 6 | RI15d–RI15e Spur „Bewuchs“ und Kombination mit dem Gelände | Agent | RI15b–RI15c, TV-9 |
-| 6 | RI17 Befundliste „Worauf achten?“ | Agent | RI16, RI18, TV-9 |
-| 6 | RI19 Befunde aus dem Gelände | Agent | TV-3, RI16 |
-| 7 | TV-14 Neuordnung des Routenpanels zum Tourverlauf | Agent | TV-10, TV-11, TV-12, TV-13, RI17 |
-| 8 | TV-17 Referenztouren in Österreich (Testdaten) | Agent und Nutzer | TV-14 |
-| 8 | TV-18 Feldtest des Tourverlaufs | Nutzer | TV-14 |
-| 8 | RI-L2 Startseite um den Tourverlauf ergänzen | Agent | TV-14 |
-| 8 | DEMO-1 Demo-Ablauf mit Rückfall | Nutzer | TEST-1, TV-14 |
-| frei | RI-L Startseite an die ausgelieferten Funktionen anpassen | Agent | – |
-| frei | UX15 Hauptnavigation verschlanken („Tour planen“, „Mehr“) | Agent | – |
-| frei | TP-2 Routingprofile im Tourenplaner | Agent | – |
-| frei | WL-1 Wildlife-Darstellung im Popup | Agent | – |
-| frei | BK-1 Hinweis „nur Österreich“ bei basemap.at | Agent | – |
-| frei | CT-3c Veraltete Kachelabrufe der Schweiz-Layer abbrechen | Agent | – |
-| frei | WX-2 Antwortzeit des Nowcasts | Agent (Regel im Paket) | PF-1 |
-| frei | RI-Q Offene Prüfreste der Routenanalyse | Agent und Nutzer | TEST-1 |
-| frei | AT-2 Hangneigung und Sonne und Schatten (Kartenlayer) für Österreich | Agent | AT-1 (Schwelle bestanden) |
-| frei | ENT-1 Lawinenlage im Winter beim Start eingeblendet | Agent | – |
+### Warteschlange (Agenten)
+
+| Nr. | Paket | Abhängig von |
+|---|---|---|
+| 1 | QA-1 Live-Tests von Pflichttests trennen | – |
+| 2 | WX-1 Nullgradgrenze und Schneefallgrenze beim GeoSphere-Modell | – (nicht gleichzeitig mit QA-1, gleiche Testseite) |
+| 3 | TV-1 Tourzeit (reine Logik) | – |
+| 4 | SUN-1 Beschattung gegen Referenz prüfen und Anzeige ehrlich benennen | – (Beobachtungen des Nutzers optional) |
+| 5 | PF-1 Performance messen | – |
+| 6 | LA-2 Lawinenlage Österreich (alle Bundesländer) | – |
+| 7 | ENT-1 Lawinenlage im Winter beim Start eingeblendet | – |
+| 8 | UX15 Hauptnavigation verschlanken („Tour planen“, „Mehr“) | – |
+| 9 | RI-L Startseite an die ausgelieferten Funktionen anpassen | – (nach UX15, gleiche Dateien) |
+| 10 | TV-3 Gemeinsames Streckenraster und geteilter Geländeabruf | SUN-1 (gleiche Dateien) |
+| 11 | RI16 Befundmodell (mit Zeitbezug) | TV-1 |
+| 12 | TV-4 Stündliches Wetter zur Tourzeit | TV-1, WX-1 |
+| 13 | TV-2 Zeitwahl „Wann gehst du?“ und Sonne zur Tourzeit | TV-1, TV-3 |
+| 14 | TP-2 Routingprofile im Tourenplaner | – |
+| 15 | TV-7 Lawinenlage zur Tourzeit | TV-1, TV-3 |
+| 16 | AT-1a Leser für die Höhendaten des BEV | – |
+| 17 | AT-1 BEV-Höhendaten messen und Lizenzstatus festhalten | AT-1a |
+| 18 | RI15a Land-Cover- und Baumhöhen-Quelle wählen (Spike, Regel E15) | – |
+| 19 | AT-4 Österreich: Abdeckung von Schutzgebieten und Sperrungen prüfen (Spike) | – |
+| 20 | DS-1 Datenstand der Schutzgebiete | – |
+| 21 | RI18 Tour-Engine: Orchestrierung der Analysemodule | TV-3, RI16 |
+| 22 | RI15h-a Bergschatten: Machbarkeit und Referenz (Spike) | TV-3, SUN-1 |
+| 23 | RI15b–RI15c Geländebedeckung: Zugriff und Abschnitte | RI15a, TV-3 |
+| 24 | AT-3 Österreichische Höhenquelle in der Routenanalyse | AT-1 (Schwelle bestanden), TV-3 |
+| 25 | RI15h-b Bergschatten (Umsetzung) | RI15h-a (Schwelle bestanden) |
+| 26 | RI15k Waldbeschattung | RI15b–RI15c |
+| 27 | TV-8 Spur-Vertrag und Verlaufsdiagramm (Logik) | TV-1, TV-3, RI18 |
+| 28 | TV-5 Beschattungsmodell zusammenführen | TV-2, RI15h-b, RI15k |
+| 29 | TV-6 Strahlung und UV-Index auf den Hang (Logik) | TV-4, TV-5 |
+| 30 | TV-9 Verlaufsdiagramm (Ansicht) | TV-8 |
+| 31 | TV-15 Rechnen im Worker | TV-5, PF-1 |
+| 32 | RI19 Befunde aus dem Gelände | TV-3, RI16 |
+| 33 | TV-13 Summen je Spur, Streckenabschnitte in Worten und Zusammentreffen | RI16, TV-4, TV-5, TV-7, TV-8 |
+| 34 | TV-10 Spuren Wetter und Strahlung | TV-4, TV-6, TV-9 |
+| 35 | TV-11 Spuren Schutzgebiete, Sperrungen, Lawinenlage | TV-7, TV-9 |
+| 36 | TV-12 „An dieser Stelle“ und Route einfärben | TV-9 |
+| 37 | TV-16 Abdeckung je Spur | TV-9 |
+| 38 | RI15d–RI15e Spur „Bewuchs“ und Kombination mit dem Gelände | RI15b–RI15c, TV-9 |
+| 39 | RI17 Befundliste „Worauf achten?“ | RI16, RI18, TV-9 |
+| 40 | TV-14 Neuordnung des Routenpanels zum Tourverlauf | TV-10, TV-11, TV-12, TV-13, RI17 |
+| 41 | TV-17 Referenztouren in Österreich (Testdaten) | TV-14 (Aufzeichnungen des Nutzers optional) |
+| 42 | RI-L2 Startseite um den Tourverlauf ergänzen | TV-14 |
+| 43 | AT-2 Hangneigung und Sonne und Schatten (Kartenlayer) für Österreich | AT-1 (Schwelle bestanden), AT-3, TV-5 |
+| 44 | WX-2 Antwortzeit des Nowcasts (Regel im Paket) | PF-1 |
+| 45 | WL-1 Wildlife-Darstellung im Popup | – |
+| 46 | BK-1 Hinweis „nur Österreich“ bei basemap.at | – |
+| 47 | CT-3c Veraltete Kachelabrufe der Schweiz-Layer abbrechen | – |
+| 48 | RI-Q Offene Prüfreste der Routenanalyse | TEST-1 (Nutzer), mit dem Nutzer |
+
+### Nutzerpakete
+
+Erledigt der Nutzer selbst; sie stehen nicht in der Warteschlange und halten keinen Agenten auf.
+
+| Paket | Wann |
+|---|---|
+| TEST-1 Live-Test der veröffentlichten Seite | jederzeit möglich, je früher desto besser (speist RI-Q und neue Pakete) |
+| PUB-1 Vorbehalte vor einer breiten Veröffentlichung | vor jeder Weitergabe des Links, Bewerbung oder Veröffentlichung (E27) |
+| TV-18 Feldtest des Tourverlaufs | nach TV-14 |
+| DEMO-1 Demo-Ablauf mit Rückfall | nach TEST-1 und TV-14 |
+
+Freiwillige Beiträge des Nutzers, die Pakete verbessern, aber nicht aufhalten: Beobachtungsorte mit Zeitstempel für SUN-1, Tourenaufzeichnungen für TV-17, BEV-Lizenzantwort für AT-1/PUB-1.
 
 ## Pakete
 
 ### TEST-1 Live-Test der veröffentlichten Seite (Nutzer)
 - **Status:** offen
-- **Auftrag:** Nach dem Merge des Tourenplaners die Seite auf GitHub Pages ausführlich testen: Desktop (Chrome oder Edge, Firefox), Smartphone (echtes Gerät), hell und dunkel. Ablauf: Startseite und Navigation; Karte mit allen Basiskarten und Layern (Hangneigung und Sonne und Schatten in der Schweiz ab Zoomstufe 15, Messung der Rechenzeit auf dem Handy für CT-3b); Punktinfo mit Höhe, Wetter, Entfernung und Messung; globale Suche; Tourenplaner (Punkte setzen, ziehen mit Maus und Finger, einfügen, entfernen, Routing und Luftlinie, Rückgängig, Abschluss, Speichern, GPX-Download, Weiter planen, Abbrechen); GPX-Datei laden; Routenblöcke (Entlang der Route, Lawinenlage, Wetter, Steigung, Sonne und Schatten, Befund-Zusammenfassung); Meine Routen; Datenstatus-Leiste.
+- **Auftrag:** Die Seite auf GitHub Pages ausführlich testen: Desktop (Chrome oder Edge, Firefox), Smartphone (echtes Gerät), hell und dunkel. Ablauf: Startseite, Header-Navigation und Wetter-Panel mit Ortssuche (UX12/UX14); Karte mit allen Basiskarten und Layern (Hangneigung und Sonne und Schatten in der Schweiz ab Zoomstufe 15, Messung der Rechenzeit auf dem Handy für CT-3b); Punktinfo mit Höhe, Wetter, Entfernung und Messung; Suche in der Seitenleiste; Tourenplaner (Punkte setzen, ziehen mit Maus und Finger, einfügen, entfernen, Routing und Luftlinie, Rückgängig, Abschluss, Speichern, GPX-Download, Weiter planen, Abbrechen); GPX-Datei laden; Routenblöcke (Entlang der Route, Lawinenlage, Wetter, Steigung, Sonne und Schatten, Befund-Zusammenfassung); Meine Routen; Fußzeile „Quellen und Lizenzen“.
 - **Abnahme:** Jeder Fehler und jeder Verbesserungswunsch ist als neues Paket in dieser Arbeitsliste eingetragen (Titel, Auftrag, Abnahme). Die Messung der Rechenzeit von „Sonne und Schatten Schweiz“ auf dem Handy steht in [METHODEN.md](METHODEN.md) (Abschnitt Kartenlayer Schweiz); ohne Messung bleibt CT-3b als eingeschränkt vermerkt.
 
 ### SUN-1 Beschattung gegen Referenz prüfen und Anzeige ehrlich benennen
 - **Status:** offen
-- **Auftrag:** Der Nutzer hält die Beschattung für unplausibel (07.12.2026). Die Ursachen sind als Hypothesen in [TOURVERLAUF.md](TOURVERLAUF.md) (Abschnitt 3) belegt: nur Eigenschatten, kein Fernschatten, kein Wald, Oberflächenmodell, 500-m-Abschnitte. Hier wird gemessen, wie groß jede Ursache ist, und die Anzeige wird sofort ehrlicher. (a) **Nutzer:** nennt mindestens 6 Orte in Österreich (Talboden, Waldweg, Süd- und Nordhang, Gratnähe, Tal mit hohem Gegenhang) mit Datum, Uhrzeit und Beobachtung oder Foto mit Zeitstempel („Sonne“ oder „Schatten“). (b) **Agent:** rechnet für diese Orte die Besonnung mit dem heutigen Code (Route aus wenigen Punkten) und vergleicht mit der Beobachtung, mit einem Horizontprofil aus dem Höhenmodell (Wegwerf-Skript) und, wenn abrufbar, mit der Horizontreferenz PVGIS des JRC (Erreichbarkeit, CORS, Lizenz prüfen; sonst im Bericht als nicht nutzbar vermerken); schlüsselt auf, welcher Anteil der Abweichung aus Fernschatten, Wald, Auflösung und Aggregation stammt. (c) **Sofortmaßnahme:** Anzeige so ändern, dass „schattig“ nicht als Realaussage gelesen wird: Titel und Legende nennen „Hangbesonnung (nur Eigenschatten)“, der Hinweis `HINT` nennt Berge **und Wald** an erster Stelle, die Wörter der Zustände bleiben beschreibend. (d) Die Zahlen und die Reihenfolge der Ursachen kommen nach METHODEN (Abschnitt Sonne und Schatten, Grenzen) und bestimmen die Freigabeschwelle von RI15h-a.
-- **Abnahme:** Tabelle mit mindestens 6 Orten (Beobachtung, Rechnung, Abweichung in Minuten, Ursache) in METHODEN; Anteile der Ursachen genannt; Anzeigetexte geändert, `scripts/test_route_sun_view.html` und `test_sun_layer.html` (Legende) angepasst und grün; Wegwerf-Skript gelöscht ([WORKFLOW.md](WORKFLOW.md), Messungen).
+- **Auftrag:** Der Nutzer hält die Beschattung für unplausibel (07.12.2026). Die Ursachen sind als Hypothesen in [TOURVERLAUF.md](TOURVERLAUF.md) (Abschnitt 3) belegt: nur Eigenschatten, kein Fernschatten, kein Wald, Oberflächenmodell, 500-m-Abschnitte. Hier wird gemessen, wie groß jede Ursache ist, und die Anzeige wird sofort ehrlicher. Das Paket läuft **ohne Zuarbeit des Nutzers**: (a) **Referenz:** Horizontprofile aus PVGIS des JRC an mindestens 6 Orten in Österreich (Talboden, Waldweg, Süd- und Nordhang, Gratnähe, Tal mit hohem Gegenhang); der Abruf für die Messung darf außerhalb des Browsers erfolgen (Wegwerf-Skript nach [WORKFLOW.md](WORKFLOW.md), Messungen) — CORS ist erst für eine spätere Nutzung in der App relevant (RI15h-a); Lizenz und Erreichbarkeit festhalten. Als Gegenprobe ein eigenes Horizontprofil aus dem Höhenmodell. Beobachtungen oder Fotos des Nutzers mit Zeitstempel fließen ein, **falls vorhanden**; sie sind keine Voraussetzung (der Feldabgleich läuft in TV-18). Ist PVGIS nicht nutzbar und liegen keine Beobachtungen vor, wird das Paket blockiert und die Frage gestellt. (b) **Messung:** für diese Orte die Besonnung mit dem heutigen Code rechnen (Route aus wenigen Punkten), mit der Referenz vergleichen (Abweichung der Schattenzeiten in Minuten bzw. des Horizontwinkels in Grad) und aufschlüsseln, welcher Anteil der Abweichung aus Fernschatten, Wald (Sichtprüfung gegen das Orthofoto von basemap.at), Auflösung und Aggregation stammt. (c) **Sofortmaßnahme:** Anzeige so ändern, dass „schattig“ nicht als Realaussage gelesen wird: Titel und Legende nennen „Hangbesonnung (nur Eigenschatten)“, der Hinweis `HINT` nennt Berge **und Wald** an erster Stelle, die Wörter der Zustände bleiben beschreibend. (d) Die Zahlen und die Reihenfolge der Ursachen kommen nach METHODEN (Abschnitt Sonne und Schatten, Grenzen) und bestimmen die Freigabeschwelle von RI15h-a.
+- **Abnahme:** Tabelle mit mindestens 6 Orten (Referenz, Rechnung, Abweichung, Ursache) in METHODEN; Anteile der Ursachen genannt; PVGIS-Status (Erreichbarkeit, Lizenz, CORS) in DATENQUELLEN; Anzeigetexte geändert, `scripts/test_route_sun_view.html` und `test_sun_layer.html` (Legende) angepasst und grün; Wegwerf-Skript gelöscht ([WORKFLOW.md](WORKFLOW.md), Messungen).
 - **Dateien:** `js/route_sun_view_logic.js`, `js/route_sun_logic.js` (`METHOD_TEXT`), `js/sun_legend.js`, Tests, `docs/METHODEN.md`
 
 ### QA-1 Live-Tests von Pflichttests trennen
@@ -166,7 +177,7 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 
 ### DS-1 Datenstand der Schutzgebiete
 - **Status:** offen
-- **Auftrag:** `data/protected_areas_alps.geojson` hat kein Erstellungsdatum; die Datenstatus-Leiste kann für Schutzgebiete keinen Stand nennen. `scripts/build_geojson.py` soll ein Feld `generated` (UTC, ISO 8601) schreiben, die App zeigt es wie bei Sperrungen und Lawinenlage.
+- **Auftrag:** `data/protected_areas_alps.geojson` hat kein Erstellungsdatum; der Datenstatus (seit UX12 unsichtbarer Block für Screenreader und Tests) kann für Schutzgebiete keinen Stand nennen. `scripts/build_geojson.py` soll ein Feld `generated` (UTC, ISO 8601) schreiben, die App zeigt es wie bei Sperrungen und Lawinenlage.
 - **Abnahme:** `python scripts/test_build_geojson.py` und `scripts/test_status_bar_logic.html` erweitert und grün; DATENQUELLEN nachgezogen. Die Datei selbst erneuert der Workflow `update-protected-areas.yml` (manuell auslösen).
 - **Dateien:** `scripts/build_geojson.py`, `js/protected_areas.js`, `js/status_bar.js`, Tests
 
@@ -232,7 +243,7 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 ### RI15h-a Bergschatten: Machbarkeit und Referenz (Spike)
 - **Status:** offen
 - **Abhängig von:** TV-3, SUN-1
-- **Auftrag:** Messen, ob und wie ein Horizont je Probe im Browser machbar ist. Fragen: Suchradius (10, 20, 30 km), Höhenraster im Umkreis (GLO-30 mit 30 m gegen gröbere Stufen der Terrain Tiles um 150 m gegen Übersichtsstufen der BEV-Daten aus AT-1), Azimutschritt (5°), Probenabstand für den Horizont (alle 250 m statt 50 m, dazwischen interpolieren), Zahl und Größe der Kacheln je Route (Bereichsabruf möglich, Kachelung am Dateikopf geprüft), Rechenzeit auf Desktop und Handy, Wirkung des Oberflächenmodells (Bäume am Talrand heben den Horizont). Referenz: Horizontprofil an mindestens 8 Orten in Österreich aus PVGIS (JRC; Erreichbarkeit, CORS, Lizenz prüfen) oder, falls nicht nutzbar, Panoramafotos und Beobachtungen aus SUN-1. Entscheidungsvorlage: Radius, Raster, Quelle, Worker nötig (TV-15).
+- **Auftrag:** Messen, ob und wie ein Horizont je Probe im Browser machbar ist. Fragen: Suchradius (10, 20, 30 km), Höhenraster im Umkreis (GLO-30 mit 30 m gegen gröbere Stufen der Terrain Tiles um 150 m gegen Übersichtsstufen der BEV-Daten aus AT-1), Azimutschritt (5°), Probenabstand für den Horizont (alle 250 m statt 50 m, dazwischen interpolieren), Zahl und Größe der Kacheln je Route (Bereichsabruf möglich, Kachelung am Dateikopf geprüft), Rechenzeit auf Desktop und Handy, Wirkung des Oberflächenmodells (Bäume am Talrand heben den Horizont). Referenz: Horizontprofil an mindestens 8 Orten in Österreich aus PVGIS (JRC; Ergebnis der Prüfung aus SUN-1 nutzen, hier zusätzlich CORS für den Abruf aus dem Browser) oder, falls nicht nutzbar, Beobachtungen und Fotos aus SUN-1 oder vom Nutzer, falls vorhanden; gibt es keine Referenz, wird das Paket blockiert und die Frage gestellt. Entscheidungsvorlage: Radius, Raster, Quelle, Worker nötig (TV-15).
 - **Abnahme:** Zahlen mit Datum und Methode in METHODEN (Abschnitt „Bergschatten, Messung“) und DATENQUELLEN; Freigabeschwelle endgültig festgelegt (Vorschlag: Horizontwinkel weicht bei 90 % der Azimute um höchstens 2° von der Referenz ab); Empfehlung für RI15h-b; Messseite `scripts/spike_horizont.html` nur solange das Paket dauert.
 
 ### RI15b–RI15c Geländebedeckung: Zugriff und Abschnitte
@@ -368,7 +379,7 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 ### TV-17 Referenztouren in Österreich (Testdaten)
 - **Status:** offen
 - **Abhängig von:** TV-14
-- **Auftrag:** Mindestens drei echte Touren als Testdaten (Nutzer liefert Aufzeichnungen oder plant sie im Tourenplaner; Datenschutz entscheidet der Nutzer): Tal und Wald, Hochgebirge, Skitour im Winter. GPX unter `scripts/fixtures/`, dazu gespeicherte Antworten von Höhenmodell, Wetter und Lawinenbericht als Fixtures. Golden-Test der ganzen Kette ohne Netz: Streckenraster, Tourzeit, Beschattung, Strahlung, Lawine, Befunde. Eine Live-Variante läuft nur im Live-Lauf (QA-1).
+- **Auftrag:** Mindestens drei Touren als Testdaten: Tal und Wald, Hochgebirge, Skitourenroute im Winter. Liegen bis Paketbeginn keine Aufzeichnungen des Nutzers vor, plant der Agent die drei Touren selbst im Tourenplaner entlang realer Wege in Österreich (keine erfundenen Orte; Aufzeichnungen des Nutzers ersetzen sie später über ein kleines Folgepaket, Datenschutz entscheidet der Nutzer). GPX unter `scripts/fixtures/`, dazu gespeicherte Antworten von Höhenmodell, Wetter und Lawinenbericht als Fixtures. Golden-Test der ganzen Kette ohne Netz: Streckenraster, Tourzeit, Beschattung, Strahlung, Lawine, Befunde. Eine Live-Variante läuft nur im Live-Lauf (QA-1).
 - **Abnahme:** `scripts/test_tour_pipeline.html` grün ohne Netz; erwartete Zustände je Referenztour dokumentiert; Fixtures nach [WORKFLOW.md](WORKFLOW.md) (keine temporären Dateien).
 - **Dateien:** neu `scripts/fixtures/`, `scripts/test_tour_pipeline.html`; `scripts/run_js_tests.py`
 
@@ -396,6 +407,7 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 - **Auftrag:** Der Block „Heute verfügbar“ auf `index.html` nennt Steigung und Sonne und Schatten entlang der Route, die Layer Hangneigung und Sonne und Schatten (nur Schweiz) und die Befund-Zusammenfassung noch nicht; die Vision-Karte „Terrain Intelligence“ beschreibt teils Vorhandenes als Ziel. Texte so anpassen, dass jede Aussage einer ausgelieferten Funktion entspricht (Regeln unter „Produktregeln: Startseite“).
 - **Abnahme:** `scripts/test_landing.html` grün und um die neuen Aussagen ergänzt; keine Aussage über nicht vorhandene Funktionen; Vorschau beim Teilen nach dem Deploy mit einem Sharing-Debugger geprüft (Nutzer).
 - **Dateien:** `index.html`, `scripts/test_landing.html`
+- **Hinweis:** nach UX15 (gleiche Dateien `index.html`, `scripts/test_landing.html`).
 
 ### UX15 Hauptnavigation verschlanken („Tour planen“, „Mehr“)
 - **Status:** offen
@@ -443,7 +455,7 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 
 ### AT-2 Hangneigung und Sonne und Schatten (Kartenlayer) für Österreich
 - **Status:** offen
-- **Abhängig von:** AT-1 (Schwelle bestanden)
+- **Abhängig von:** AT-1 (Schwelle bestanden), AT-3, TV-5
 - **Auftrag:** Die Schweiz-Layer auf Österreich erweitern (gemeinsamer Lader, Abdeckungshinweis, Datenstatus). Läuft nach den Paketen der Routenanalyse (AT-3, TV-5), weil der Kartenlayer dieselbe Beschattungslogik nutzen soll; bis dahin zeigt der Layer nur Eigenschatten.
 - **Abnahme:** wie CT-3a und CT-3b (Rechenzeit gemessen, Modellhinweis, hell und dunkel, Tests); Fußzeile und DATENQUELLEN ergänzt.
 
@@ -515,7 +527,7 @@ Verbindlich für alle Pakete. Eine Änderung braucht einen eigenen Pull Request 
 | E9 | Skala von Befunden | Keine Zahlenskala, kein Gesamtwert; Stufen `info`, `hinweis`, `beachten`. | Skala bestätigt, Gewichtung offen |
 | E10 | Analyse lokal oder mit Backend? | Lokal im Browser; ein Backend nur nach eigener Architekturentscheidung. | bestätigt |
 | E11 | Offline-Unterstützung | Nicht vorgesehen; die Logik bleibt serverunabhängig und ohne DOM. | bestätigt |
-| E12 | Widersprüchliche Daten | Jedes Modul liefert seine eigene Aussage; Widersprüche werden nicht aufgelöst. | offen |
+| E12 | Widersprüchliche Daten | Jedes Modul liefert seine eigene Aussage; Widersprüche werden nicht aufgelöst. Diese Regel gilt für alle Pakete; eine Auflösung wird erst mit RI21 oder dem OSM-Wegmodul (Zurückgestellt) neu entschieden. | bestätigt (Regel: nicht auflösen) |
 | E13 | Suche in eigenen Routen | Nicht vorgesehen. | bestätigt |
 | E14 | Bibliotheken | Keine neuen Bibliotheken außer dem selbst gehosteten Leaflet; Parser, Geometrie, Diagramm, GeoTIFF, LZW und Sonnenstand sind eigener Code. | bestätigt |
 | E15 | Quelle für Geländebedeckung und Baumhöhe | Kandidaten für die Bedeckung: ESA WorldCover 2021, CLC+ Backbone 2021, Tree Cover Density; für die Baumhöhe (Waldbeschattung, RI15k): globale Kronenhöhenkarte oder Differenz aus Oberflächen- und Geländemodell. **Entscheidungsregel (Nutzer, 08.12.2026):** Der Agent wählt in RI15a selbst die Quelle, die alle Pflichtkriterien erfüllt (Abruf ohne Backend mit CORS, Abruf nach Kachel, offene Lizenz mit Namensnennung) und in der Stichprobe gegen das Orthofoto am besten abschneidet; erfüllt keine die Pflichtkriterien, wird blockiert und gefragt. | Regel festgelegt, Auswahl in RI15a |
@@ -605,7 +617,7 @@ Gilt für jedes Paket mit Oberfläche; Gestaltung im Einzelnen regelt der [STYLE
 
 ## Wetter im Punktinfo-Popup
 
-Nur vorhandene Wetterdaten, keine zweite Abfrage (die Wetterkarte und das Popup teilen die Antwort eines Klicks), fehlende Werte als „–“; Sperrungen, Schutzgebiete, Lawinenlage und Route behalten Vorrang mit ihren Popups; Fehlerzustand „Wetterdaten sind gerade nicht abrufbar“, Zustand und Zeitstempel in der Datenstatus-Leiste.
+Nur vorhandene Wetterdaten, keine zweite Abfrage (das Wetter-Panel im Header und das Popup teilen die Antwort eines Klicks, UX12), fehlende Werte als „–“; Sperrungen, Schutzgebiete, Lawinenlage und Route behalten Vorrang mit ihren Popups; Fehlerzustand „Wetterdaten sind gerade nicht abrufbar“, Zustand und Zeitstempel im Datenstatus (seit UX12 unsichtbarer Block für Screenreader und Tests).
 
 ---
 
@@ -631,7 +643,7 @@ Nur vorhandene Wetterdaten, keine zweite Abfrage (die Wetterkarte und das Popup 
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
-| 4.78 | 2026-12-08 | Userstory eingearbeitet, alle offenen Entscheidungen der Pakete geschlossen (nur Dokumentation): Leitbild Bedienung in der Vision und neue Produktregel „Bedienung und Navigation“ (E28: Führung durch die Tourenplanung, schlanke Menüs, Vorbilder Komoot, Strava, Outdooractive, Miraneve; analytische Tiefe nach Skitourenguru, aber beschreibend — Risikoindikator bleibt Nicht-Ziel, RI21 nur nach ausdrücklicher Änderung); neue Entscheidungen E29 (Nullgradgrenze aus dem Standardmodell plus Schneefallgrenze C-LAEF), E30 (Routingprofile Wandern, Bergwandern, Skitour, Rad/MTB soweit öffentlich verfügbar), E31 (Hauptnavigation Karte, Tour planen, Wetter, Mehr); E20 bestätigt, E15 mit Entscheidungsregel (Agent wählt in RI15a nach Pflichtkriterien und Stichprobe); Pakete ohne offene Entscheidung umgeschrieben: WX-1 (E29), TP-2 (E30), WX-2 (Regel: 95. Perzentil, höchstens 15 s, Nachtragen statt Abbruch), RI15a (Regel E15), ENT-1 (Lawinenlage November bis Mai beim Start eingeblendet, jetzt Agent-Paket); neues Paket UX15 (Hauptnavigation verschlanken, „Tour planen“ im Header, „Mehr“-Menü); Regel „Bearbeite Paket X“ in der Arbeitsliste (Agenten setzen genau ein Paket nach WORKFLOW um, nichts darüber hinaus); Agentenanweisungen nachgezogen |
+| 4.78 | 2026-12-08 | Userstory eingearbeitet, alle offenen Entscheidungen der Pakete geschlossen (nur Dokumentation): Leitbild Bedienung in der Vision und neue Produktregel „Bedienung und Navigation“ (E28: Führung durch die Tourenplanung, schlanke Menüs, Vorbilder Komoot, Strava, Outdooractive, Miraneve; analytische Tiefe nach Skitourenguru, aber beschreibend — Risikoindikator bleibt Nicht-Ziel, RI21 nur nach ausdrücklicher Änderung); neue Entscheidungen E29 (Nullgradgrenze aus dem Standardmodell plus Schneefallgrenze C-LAEF), E30 (Routingprofile Wandern, Bergwandern, Skitour, Rad/MTB soweit öffentlich verfügbar), E31 (Hauptnavigation Karte, Tour planen, Wetter, Mehr); E20 bestätigt, E15 mit Entscheidungsregel (Agent wählt in RI15a nach Pflichtkriterien und Stichprobe); Pakete ohne offene Entscheidung umgeschrieben: WX-1 (E29), TP-2 (E30), WX-2 (Regel: 95. Perzentil, höchstens 15 s, Nachtragen statt Abbruch), RI15a (Regel E15), ENT-1 (Lawinenlage November bis Mai beim Start eingeblendet, jetzt Agent-Paket); neues Paket UX15 (Hauptnavigation verschlanken, „Tour planen“ im Header, „Mehr“-Menü); Regel „Bearbeite Paket X“ in der Arbeitsliste (Agenten setzen genau ein Paket nach WORKFLOW um, nichts darüber hinaus); Übersicht als **nummerierte Warteschlange** (Spalte „Nr.“, Regel: nächstes Paket = kleinste Nummer mit erfüllten Abhängigkeiten; Nutzerpakete in eigener Tabelle, sie halten keinen Agenten auf); SUN-1 und TV-17 laufen ohne Zuarbeit des Nutzers (PVGIS als Primärreferenz, Abruf für Messungen außerhalb des Browsers erlaubt; Referenztouren plant der Agent, Beiträge des Nutzers optional); TEST-1 und DS-1 an die Oberfläche seit UX12/UX14 angepasst; E12 bestätigt (Regel: nicht auflösen); WORKFLOW Schritt 1 und Agentenanweisungen mit der Warteschlange nachgezogen |
 | 4.77 | 2026-12-07 | Entscheidungen des Nutzers eingearbeitet: E22 bestätigt (Tempo-Voreinstellung nach Alpenverein, individuell einstellbar), E24 bestätigt (Strahlung und UV-Index als Zahl, Empfehlungen später, neue Zeile in „Zurückgestellt“), E25 bestätigt, E26 als Prüfauftrag in TV-4 (Umrechnung auf Routenhöhe nur bei nachgewiesener Verlässlichkeit), neue E27 (private Nutzung: Lizenzbestätigungen für BEV und Lawinen-Sammeldatei blockieren nicht, PUB-1 vor jeder Veröffentlichung); E23 bestätigt (Summen je Spur wie bei Komoots Untergrund-Aufschlüsselung, Streckenabschnitte in Worten, kein Gesamtwert über Faktoren); TV-0 erledigt; TV-13 erweitert um Summen und Streckenabschnitte in Worten. TV-1, TV-4, TV-5, TV-6 und RI15k hängen nicht mehr an TV-0, LA-2 nicht mehr an PUB-1, AT-1, AT-2 und AT-3 nicht mehr an der BEV-Lizenzbestätigung; Wellen angepasst |
 | 4.77 | 2026-12-07 | UX14: Durchgehender Header: Startseite und Anwendung zeigen denselben Header (Marke, Claim, Navigation Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar); das Wetter-Panel klappt unter dem Menüpunkt „Wetter“ im Header auf (Startseite: Link nach app.html#wetter); die Menüleiste und der Slogan der Anwendung entfallen; die globale Suche steht nicht im Header und nicht auf der Startseite, sondern als einklappbare Karte „Suche“ oben in der Seitenleiste der Anwendung |
 | 4.76 | 2026-12-07 | Umsetzungsplan „Tourverlauf“ (nur Dokumentation): neues Konzeptdokument `docs/TOURVERLAUF.md` (Userstory, Marktvergleich Miraneve, skitour.app und Komoot, Ist-Analyse mit Belegen, Zielarchitektur mit Tourzeit, Streckenraster und Spur-Vertrag, Beschattungsmodell, Darstellung, Qualitätssicherung); Vision und Plattform-Landkarte angepasst (neue Zeilen „Tourverlauf“ und „Österreich“); Arbeitsliste umgebaut: neue Pakete TV-0 bis TV-18, SUN-1, AT-3, AT-4, RI15h-a/b, RI15k, RI-L2, Reihenfolge nach Wellen mit Abhängigkeiten und Dateien; erweitert: RI15a, RI15b–e, RI16 (Zeitbezug), RI17, RI18 (Tour-Engine), RI19, AT-1, AT-2, LA-2 (alle Bundesländer), PUB-1, DEMO-1, RI-Q, WX-1; aufgegangen: RI14b und RI15 (in TV-3, TV-7, TV-9, TV-12); zurückgestellt: DEM-1; aus „Zurückgestellt“ übernommen: RI15h und RI15k, Niederösterreich; neue Entscheidungen E21 bis E26 (E21 bestätigt, E22 Richtung bestätigt, E23 bis E26 vorgeschlagen), E1, E7, E15, E17 ergänzt; Produktregeln „Tourverlauf“, Nicht-Ziele und Risiken ergänzt; IDEENSAMMLUNG, DATENQUELLEN (stündliche Wetterfelder, Baumhöhe), ALPINE_RISK_ENGINE, README, WORKFLOW und Agentenanweisungen nachgezogen |
