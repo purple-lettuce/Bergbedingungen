@@ -30,7 +30,7 @@ Stand: 06.12.2026.
 - Durchgehender Header (UX14): Startseite und Anwendung zeigen denselben Header mit Navigation (Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar); „Wetter“ klappt ein Panel mit Ortssuche (Open-Meteo-Ortssuche), „Für Kartenmitte“, „Mein Standort“ und der Wetterkarte auf (auf der Startseite führt der Link nach `app.html#wetter`); die übrigen Einträge führen zu den Abschnitten der Startseite
 - Wetter: Open-Meteo, in Österreich mit dem GeoSphere-Modell C-LAEF (1 km) und Niederschlags-Nowcast (3 h) von GeoSphere Austria
 - Punktinfo per Klick: Koordinaten, Höhe, Wetter, auf Knopfdruck Entfernung zum Standort (Luftlinie, der Standort wird nicht gespeichert) und Messung zwischen zwei Punkten
-- Globale Suche (Suchzeile unter dem Header): Schutzgebiete, Sperrungen und Hinweise aus den geladenen Daten (keine Ortssuche; die Ortssuche gibt es nur im Wetter-Panel)
+- Globale Suche (einklappbare Karte „Suche“ oben in der Seitenleiste, nicht auf der Startseite): Schutzgebiete, Sperrungen und Hinweise aus den geladenen Daten (keine Ortssuche; die Ortssuche gibt es nur im Wetter-Panel)
 - Datenstatus-Leiste: je Quelle Ladezustand und, wo vorhanden, Datenstand; in jeder Breite einzeilig, weitere Einträge per seitlichem Scrollen
 - Layout: ab 1200 px füllt die Karte die Fläche, Seitenleiste und Dock schweben und lassen sich einklappen; bis 820 px Bottom Sheet und Bedienfeld als Sheet über der Karte
 

@@ -47,7 +47,7 @@ async function desktop() {
   var panel = rect(d, '.kl-panel'), legend = rect(d, '.kl-card'), zoom = rect(d, '.leaflet-control-zoom'), dock = rect(d, '.kl-dock');
   // Sperrungen (Route: Routenmenü mit Details am unteren Rand, UX3a/b): Die Seitenleiste scrollt für sich, wenn die Karten nicht in die Kartenhöhe passen.
   var asideEl = d.querySelector('main > aside'), asideR = asideEl.getBoundingClientRect();
-  ok('Desktop: Die Sperrungskarte ist eine schwebende Karte innerhalb der Karte (Seitenleiste scrollt bei Bedarf; das Wetter liegt seit UX12 im Wetter-Panel des Header-Menüs)', cards.length === 1 && cards.every(function (c) { return c.l >= m.l && c.r <= m.r && c.t >= m.t - 0.5; }) && asideR.bottom <= m.b + 0.5);
+  ok('Desktop: Suche und Sperrungen sind schwebende Karten innerhalb der Karte (Seitenleiste scrollt bei Bedarf; das Wetter liegt seit UX12 im Wetter-Panel des Header-Menüs)', cards.length === 2 && cards.every(function (c) { return c.l >= m.l && c.r <= m.r && c.t >= m.t - 0.5; }) && asideR.bottom <= m.b + 0.5);
   var legendEl = d.querySelector('.kl-card');
   ok('Desktop: Legendenkarte steht im Dock unter dem Bedienfeld', legendEl && legendEl.parentElement.classList.contains('kl-dock') && !legendEl.hidden && panel.b <= legend.t + 0.5, fmt(panel) + ' / ' + fmt(legend));
   ok('Desktop: Legendenkarte ist im Dock zunächst offen', !d.getElementById('kl-card-list').hidden);
@@ -150,7 +150,7 @@ async function mobile(w, h) {   // bis 820 px: Karte füllt den Raum, Seitenleis
 
   var s = rect(d, 'main > aside');
   ok(t + 'Seitenleiste ist ein Bottom Sheet am unteren Rand (Zustand peek, Griff sichtbar)', cs(aside).position === 'absolute' && Math.abs(s.b - main.b) < 1 && s.h <= 80 && d.querySelector('main').dataset.sheet === 'peek' && cs(handle).display !== 'none' && handle.getAttribute('aria-expanded') === 'false', fmt(s));
-  ok(t + 'Routenmenü (mit Routendetails) und Sperrungen liegen im Sheet, verdeckter Inhalt ist inert', d.querySelectorAll('main > aside > .mr-card').length === 2 && d.querySelectorAll('main > aside > .mr-card[inert]').length === 2);
+  ok(t + 'Suche, Routenmenü (mit Routendetails) und Sperrungen liegen im Sheet, verdeckter Inhalt ist inert', d.querySelectorAll('main > aside > .mr-card').length === 3 && d.querySelectorAll('main > aside > .mr-card[inert]').length === 3);
   ok(t + 'Quellenangaben (Fußzeile) stehen am Ende des Sheets', d.querySelector('footer').parentElement === aside && aside.lastElementChild === d.querySelector('footer'));
   var mb = d.querySelector('.mr-header .mr-nav'), mbr = mb.getBoundingClientRect(), mbItems = mb.querySelectorAll('.mr-nav__link');
   ok(t + 'Header-Menü: eine Zeile von 44 px (scrollt waagerecht), Einträge mindestens 44 px, die Seite läuft nicht über die Bildschirmbreite', Math.abs(mbr.height - 44) <= 1 && mbItems.length === 5 && Array.prototype.every.call(mbItems, function (e) { return e.getBoundingClientRect().height >= 44; }) && d.documentElement.scrollWidth <= w && mbr.right <= w + 1, mbr.height + ' / ' + mbItems.length);

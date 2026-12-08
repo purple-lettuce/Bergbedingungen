@@ -173,6 +173,7 @@ async function datasources() {
   ok('LP6: keine Aktion im Abschnitt', sec.querySelectorAll('a, button').length === 0);
   ok('LP6: weiterhin genau eine Aktion im Inhalt', d.querySelectorAll('main a, main button').length === 1);
   ok('LP6: Seite ohne Skripte', d.querySelectorAll('script').length === 0);
+  ok('UX14: keine globale Suche auf der Startseite (sie steht erst in der Anwendung, in der Seitenleiste)', !d.getElementById('gs') && d.querySelectorAll('input[type=search]').length === 0);
 }async function navigation(w, h) {
   var f = await openFrame('../index.html', w, h), d = f.contentDocument, de = d.documentElement, tag = 'LP7 ' + w + ' px: ';
   var links = Array.prototype.slice.call(d.querySelectorAll('header nav a'));

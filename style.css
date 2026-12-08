@@ -184,9 +184,9 @@ body {
 .mr-search__more { padding: var(--mr-space-xs) var(--mr-space-sm); color: var(--mr-text-muted); font-size: var(--mr-text-sm); }
 /* Datenstatus (D5): Die Zustände der Quellen stehen weiter in #statusbar (unsichtbar, für Screenreader; js/status_bar.js), die sichtbare Leiste
    unter dem Header ist seit UX12 das Header-Menü (UX14: die Navigation des durchgehenden Headers). */
-/* Suchzeile (UX14): nur in der Anwendung, direkt unter dem durchgehenden Header; die globale Suche braucht JavaScript und fehlt deshalb auf der Startseite. */
-.mr-searchbar { flex: none; display: flex; padding: var(--mr-space-sm) var(--mr-space-xl); background: var(--mr-bg); border-bottom: 1px solid var(--mr-line); }
-.mr-searchbar .mr-search { max-width: 420px; }
+/* Globale Suche (UX14): einklappbare Karte „Suche“ oben in der Seitenleiste der Anwendung; die Trefferliste liegt im Fluss der Karte statt als Schwebepanel. */
+.mr-search--inline .mr-search__input { min-height: 44px; }
+.mr-search--inline .mr-search__panel { position: static; z-index: auto; margin-top: var(--mr-space-xs); max-height: min(50vh, 360px); box-shadow: none; background: var(--mr-bg); }
 /* Wetter-Panel: Teil des Headers, klappt unter dem Menüpunkt „Wetter“ auf, liegt über der Karte; scrollt für sich, wenn es höher als der Bildschirm ist. */
 .mr-wxpanel { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 140px); max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; background: var(--mr-surface); color: var(--mr-text); border-bottom: 1px solid var(--mr-line); box-shadow: var(--mr-shadow-md); }
 .mr-wxpanel[hidden] { display: none; }
@@ -619,8 +619,6 @@ footer { position: relative; display: flex; flex-wrap: wrap; align-items: center
   .mr-brand__emblem { width: calc(var(--mr-space-xl) + var(--mr-space-md)); height: calc(var(--mr-space-xl) + var(--mr-space-md)); }
   .mr-brand__name { font-size: var(--mr-text-lg); }
   .mr-search { flex: 1 0 100%; max-width: none; }
-  .mr-searchbar { padding: var(--mr-space-sm) var(--mr-space-lg); }
-  .mr-searchbar .mr-search { max-width: none; }
   .mr-search__input { min-height: 44px; }
   .mr-search__option { min-height: 44px; justify-content: center; }
   .mr-search__panel { max-height: 60vh; }

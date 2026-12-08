@@ -1,9 +1,11 @@
-// Globale Suche (D13): Suchfeld im Header mit gruppierter Trefferliste (Combobox mit Listbox).
+// Globale Suche (D13): Suchfeld mit gruppierter Trefferliste (Combobox mit Listbox). Seit UX14 steht sie als einklappbare Karte „Suche“ oben in der
+// Seitenleiste der Anwendung (nicht im Header und nicht auf der Startseite); die Trefferliste klappt dort im Fluss der Karte auf.
 // Das Modul kennt keine Fachdaten: Es bekommt Quellen { id, label, search(q) -> { loaded, total, items: [{ id, title, meta }] }, open(id) }
 // und zeigt je Quelle eine Gruppe. Gesucht wird nur in bereits geladenen Daten (js/search_logic.js), nichts geht ins Netz.
 // Bedienung: Pfeil auf/ab wählt, Enter öffnet (ohne Auswahl den ersten Treffer), Esc schließt, ein Klick oder Tipp öffnet den Treffer.
 
 import { MIN_CHARS } from './search_logic.js';
+import { bindCollapse } from './collapse.js';
 
 var HINT = 'Schutzgebiete, Sperrungen und Hinweise durchsuchen (mindestens ' + MIN_CHARS + ' Zeichen).';
 
@@ -20,6 +22,8 @@ export function initSearch(sources) {
   var list = document.getElementById('gs-list');
   var note = document.getElementById('gs-note');
   if (!input || !panel || !list || !note) return;
+  var toggle = document.getElementById('gs-toggle'), body = document.getElementById('gs-body');
+  if (toggle && body) bindCollapse(toggle, body, true, function (show) { if (!show && !panel.hidden) setOpen(false); });
   var options = [];   // sichtbare Treffer in Anzeigereihenfolge: { li, source, id }
   var active = -1;
 

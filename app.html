@@ -64,15 +64,6 @@
     </div>
   </section>
 </header>
-<div class="mr-searchbar">
-  <div class="mr-search" role="search">
-    <input id="gs" class="mr-search__input" type="search" role="combobox" aria-expanded="false" aria-controls="gs-panel" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Suchen: Schutzgebiet, Sperrung, Hinweis" aria-label="Schutzgebiete, Sperrungen und Hinweise suchen">
-    <div id="gs-panel" class="mr-search__panel" hidden>
-      <p id="gs-note" class="mr-search__note" role="status"></p>
-      <ul id="gs-list" class="mr-search__list" role="listbox" aria-label="Suchtreffer"></ul>
-    </div>
-  </div>
-</div>
 <section id="statusbar" class="mr-visually-hidden" aria-label="Datenstatus" tabindex="-1">
   <ul class="mr-cluster mr-gap-lg mr-statusbar__list" id="statusbar-list"></ul>
 </section>
@@ -80,6 +71,19 @@
   <div id="map" role="application" aria-label="Karte mit Sperrungen und Hinweisen"></div>
   <aside id="sheet" aria-label="Wetter und Sperrungen">
     <div id="warn" class="status err" hidden role="alert"></div>
+    <section class="mr-card mr-stack" id="gs-card" aria-label="Suche">
+      <h2 class="mr-label mr-collapse"><button id="gs-toggle" class="mr-collapse__btn" type="button" aria-expanded="true" aria-controls="gs-body">Suche</button></h2>
+      <div id="gs-body" class="mr-stack">
+      <div class="mr-search mr-search--block mr-search--inline" role="search">
+        <input id="gs" class="mr-search__input" type="search" role="combobox" aria-expanded="false" aria-controls="gs-panel" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Suchen: Schutzgebiet, Sperrung, Hinweis" aria-label="Schutzgebiete, Sperrungen und Hinweise suchen">
+        <div id="gs-panel" class="mr-search__panel" hidden>
+          <p id="gs-note" class="mr-search__note" role="status"></p>
+          <ul id="gs-list" class="mr-search__list" role="listbox" aria-label="Suchtreffer"></ul>
+        </div>
+      </div>
+      </div>
+    </section>
+
     <section id="route-bar" class="mr-card mr-routebar" aria-labelledby="route-h">
       <div class="mr-routebar__head">
         <h2 class="mr-label" id="route-h">Route</h2>
