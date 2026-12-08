@@ -2,7 +2,7 @@
 
 ALPINE RISK INTELLIGENCE · Know before you go.
 
-> Letzte Aktualisierung: 07.12.2026 · Version: siehe Versionshistorie am Ende · Repository: `Bergbedingungen` · Live: https://purple-lettuce.github.io/Bergbedingungen/
+> Letzte Aktualisierung: 08.12.2026 · Version: siehe Versionshistorie am Ende · Repository: `Bergbedingungen` · Live: https://purple-lettuce.github.io/Bergbedingungen/
 >
 > **Für Menschen und Agenten:** Diese Roadmap ist die einzige Stelle mit Aufgaben. Den Stand je Bereich zeigt die **Plattform-Landkarte**, die Aufgaben stehen in der **Arbeitsliste**, verbindliche **Entscheidungen** und **Produktregeln** stehen weiter unten. Wie ein Paket umgesetzt wird, regelt [WORKFLOW.md](WORKFLOW.md). Analyseverfahren und Konstanten: [METHODEN.md](METHODEN.md). Datenquellen: [DATENQUELLEN.md](DATENQUELLEN.md). Gestaltung: [STYLEGUIDE.md](STYLEGUIDE.md).
 
@@ -16,6 +16,8 @@ Mountain Radar wird vom Lagebild auf der Karte zum digitalen Tourenassistenten f
 
 **Zielbild „Tourverlauf“ (seit 07.12.2026):** Der Nutzer sagt, **wann** er die Tour geht. Mountain Radar legt über die Strecke, was die Daten zu jeder Stelle und zu der Uhrzeit sagen, zu der er dort voraussichtlich ist: Gelände (Neigung, Exposition), Sonne und Schatten nach Ursache (Eigenschatten, Berge, Wald), Wetter und Strahlung stündlich, Lawinenlage mit Tageszeit, Schutzgebiete und Sperrungen. Alle Faktoren liegen als Spuren auf einer gemeinsamen Achse (Kilometer und Uhrzeit) statt in getrennten Blöcken, zuerst **vollständig und geprüft für Österreich** (E21). Beispiel: „Um 14:10 bin ich bei km 6,2 in einem 38° steilen Südosthang, die Sonne steht direkt auf dem Hang, kein Wald.“ Dazu kommen Summen je Faktor wie bei der Untergrund-Aufschlüsselung von Komoot („insgesamt 5,0 km volle Sonne, 1,0 km Waldschatten“). Das bleibt Information: keine Ampel, keine Gesamtnote, keine Empfehlung zur Startzeit. Zielbild, Marktvergleich, Ist-Analyse, Architektur und Darstellung: [TOURVERLAUF.md](TOURVERLAUF.md); die Aufgaben stehen in dieser Arbeitsliste (Pakete `TV-*`).
 
+**Leitbild Bedienung (seit 08.12.2026, E28):** Mountain Radar führt den Nutzer intuitiv durch die Tourenplanung und gibt ihm in diesem Ablauf alle Informationen, die zur Verfügung stehen; das Angebot wächst mit der Zeit. Navigation und Oberfläche sind schlank und elegant; Vorbilder für Gestaltung und Menüführung sind Komoot, Strava, Outdooractive und Miraneve. Erklärungen, Methoden und Quellen sind auffindbar (Info-Knopf, Fußzeile, Startseite), stehen aber nicht als Dauertext im Weg. Die analytische Tiefe geht über diese Vorbilder hinaus und orientiert sich an Skitourenguru (Lawinenbericht gegen Gelände je Abschnitt, Summen, Gegenüberstellungen) — bleibt aber **beschreibend**: kein Risikoindikator, keine Ampel, keine Gesamtnote (RI21 bleibt zurückgestellt). Verbindlich als Produktregel „Bedienung und Navigation“ weiter unten.
+
 **Produktphilosophie:** Daten vor KI (KI erklärt erst, wenn die Daten belastbar sind). Nutzernutzen vor Komplexität. Qualität vor Geschwindigkeit. Die Karte bleibt die zentrale Arbeitsfläche; Neues kommt als Layer, Kartenanalyse oder Routenblock. Informieren statt entscheiden.
 
 **Marke:** Produktname „Mountain Radar“, Claim „ALPINE RISK INTELLIGENCE“, Slogan „Know before you go.“; technischer Name des Repositorys „Bergbedingungen“. Gestaltung und Regeln für Design-Änderungen: [STYLEGUIDE.md](STYLEGUIDE.md).
@@ -24,7 +26,7 @@ Mountain Radar wird vom Lagebild auf der Karte zum digitalen Tourenassistenten f
 
 # Plattform-Landkarte
 
-Stand: 07.12.2026. Einzige Stelle mit dem Gesamtstand je Bereich; nach jedem Paket wird die betroffene Zeile nachgezogen ([WORKFLOW.md](WORKFLOW.md)).
+Stand: 08.12.2026. Einzige Stelle mit dem Gesamtstand je Bereich; nach jedem Paket wird die betroffene Zeile nachgezogen ([WORKFLOW.md](WORKFLOW.md)).
 
 | Bereich | Stand heute | Als Nächstes (Pakete) |
 |---|---|---|
@@ -37,7 +39,7 @@ Stand: 07.12.2026. Einzige Stelle mit dem Gesamtstand je Bereich; nach jedem Pak
 | **Österreich (Fokus, E21)** | Lawinenlage Tirol und Kärnten; Wetter C-LAEF; Karte und Luftbild basemap.at; Schutzgebiete und Sperrungen aus Digitize the Planet (Abdeckung in Österreich nicht geprüft, Datei ohne Datenstand); keine österreichische Höhenquelle im Einsatz, BEV-Lizenz für die private Nutzung kein Hindernis (E27) | AT-1a, AT-1, AT-3, AT-4, LA-2, DS-1, TV-16; Lizenzen vor einer Veröffentlichung in PUB-1 |
 | **Alpine Risk Engine** | Konzept; Befund-Zusammenfassung als Vorstufe (stellt vorhandene Ergebnisse zusammen, ohne Bewertung) | RI16 (mit Zeit), RI18 (Engine und Spur-Vertrag), RI17, RI19, TV-13 (Zusammentreffen) |
 | **Toolbox (Website)** | Punktinfo: Koordinaten (kopierbar), Modellhöhe, Wetter, Entfernung zum Standort, Messung zwischen zwei Punkten; Höhenprofil entlang einer Linie über die Luftlinie im Tourenplaner | Mobile Toolbox (zurückgestellt) |
-| **Startseite und Auftritt** | Startseite mit Erklärung, Quellen, Vision, Navigation, Metadaten für Suchmaschinen und Teilen | RI-L, RI-L2 (nach TV-14), PUB-1 |
+| **Startseite und Auftritt** | Startseite mit Erklärung, Quellen, Vision, Navigation, Metadaten für Suchmaschinen und Teilen; durchgehender Header mit fünf Einträgen (Verschlankung nach E31 offen) | RI-L, UX15, RI-L2 (nach TV-14), PUB-1 |
 | **Qualität und Betrieb** | 48 JavaScript-Testseiten und Python-Tests; GitHub-Workflows für Sperrungen (alle 3 h), Lawinenlage (2× täglich), Schutzgebiete (manuell); Veröffentlichung über GitHub Pages aus `main` | TEST-1, QA-1, PF-1, TV-15, TV-17, TV-18, RI-Q |
 | **Mobile App, Offline** | nicht begonnen | zurückgestellt |
 
@@ -47,11 +49,12 @@ Stand: 07.12.2026. Einzige Stelle mit dem Gesamtstand je Bereich; nach jedem Pak
 
 Die einzige Aufgabenliste des Projekts. Regeln:
 
+- **„Bearbeite Paket X“** (Auftrag des Nutzers an einen Agenten) heißt immer: genau dieses eine Paket nach [WORKFLOW.md](WORKFLOW.md) umsetzen — Abhängigkeiten und Status prüfen, Zweig von aktuellem `main`, Auftrag und Abnahme wörtlich nehmen, nur die Dateien des Pakets ändern, Tests, Dokumentation, ein Pull Request gegen `main`. Nichts umsetzen, was nicht im Auftrag steht: keine Nebenverbesserungen, keine neuen Funktionen, keine Umbauten „bei der Gelegenheit“. Auffälliges wird als neues Paket eingetragen. Ist etwas unklar oder fehlt eine Entscheidung, nicht raten: Paket auf „blockiert“ setzen und die Frage stellen.
 - Ein Paket startet erst, wenn alle Pakete unter „Abhängig von“ erledigt sind. Pakete, die dieselben Dateien ändern, laufen nicht gleichzeitig.
 - **Nutzer:** Das Paket erledigt der Nutzer selbst (Test, Entscheidung, Anfrage). **Entscheidung:** Das Paket braucht vorher eine Entscheidung des Nutzers; ein Agent bereitet sie vor (Optionen mit Belegen), entscheidet aber nicht.
 - Die Abnahme ist verbindlich. Erledigt heißt: Abnahme erfüllt, Tests grün, Dokumentation nach [WORKFLOW.md](WORKFLOW.md), Pull Request in `main`. Dann wandert das Paket in den Abschnitt „Erledigt“.
 - Kann ein Paket nicht abgeschlossen werden, bekommt es den Status „blockiert“ mit Grund. Neue Erkenntnisse werden als neues Paket eingetragen, nicht als Notiz an anderer Stelle.
-- **Tourverlauf:** Die Pakete `TV-*`, `SUN-1`, `AT-3`, `AT-4`, `RI15h-a/b`, `RI15k` und die erweiterten `RI15a`–`RI19` setzen das Zielbild aus [TOURVERLAUF.md](TOURVERLAUF.md) um. Wer eines aufnimmt, liest zuerst dieses Dokument (Architektur, Spur-Vertrag, Begriffe) und hält den dortigen Vertrag ein; ändert ein Paket den Vertrag, zieht es TOURVERLAUF.md im selben Pull Request nach. Ein Paket, dessen Entscheidung noch „vorgeschlagen“ ist, startet erst nach der Bestätigung durch den Nutzer; heute sind alle Entscheidungen E21 bis E27 bestätigt.
+- **Tourverlauf:** Die Pakete `TV-*`, `SUN-1`, `AT-3`, `AT-4`, `RI15h-a/b`, `RI15k` und die erweiterten `RI15a`–`RI19` setzen das Zielbild aus [TOURVERLAUF.md](TOURVERLAUF.md) um. Wer eines aufnimmt, liest zuerst dieses Dokument (Architektur, Spur-Vertrag, Begriffe) und hält den dortigen Vertrag ein; ändert ein Paket den Vertrag, zieht es TOURVERLAUF.md im selben Pull Request nach. Ein Paket, dessen Entscheidung noch „vorgeschlagen“ ist, startet erst nach der Bestätigung durch den Nutzer; heute (08.12.2026) sind alle Entscheidungen E20 bis E31 bestätigt — kein offenes Paket wartet mehr auf eine Grundsatzentscheidung.
 - Neue Spuren sind eigene Dateien, die sich über den Spur-Vertrag anmelden (TV-8), damit parallele Pakete dieselbe Ansicht nicht gleichzeitig ändern.
 - Aufgegangene Pakete (07.12.2026): RI14b (Exposition anzeigen) und RI15 (Gelände im Profil) sind in TV-3, TV-7, TV-9 und TV-12 aufgegangen; DEM-1 (Schweiz) ist zurückgestellt (E21); RI15h und RI15k sind aus „Zurückgestellt“ in die Arbeitsliste gewandert.
 
@@ -64,10 +67,10 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 | 0 | TEST-1 Live-Test der veröffentlichten Seite | Nutzer | – |
 | 0 | SUN-1 Beschattung gegen Referenz prüfen und Anzeige ehrlich benennen | Agent und Nutzer | – |
 | 0 | QA-1 Live-Tests von Pflichttests trennen | Agent | – |
-| 0 | WX-1 Nullgradgrenze beim GeoSphere-Modell | Agent, Entscheidung | – |
+| 0 | WX-1 Nullgradgrenze und Schneefallgrenze beim GeoSphere-Modell | Agent | – |
 | 0 | PF-1 Performance messen | Agent | – |
 | 0 | AT-1a Leser für die Höhendaten des BEV | Agent | – |
-| 0 | RI15a Land-Cover- und Baumhöhen-Quelle wählen (Spike) | Agent, Entscheidung | – |
+| 0 | RI15a Land-Cover- und Baumhöhen-Quelle wählen (Spike) | Agent (Regel E15) | – |
 | 0 | AT-4 Österreich: Abdeckung von Schutzgebieten und Sperrungen prüfen (Spike) | Agent | – |
 | 0 | DS-1 Datenstand der Schutzgebiete | Agent | – |
 | 0 | PUB-1 Vorbehalte vor einer breiten Veröffentlichung | Nutzer | – |
@@ -104,14 +107,15 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 | 8 | RI-L2 Startseite um den Tourverlauf ergänzen | Agent | TV-14 |
 | 8 | DEMO-1 Demo-Ablauf mit Rückfall | Nutzer | TEST-1, TV-14 |
 | frei | RI-L Startseite an die ausgelieferten Funktionen anpassen | Agent | – |
-| frei | TP-2 Routingprofil im Tourenplaner wählen | Agent, Entscheidung | – |
+| frei | UX15 Hauptnavigation verschlanken („Tour planen“, „Mehr“) | Agent | – |
+| frei | TP-2 Routingprofile im Tourenplaner | Agent | – |
 | frei | WL-1 Wildlife-Darstellung im Popup | Agent | – |
 | frei | BK-1 Hinweis „nur Österreich“ bei basemap.at | Agent | – |
 | frei | CT-3c Veraltete Kachelabrufe der Schweiz-Layer abbrechen | Agent | – |
-| frei | WX-2 Antwortzeit des Nowcasts | Agent, Entscheidung | PF-1 |
+| frei | WX-2 Antwortzeit des Nowcasts | Agent (Regel im Paket) | PF-1 |
 | frei | RI-Q Offene Prüfreste der Routenanalyse | Agent und Nutzer | TEST-1 |
 | frei | AT-2 Hangneigung und Sonne und Schatten (Kartenlayer) für Österreich | Agent | AT-1 (Schwelle bestanden) |
-| frei | ENT-1 Standard-Sichtbarkeit der Lawinenebene | Nutzer | – |
+| frei | ENT-1 Lawinenlage im Winter beim Start eingeblendet | Agent | – |
 
 ## Pakete
 
@@ -132,12 +136,12 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 - **Abnahme:** `python scripts/run_js_tests.py --require-browser` ohne Netz grün; Live-Tests über einen eigenen Aufruf, als Befund ausgewiesen; zeitabhängige Tests stabil; Ursache je Befund hier vermerkt.
 - **Dateien:** `scripts/run_js_tests.py`, `scripts/test_route_weather.html`, `scripts/test_point_info.html`, `scripts/test_scale.html`
 
-### WX-1 Nullgradgrenze beim GeoSphere-Modell (Entscheidung)
+### WX-1 Nullgradgrenze und Schneefallgrenze beim GeoSphere-Modell
 - **Status:** offen
-- **Auftrag:** Open-Meteo liefert für `geosphere_seamless` (C-LAEF) die Nullgradgrenze (`freezing_level_height`) für alle Stunden leer (gemessen 04.12.2026 in Innsbruck, Zillertal, Zürich). Dadurch fehlt sie in Wetterkarte, Punktinfo und „Wetter entlang der Route“; der Rückfall auf das Standardmodell greift nur bei Abruffehlern (`js/weather_api.js`). Optionen vorbereiten und nach Entscheidung umsetzen: Nullgradgrenze aus dem Standardmodell ergänzen (mit Quellenangabe) oder den Grund sichtbar nennen. Zusätzlich: Die Quellenzeile von „Wetter entlang der Route“ nennt nur „Open-Meteo“, nicht das gelieferte Modell (C-LAEF oder Standardmodell); sie soll es wie die Wetterkarte nennen. Ursache der beobachteten Rückfälle auf das Standardmodell (03.12. unbekannt, 04.12. HTTP 500) festhalten.
-- **Abnahme:** Wetterkarte, Punktinfo und Routen-Wetter zeigen die Nullgradgrenze mit Quelle oder einen Grund; Test mit gespeicherter Antwort ohne Netz; DATENQUELLEN aktualisiert.
+- **Auftrag:** Entscheidung E29 (08.12.2026) umsetzen. Befund: Open-Meteo liefert für `geosphere_seamless` (C-LAEF) die Nullgradgrenze (`freezing_level_height`) für alle Stunden leer (gemessen 04.12.2026 in Innsbruck, Zillertal, Zürich); dadurch fehlt sie in Wetterkarte, Punktinfo und „Wetter entlang der Route“; der Rückfall auf das Standardmodell greift nur bei Abruffehlern (`js/weather_api.js`). Umsetzung: (a) Die Nullgradgrenze wird aus dem **Standardmodell von Open-Meteo** ergänzt und mit dem liefernden Modell gekennzeichnet („Nullgradgrenze: Standardmodell Open-Meteo“); zuerst prüfen, ob eine Abfrage mit mehreren Modellen (`models=`-Liste) beide Werte in einem Abruf liefert, sonst eine Zusatzabfrage nur für `freezing_level_height` mit denselben gerundeten Koordinaten (Messung der Antwortgröße in DATENQUELLEN). (b) Zusätzlich die **Schneefallgrenze** des C-LAEF (`snowfall_height`, Meter) als eigener Wert mit eigener Beschriftung; sie wird nie als Nullgradgrenze ausgegeben. (c) Die Quellenzeile von „Wetter entlang der Route“ nennt das gelieferte Modell (C-LAEF oder Standardmodell) wie die Wetterkarte. (d) Ursache der beobachteten Rückfälle auf das Standardmodell (03.12. unbekannt, 04.12. HTTP 500) festhalten.
+- **Abnahme:** Wetterkarte, Punktinfo und Routen-Wetter zeigen die Nullgradgrenze mit Quellenangabe des liefernden Modells und, wo vorhanden, die Schneefallgrenze als eigenen Wert; fehlende Werte bleiben „–“, nie 0; Test mit gespeicherter Antwort ohne Netz; DATENQUELLEN (Felder, Antwortgröße) und METHODEN (Beschriftungen) aktualisiert.
 - **Dateien:** `js/weather_api.js`, `js/weather.js`, `js/point_info_logic.js`, `js/route_weather_logic.js`, Tests
-- **Hinweis:** nicht gleichzeitig mit QA-1 (gleiche Testseite). Blockiert TV-4: Die stündlichen Reihen brauchen dieselbe Lösung. Nach der Dokumentation von Open-Meteo (Recherche 07.12.2026) führt das C-LAEF-Modell keine Nullgradgrenze, aber eine Schneefallgrenze in Metern (`snowfall_height`); sie ist als weitere Option zu prüfen und wird nicht als Nullgradgrenze ausgegeben.
+- **Hinweis:** nicht gleichzeitig mit QA-1 (gleiche Testseite). Blockiert TV-4: Die stündlichen Reihen übernehmen dieselbe Lösung (E29).
 
 ### PF-1 Performance messen
 - **Status:** offen
@@ -150,10 +154,10 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 - **Abnahme:** Tests mit Fixtures (`scripts/make_dem_fixtures.py`) und Prüfpunkten; Lesen eines Fensters der echten Innsbrucker Kachel.
 - **Dateien:** `js/dem_tiff.js`, `js/dem_logic.js`, Tests
 
-### RI15a Land-Cover- und Baumhöhen-Quelle wählen (Spike, Entscheidung E15)
+### RI15a Land-Cover- und Baumhöhen-Quelle wählen (Spike, Regel E15)
 - **Status:** offen
-- **Auftrag:** ESA WorldCover 2021 gegen CLC+ Backbone 2021 prüfen, Tree Cover Density als Ergänzung; **neu:** eine Quelle für die **Baumhöhe** (globale Kronenhöhenkarte ETH 10 m, CC BY 4.0 laut Produktseite, Verteilung und CORS ungeklärt; BEV Land Cover, Lizenz offen; falls für Österreich ein offenes Oberflächenmodell vorliegt, die Differenz aus Oberflächen- und Geländemodell, siehe AT-1). Prüfen: Abruf ohne Backend (CORS, Bereichsabrufe), Abruf nach Kachelkoordinate statt Routenverlauf, Datenmenge, Projektion, Lizenzwortlaut, Qualitätsprobe an 10 bis 15 Stellen in Österreich gegen Orthofoto (Hochwald, Latschen, Waldgrenze, Lärchenwald, Schneise, Skipiste, Almfläche); Laubabwurf (Lärche ist Nadelbaum und wirft die Nadeln ab) als Grenze benennen.
-- **Abnahme:** E15 entschieden (Land Cover und Baumhöhe); Stichprobentabelle und Klassengruppen in DATENQUELLEN (Abschnitt Land Cover); kein Code in der App.
+- **Auftrag:** ESA WorldCover 2021 gegen CLC+ Backbone 2021 prüfen, Tree Cover Density als Ergänzung; **neu:** eine Quelle für die **Baumhöhe** (globale Kronenhöhenkarte ETH 10 m, CC BY 4.0 laut Produktseite, Verteilung und CORS ungeklärt; BEV Land Cover, Lizenz offen; falls für Österreich ein offenes Oberflächenmodell vorliegt, die Differenz aus Oberflächen- und Geländemodell, siehe AT-1). Prüfen: Abruf ohne Backend (CORS, Bereichsabrufe), Abruf nach Kachelkoordinate statt Routenverlauf, Datenmenge, Projektion, Lizenzwortlaut, Qualitätsprobe an 10 bis 15 Stellen in Österreich gegen Orthofoto (Hochwald, Latschen, Waldgrenze, Lärchenwald, Schneise, Skipiste, Almfläche); Laubabwurf (Lärche ist Nadelbaum und wirft die Nadeln ab) als Grenze benennen. **Entscheidungsregel (Nutzer, 08.12.2026):** Der Agent wählt selbst die Quelle, die alle Pflichtkriterien erfüllt (Abruf ohne Backend mit CORS, Abruf nach Kachel, offene Lizenz mit machbarer Namensnennung) und in der Stichprobe gegen das Orthofoto am besten abschneidet; bei Gleichstand entscheidet die kleinere Datenmenge je Route. Erfüllt keine Quelle die Pflichtkriterien, wird das Paket blockiert und die Frage gestellt.
+- **Abnahme:** E15 entschieden und in der Entscheidungstabelle nachgetragen (Land Cover und Baumhöhe, mit Begründung nach der Regel); Stichprobentabelle und Klassengruppen in DATENQUELLEN (Abschnitt Land Cover); kein Code in der App.
 
 ### AT-4 Österreich: Abdeckung von Schutzgebieten und Sperrungen prüfen (Spike)
 - **Status:** offen
@@ -393,10 +397,17 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 - **Abnahme:** `scripts/test_landing.html` grün und um die neuen Aussagen ergänzt; keine Aussage über nicht vorhandene Funktionen; Vorschau beim Teilen nach dem Deploy mit einem Sharing-Debugger geprüft (Nutzer).
 - **Dateien:** `index.html`, `scripts/test_landing.html`
 
-### TP-2 Routingprofil im Tourenplaner wählen (Entscheidung)
+### UX15 Hauptnavigation verschlanken („Tour planen“, „Mehr“)
 - **Status:** offen
-- **Auftrag:** Der Tourenplaner nutzt fest das BRouter-Profil `hiking-mountain`. Vorbereiten, welche Profile BRouter anbietet und sinnvoll sind (z. B. Wandern, Bergwandern, Skitour, Rad), Entscheidung des Nutzers einholen, dann eine Auswahl im Planer anbieten. Profil in der Planung speichern (`mr:plan`) und in den Quellenzeilen nennen.
-- **Abnahme:** Auswahl im Planer, Profil in GPX und „Weiter planen“ erhalten; `scripts/test_planner*.html` und `test_routing_api.html` erweitert; Echtlauf mit `scripts/messung_tourenplaner.py`; METHODEN und DATENQUELLEN aktualisiert.
+- **Auftrag:** Entscheidung E31 (08.12.2026) umsetzen. Die Navigation des durchgehenden Headers (Startseite und Anwendung identisch, UX14) wird auf vier Einträge verschlankt: **Karte**, **Tour planen**, **Wetter**, **Mehr**. „Tour planen“ startet den Tourenplaner: in der Anwendung derselbe Ablauf wie der Knopf „Route planen“ (läuft bereits eine Planung oder ist eine Route geladen, führt der Eintrag zum Routenpanel, statt eine neue Planung zu beginnen — eine laufende Planung wird nie ohne Nachfrage verworfen); auf der Startseite ein Link nach `app.html#planen`, der die Planung beim Laden startet (analog `app.html#wetter`). „Mehr“ ist ein Aufklappmenü mit den bisherigen Einträgen Alpine Risk Intelligence, Datenquellen, Über Mountain Radar; es funktioniert ohne JavaScript (`<details>`/`<summary>`, die Startseite bleibt skriptfrei), ist per Tastatur und Screenreader bedienbar, Touch-Ziele 44 px; in der Anwendung schließt es bei Klick außerhalb und mit Esc (kleines Skript dort erlaubt). Keine toten Links, keine neuen Funktionen, Hell und Dunkel über Tokens.
+- **Abnahme:** `scripts/test_landing.html` (Navigation auf beiden Seiten gleich; die UX14-Prüfung auf die neuen Einträge angepasst) und `scripts/test_layout.html` grün; `app.html#planen` startet die Planung (Test in `test_planner.html`); hell, dunkel, Desktop, klassisch, mobil 390 und 320 px (Navigation bricht nicht um); STYLEGUIDE (Abschnitte Header und Navigation) nachgezogen; Screenshots im Pull Request.
+- **Dateien:** `index.html`, `app.html`, `style.css`, `js/app.js` oder `js/weather_menu.js` (Menüverhalten), `js/route_bar.js` bzw. `js/planner.js` (Einstieg `#planen`), Tests
+- **Hinweis:** nicht gleichzeitig mit RI-L (gleiche Datei `index.html`) und nicht gleichzeitig mit TV-14 (Routenpanel).
+
+### TP-2 Routingprofile im Tourenplaner
+- **Status:** offen
+- **Auftrag:** Entscheidung E30 (08.12.2026) umsetzen. Der Tourenplaner nutzt fest das BRouter-Profil `hiking-mountain`; es bleibt als **Bergwandern** die Voreinstellung. Zusätzlich werden **Wandern**, **Skitour** und **Rad/MTB** angeboten, soweit brouter.de ein geeignetes öffentliches Profil hat: zuerst die verfügbaren Profile am Dienst erheben (Profilliste bzw. Dokumentation von brouter.de, Echtlauf mit `scripts/messung_tourenplaner.py`), je Zweck das passendste Profil wählen und die Zuordnung mit Beleg in METHODEN festhalten; gibt es für einen Zweck kein geeignetes Profil (erwartbar bei Skitour), entfällt der Eintrag und der Grund steht in METHODEN — kein eigenes Profil erfinden, kein eigener BRouter-Server. Auswahl im Planer als beschriftete Auswahl (Komponente nach STYLEGUIDE, Touch 44 px); das Profil wird in der Planung gespeichert (`mr:plan`) und in den Quellenzeilen genannt; gespeicherte Planungen ohne Profilangabe gelten als Bergwandern. Der Ersatzdienst OSRM kennt keine Profilwahl; das steht beim Rückfall in der Quellenzeile.
+- **Abnahme:** Auswahl im Planer, Profil in GPX und „Weiter planen“ erhalten; `scripts/test_planner*.html` und `test_routing_api.html` erweitert; Echtlauf mit `scripts/messung_tourenplaner.py` je angebotenem Profil; Zuordnungstabelle (Zweck, BRouter-Profil, Beleg) in METHODEN; DATENQUELLEN aktualisiert; nicht verfügbare Zwecke mit Grund dokumentiert.
 - **Dateien:** `js/routing_api.js`, `js/planner.js`, `js/planner_logic.js`, `js/gpx_write.js`, Tests
 
 ### WL-1 Wildlife-Darstellung im Popup
@@ -417,11 +428,11 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 - **Abnahme:** Test, dass beim Verschieben keine alten Abrufe weiterlaufen; `scripts/test_slope_layer.html` und `test_sun_layer.html` grün.
 - **Dateien:** `js/slope_layer_data.js`, `js/slope_layer.js`, `js/sun_layer.js`, Tests
 
-### WX-2 Antwortzeit des Nowcasts (Entscheidung)
+### WX-2 Antwortzeit des Nowcasts
 - **Status:** offen
 - **Abhängig von:** PF-1 (gleiches Messwerkzeug)
-- **Auftrag:** Der Nowcast des GeoSphere Data Hub antwortete am 04.12.2026 in 4 bis über 60 s; die App bricht nach 4 s ab, dann fehlt die Nowcast-Zeile. Antwortzeit über mehrere Tage und auf einem Gerät messen, Einheit von `rr` (angenommen mm je 15 min) bestätigen und die Summe mit einem Regenradar vergleichen, dann Entscheidung vorbereiten: Zeitgrenze anheben, später nachtragen oder Funktion entfernen.
-- **Abnahme:** Messwerte mit Datum in DATENQUELLEN; Entscheidung des Nutzers umgesetzt; Tests grün.
+- **Auftrag:** Der Nowcast des GeoSphere Data Hub antwortete am 04.12.2026 in 4 bis über 60 s; die App bricht nach 4 s ab, dann fehlt die Nowcast-Zeile. Antwortzeit über mehrere Tage und zu verschiedenen Tageszeiten messen (mindestens 30 Abrufe), Einheit von `rr` (angenommen mm je 15 min) bestätigen und die Summe mit einem Regenradar vergleichen. **Entscheidungsregel (Nutzer, 08.12.2026):** Die Zeitgrenze wird auf das 95. Perzentil der gemessenen Antwortzeiten angehoben, höchstens auf 15 s; bis die Antwort da ist, zeigt die Zeile „Niederschlag (Nowcast): wird geladen …“, und eine später eintreffende Antwort wird nachgetragen statt verworfen. Die Funktion wird nicht entfernt; liegt das 95. Perzentil über 15 s, bleibt die Grenze bei 15 s und spätere Antworten entfallen mit dem Hinweis „nicht rechtzeitig verfügbar“ — nur wenn der Dienst überwiegend gar nicht antwortet, wird das Paket blockiert und die Frage nach dem Entfernen gestellt.
+- **Abnahme:** Messwerte mit Datum und Perzentilen in DATENQUELLEN; Zeitgrenze als benannte Konstante mit Herleitung; Nachtragen getestet (gespeicherte langsame Antwort); Einheit von `rr` belegt; Tests grün.
 - **Dateien:** `js/nowcast_api.js`, `js/weather.js`, `js/point_info.js`, Tests
 
 ### RI-Q Offene Prüfreste der Routenanalyse
@@ -436,9 +447,11 @@ Reihenfolge nach **Wellen**: Eine Welle ist der früheste Start. Pakete derselbe
 - **Auftrag:** Die Schweiz-Layer auf Österreich erweitern (gemeinsamer Lader, Abdeckungshinweis, Datenstatus). Läuft nach den Paketen der Routenanalyse (AT-3, TV-5), weil der Kartenlayer dieselbe Beschattungslogik nutzen soll; bis dahin zeigt der Layer nur Eigenschatten.
 - **Abnahme:** wie CT-3a und CT-3b (Rechenzeit gemessen, Modellhinweis, hell und dunkel, Tests); Fußzeile und DATENQUELLEN ergänzt.
 
-### ENT-1 Standard-Sichtbarkeit der Lawinenebene (Nutzer)
+### ENT-1 Lawinenlage im Winter beim Start eingeblendet
 - **Status:** offen
-- **Auftrag:** Entscheiden, ob die Ebene „Lawinenlage“ beim Start eingeblendet ist (heute aus; sie lädt erst beim Einblenden). Danach als kleines Paket umsetzen.
+- **Auftrag:** Entscheidung des Nutzers (08.12.2026): Die Ebene „Lawinenlage“ ist von **November bis Mai** (Monat des Ladedatums, Ortszeit Europe/Vienna) beim Start der Karte eingeblendet und lädt sofort; von Juni bis Oktober bleibt sie wie heute aus und lädt erst beim Einblenden. Der Schalter im Menü „Karten & Layer“ zeigt den tatsächlichen Zustand; manuelles Aus- oder Einblenden gilt für die Sitzung und wird nicht gespeichert (E8). Liegen keine aktuellen Berichte vor, gelten die bestehenden Zustände (Legende, Datenstatus) unverändert.
+- **Abnahme:** Monatslogik als reine Funktion mit Test (Grenzmonate Mai, Juni, Oktober, November); Start im Winterfenster blendet die Ebene ein und lädt die Daten, außerhalb nicht (Testseite der Lawinenlage bzw. `scripts/test_layer_names.html` erweitert); README (Funktionen) nachgezogen.
+- **Dateien:** `js/layers.js`, `js/avalanche.js`, kleine Logikfunktion (bestehendes Modul oder neu), Tests
 
 ## Zurückgestellt
 
@@ -455,7 +468,7 @@ Diese Themen werden erst zu Paketen, wenn die Voraussetzung erfüllt ist. Dann w
 | Wetterstationen mit Messwerten entlang der Route (GeoSphere, Länder) | Recherche zu Quelle, Lizenz und Abruf; Anwendungsfall neben dem Modellwetter |
 | Untergrund und Wegtyp entlang der Route (OSM `surface`, `sac_scale`, wie die Untergrund-Aufschlüsselung von Komoot) | wie die Zeile „OSM Overpass“ |
 | Wetterfenster, Tourenwarnungen, Empfehlung einer Startzeit oder Umkehrzeit | Nicht-Ziel (Empfehlung); erst nach Entscheidung des Nutzers und mit Befundmodell (RI16) |
-| Risikobewertung (RI21) | RI17 im Einsatz mit Rückmeldungen, Gewichtung (E9), E12 |
+| Risikobewertung bzw. Risikoindikator je Abschnitt nach dem Vorbild Skitourenguru (RI21) | ausdrückliche Änderung des Nicht-Ziels durch den Nutzer (E28); RI17 im Einsatz mit Rückmeldungen, Gewichtung (E9), E12 |
 | Ausgesetztheitskarte DIGIWAY als Layer | Lizenz und Zugang (Anfrage bei der Euregio) |
 | Unfallanalyse (BMI-Daten, Unfalllayer, Heatmap), Steinschlag- und Murenindikatoren | georeferenzierte Daten, Lizenz |
 | Lawinenlage weiterer Länder: Liechtenstein, Bayern, Slowenien aus der Sammeldatei (Polygon-Kennungen abgleichen, z. B. `SI4`); Frankreich (Météo-France), Italien (AINEVA), Slowenien (ARSO) direkt; Niederösterreich ist in LA-2 | LA-2; Lizenz und API je Warndienst; Anleitung in AVALANCHE_ARCHITECTURE |
@@ -505,12 +518,12 @@ Verbindlich für alle Pakete. Eine Änderung braucht einen eigenen Pull Request 
 | E12 | Widersprüchliche Daten | Jedes Modul liefert seine eigene Aussage; Widersprüche werden nicht aufgelöst. | offen |
 | E13 | Suche in eigenen Routen | Nicht vorgesehen. | bestätigt |
 | E14 | Bibliotheken | Keine neuen Bibliotheken außer dem selbst gehosteten Leaflet; Parser, Geometrie, Diagramm, GeoTIFF, LZW und Sonnenstand sind eigener Code. | bestätigt |
-| E15 | Quelle für Geländebedeckung und Baumhöhe | Kandidaten für die Bedeckung: ESA WorldCover 2021, CLC+ Backbone 2021, Tree Cover Density; für die Baumhöhe (Waldbeschattung, RI15k): globale Kronenhöhenkarte oder Differenz aus Oberflächen- und Geländemodell; Entscheidung in RI15a. | offen |
+| E15 | Quelle für Geländebedeckung und Baumhöhe | Kandidaten für die Bedeckung: ESA WorldCover 2021, CLC+ Backbone 2021, Tree Cover Density; für die Baumhöhe (Waldbeschattung, RI15k): globale Kronenhöhenkarte oder Differenz aus Oberflächen- und Geländemodell. **Entscheidungsregel (Nutzer, 08.12.2026):** Der Agent wählt in RI15a selbst die Quelle, die alle Pflichtkriterien erfüllt (Abruf ohne Backend mit CORS, Abruf nach Kachel, offene Lizenz mit Namensnennung) und in der Stichprobe gegen das Orthofoto am besten abschneidet; erfüllt keine die Pflichtkriterien, wird blockiert und gefragt. | Regel festgelegt, Auswahl in RI15a |
 | E16 | Sonnenstand | Eigener Code nach Meeus; Genauigkeit in METHODEN. | festgelegt |
 | E17 | Zeitbezug der Sonnenanalyse | Datum und Uhrzeit oder Zeitfenster in Ortszeit (Voreinstellung Europe/Vienna); ein Zeitpunkt für die ganze Route, keine Gehzeitprognose. **Ab TV-2 ersetzt durch E22** für die Routenanalyse; E17 gilt weiter für die feste Uhrzeit ohne Startzeit und für den Kartenlayer Sonne und Schatten Schweiz. | bestätigt (teilweise ersetzt durch E22) |
 | E18 | GeoTIFF und Koordinaten | Eigener Code (`js/dem_tiff.js`, LZW und LV95 in `js/slope_reference_logic.js`); BigTIFF, EPSG:3035 und MGI folgen in AT-1a. | entschieden |
 | E19 | Routing im Tourenplaner | BRouter (Profil `hiking-mountain`), Ersatz OSRM der FOSSGIS; nur die gesetzten Punkte gehen an den Dienst; Drosselung nach den Nutzungsbedingungen (METHODEN, Tourenplaner). | bestätigt |
-| E20 | Ortssuche für das Wetter | Open-Meteo Geocoding (GeoNames), direkt aus dem Browser, nur nach Eingabe im Wetter-Panel des Header-Menüs; der Suchtext geht an Open-Meteo (Hinweis im Panel). Die globale Suche mit Gipfeln und Adressen (SUCH-2) bleibt zurückgestellt. Vorschlag des Agenten (UX12), vom Nutzer zu bestätigen; Messung gegen den echten Dienst offen. | vorgeschlagen |
+| E20 | Ortssuche für das Wetter | Open-Meteo Geocoding (GeoNames), direkt aus dem Browser, nur nach Eingabe im Wetter-Panel des Header-Menüs; der Suchtext geht an Open-Meteo (Hinweis im Panel). Die globale Suche mit Gipfeln und Adressen (SUCH-2) bleibt zurückgestellt. Vom Nutzer bestätigt am 08.12.2026; die Messung gegen den echten Dienst im Betrieb bleibt offen (Voraussetzung von SUCH-2). | bestätigt |
 | E21 | Geltungsbereich Österreich | Der Tourverlauf (Zeit, Beschattung, Wetter, Lawine, Schutzgebiete, Sperrungen, Gelände) wird zuerst für **Österreich** vollständig und geprüft gebaut. Außerhalb Österreichs zeigt jede Spur ihren Abdeckungszustand (TV-16) statt leer oder geschätzt. Die vorhandenen Schweiz-Layer (Hangneigung, Sonne und Schatten) und die Schweizer Lawinenlage bleiben unverändert, werden aber nicht erweitert. Zeitzone fest Europe/Vienna. Vorgabe des Nutzers vom 07.12.2026. | bestätigt |
 | E22 | Tourzeit | Der Nutzer gibt Datum und Startzeit an; aus Startzeit und einem sichtbaren Tempo ergibt sich je Kilometer eine Uhrzeit. Voreinstellung: 4 km/h horizontal, 300 Höhenmeter je Stunde im Aufstieg, 500 im Abstieg (nach Angabe des Nutzers die Werte des Alpenvereins, DIN 33466; Beleg und Formel prüft TV-1). **Das Tempo ist individuell einstellbar** (die drei Werte und ein Gesamtfaktor), Pausen optional, Zeiten aus der GPX-Datei nur auf Wunsch. Es ist eine **Annahme des Nutzers, keine Prognose**; Startzeit und Tempo stehen neben jeder Uhrzeit. Ersetzt E17 für die Routenanalyse und präzisiert das Nicht-Ziel „Gehzeitprognosen“ (gemeint sind persönliche Prognosen). Vorgabe des Nutzers vom 07.12.2026. | bestätigt |
 | E23 | Verschneiden und Summen | Die Faktoren stehen als Spuren auf einer gemeinsamen Achse. (a) **Summen je Spur** nach dem Vorbild der Untergrund-Aufschlüsselung von Komoot: Strecke in km und Anteil je Klasse, zum Beispiel „Sonne direkt 5,0 km, Wald kann beschatten 2,1 km, Bergschatten 1,2 km“ oder „Hang über 35°: 1,8 km“; zeitabhängige Spuren gelten für die gewählte Startzeit und das Tempo; unbekannte Strecke wird getrennt genannt. (b) **Streckenabschnitte in Worten** und **Zusammentreffen**: beschreibende Aussagen, die mehrere Merkmale an derselben Stelle und Zeit nebeneinander nennen („km 2,0 bis 3,0: Wald kann beschatten; km 3,0 bis 8,0: Sonne direkt, weder Berge noch Wald; ab km 5,4 Hang 38° nach Süd“), mit Quelle und Stand. (c) **Nicht erlaubt:** ein Gesamtwert, der verschiedene Faktoren verrechnet, eine Ampel, eine Rangfolge, eine Empfehlung; Stufen nur nach E9, bis dahin `info`. Wortlistentest auf Bewertungswörter. Vorgabe des Nutzers vom 07.12.2026. | bestätigt |
@@ -518,6 +531,10 @@ Verbindlich für alle Pakete. Eine Änderung braucht einen eigenen Pull Request 
 | E25 | Beschattungsmodell | Ursachen getrennt rechnen und zeigen: Eigenschatten, Bergschatten (Horizont aus dem Höhenmodell), Wald („kann beschatten“ mit Bedeckung, Höhe, Quelle; nie „beschattet“ als Tatsache); „Sonne direkt“ nur, wenn keine Ursache zutrifft; Bewölkung als eigene Spur aus dem Wettermodell. Aggregation je 50-m-Probe. Keine neue Beschattungsanzeige ohne Messung gegen eine Referenz (SUN-1, RI15h-a). Bestätigt vom Nutzer am 07.12.2026. | bestätigt |
 | E26 | Wetterwerte und Höhe | Modellwerte gelten für die Höhe des Modellgitters. Routenhöhe und Modellhöhe stehen nebeneinander. Ob die Temperatur zusätzlich auf Routenhöhe umgerechnet wird (Open-Meteo-Parameter `elevation`), entscheidet eine Messung in TV-4 gegen gemessene Werte einer Bergstation: Wichtig sind verlässliche Daten; die Umrechnung wird nur gezeigt, wenn sie nachweislich näher an der Messung liegt, und dann gekennzeichnet. Vorgabe des Nutzers vom 07.12.2026. | bestätigt (Prüfung in TV-4) |
 | E27 | Nutzung und Lizenzen in der Entwicklung | Der Nutzer verwendet Mountain Radar derzeit nur privat. Offene Lizenzbestätigungen (BEV-Höhendaten, Sammeldatei der Lawinenlage) blockieren deshalb weder Messung noch Umsetzung (AT-1, AT-3, LA-2); Lizenzstatus und geforderte Namensnennung werden in DATENQUELLEN festgehalten. Die Seite ist über GitHub Pages öffentlich erreichbar; vor jeder Weitergabe des Links, Bewerbung oder Veröffentlichung müssen die Punkte aus PUB-1 geklärt sein. Vorgabe des Nutzers vom 07.12.2026. | bestätigt |
+| E28 | Leitbild Bedienung und analytische Tiefe | Mountain Radar führt intuitiv durch die Tourenplanung und gibt im Ablauf alle verfügbaren Informationen. Vorbilder für Gestaltung und Menüführung: Komoot, Strava, Outdooractive, Miraneve — übernommen werden Muster der Führung und Aufschlüsselung, nie Inhalte, Farben oder Kartenstile ohne eigene Prüfung. Erklärungen, Methoden und Quellen sind auffindbar (Info-Knopf, Fußzeile, Startseite), nicht als Dauertext im Menü. Die analytische Tiefe orientiert sich an Skitourenguru (Lawinenbericht gegen Gelände je Abschnitt, Summen, Gegenüberstellungen), bleibt aber **beschreibend**: kein Risikoindikator, keine Ampel, keine Gesamtnote; ein Indikator wie bei Skitourenguru bleibt zurückgestellt (RI21) und braucht eine ausdrückliche Änderung dieses Nicht-Ziels. Vorgabe des Nutzers vom 08.12.2026. | bestätigt |
+| E29 | Nullgradgrenze beim GeoSphere-Modell | C-LAEF liefert über Open-Meteo keine Nullgradgrenze: Sie wird aus dem Standardmodell von Open-Meteo ergänzt und mit dem liefernden Modell gekennzeichnet; zusätzlich wird die Schneefallgrenze des C-LAEF (`snowfall_height`) als eigener Wert gezeigt, nie als Nullgradgrenze. Gilt auch für die stündlichen Reihen (TV-4). Umsetzung in WX-1. Entscheidung des Nutzers vom 08.12.2026. | bestätigt |
+| E30 | Routingprofile im Tourenplaner | Neben Bergwandern (`hiking-mountain`, Voreinstellung) bietet der Planer Wandern, Skitour und Rad/MTB an, soweit brouter.de ein geeignetes öffentliches Profil hat; fehlt eines, entfällt es mit Beleg in METHODEN. Das Profil wird in `mr:plan` gespeichert und in den Quellenzeilen genannt. Umsetzung in TP-2. Entscheidung des Nutzers vom 08.12.2026. | bestätigt |
+| E31 | Hauptnavigation | Vier Einträge auf Startseite und Anwendung: **Karte**, **Tour planen**, **Wetter**, **Mehr** (Aufklappmenü mit Alpine Risk Intelligence, Datenquellen, Über Mountain Radar); „Tour planen“ startet den Tourenplaner. Umsetzung in UX15. Entscheidung des Nutzers vom 08.12.2026. | bestätigt |
 
 ---
 
@@ -535,7 +552,7 @@ Verbindlich für alle Pakete. Eine Änderung braucht einen eigenen Pull Request 
 
 ## Nicht-Ziele
 
-Gesamtrisiko, Note oder Ampel für eine Tour; Empfehlungen oder Freigaben („geeignet“), auch die Empfehlung einer besten Startzeit oder einer Umkehrzeit; persönliche Gehzeit- und Konditionsprognosen (die Tourzeit nach E22 ist eine Annahme des Nutzers, keine Prognose); KI-Texte ohne belastbare Befunde; Konten, Synchronisation, Community; native App; Backend ohne Architekturentscheidung (E10); Gesundheits- und Hitzebewertung (Strahlung und UV-Index nach E24 sind Zahlenwerte), Prognosen der Schneeverhältnisse; neue Kartenanbieter ohne eigene Lizenzprüfung.
+Gesamtrisiko, Note oder Ampel für eine Tour, auch kein Risikoindikator je Abschnitt nach dem Vorbild Skitourenguru (RI21, zurückgestellt; braucht eine ausdrückliche Änderung dieses Nicht-Ziels durch den Nutzer, E28); Empfehlungen oder Freigaben („geeignet“), auch die Empfehlung einer besten Startzeit oder einer Umkehrzeit; persönliche Gehzeit- und Konditionsprognosen (die Tourzeit nach E22 ist eine Annahme des Nutzers, keine Prognose); KI-Texte ohne belastbare Befunde; Konten, Synchronisation, Community; native App; Backend ohne Architekturentscheidung (E10); Gesundheits- und Hitzebewertung (Strahlung und UV-Index nach E24 sind Zahlenwerte), Prognosen der Schneeverhältnisse; neue Kartenanbieter ohne eigene Lizenzprüfung.
 
 ## Dauerhafte Risiken
 
@@ -567,6 +584,15 @@ Gilt für alle Pakete `TV-*` und die zugehörigen Analysepakete; Einzelheiten un
 - **Datenfenster beachten:** Wetter nur im Fenster der Quelle, Lawinenbericht nur im Gültigkeitszeitraum; nie Klimawerte, nie den heutigen Bericht für ein anderes Datum.
 - **Eine Berechnung, ein Hinweis:** „Tourverlauf berechnen“ nennt vor dem Abruf alle Außenkontakte (E1); Änderungen von Startzeit und Tempo rechnen ohne neuen Abruf.
 - **Messung vor Anzeige:** Neue Beschattungs- und Strahlungsanzeigen erst nach einer Messung gegen eine Referenz (SUN-1, RI15h-a, TV-18).
+
+## Bedienung und Navigation (E28)
+
+Gilt für jedes Paket mit Oberfläche; Gestaltung im Einzelnen regelt der [STYLEGUIDE](STYLEGUIDE.md).
+
+- **Geführter Ablauf:** Die Oberfläche führt durch die Tourenplanung — Route laden oder planen, „Wann gehst du?“, Tourverlauf, Befunde; jeder Schritt bietet den nächsten an (nach TV-14 führt der Abschluss einer Planung direkt zu „Wann gehst du?“). Neue Informationen erscheinen in diesem Ablauf, nicht als zusätzlicher Einstieg daneben.
+- **Schlanke Menüs:** Der Header hat vier Einträge (E31). Neue Funktionen kommen in bestehende Flächen (Routenpanel, Sheet, Menü „Karten & Layer“, Punktinfo), nie als neuer Menüpunkt oder neues schwebendes Element ohne eigene Entscheidung.
+- **Erklärungen auffindbar, nicht im Weg:** An der Zahl steht nur die kurze Pflichtangabe (Quelle, „Modellwert“, „ohne Bewölkung“); die Methode steht hinter dem Info-Knopf und in METHODEN, Quellen und Lizenzen in der Fußzeile („Quellen und Lizenzen“) und auf der Startseite. Doppelte Dauer-Methodentexte in Blöcken werden abgebaut (TV-14).
+- **Vorbilder:** Komoot, Strava, Outdooractive und Miraneve für Führung, Aufschlüsselung (E23) und Reduktion; Skitourenguru für die analytische Tiefe. Übernommen werden Muster, nie Inhalte, Farben, Kartenstile oder Texte; Lawinen- und Warnfarben bleiben unverändert; alles bleibt beschreibend (kein Risikoindikator, E28).
 
 ## Startseite
 
@@ -605,6 +631,7 @@ Nur vorhandene Wetterdaten, keine zweite Abfrage (die Wetterkarte und das Popup 
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.78 | 2026-12-08 | Userstory eingearbeitet, alle offenen Entscheidungen der Pakete geschlossen (nur Dokumentation): Leitbild Bedienung in der Vision und neue Produktregel „Bedienung und Navigation“ (E28: Führung durch die Tourenplanung, schlanke Menüs, Vorbilder Komoot, Strava, Outdooractive, Miraneve; analytische Tiefe nach Skitourenguru, aber beschreibend — Risikoindikator bleibt Nicht-Ziel, RI21 nur nach ausdrücklicher Änderung); neue Entscheidungen E29 (Nullgradgrenze aus dem Standardmodell plus Schneefallgrenze C-LAEF), E30 (Routingprofile Wandern, Bergwandern, Skitour, Rad/MTB soweit öffentlich verfügbar), E31 (Hauptnavigation Karte, Tour planen, Wetter, Mehr); E20 bestätigt, E15 mit Entscheidungsregel (Agent wählt in RI15a nach Pflichtkriterien und Stichprobe); Pakete ohne offene Entscheidung umgeschrieben: WX-1 (E29), TP-2 (E30), WX-2 (Regel: 95. Perzentil, höchstens 15 s, Nachtragen statt Abbruch), RI15a (Regel E15), ENT-1 (Lawinenlage November bis Mai beim Start eingeblendet, jetzt Agent-Paket); neues Paket UX15 (Hauptnavigation verschlanken, „Tour planen“ im Header, „Mehr“-Menü); Regel „Bearbeite Paket X“ in der Arbeitsliste (Agenten setzen genau ein Paket nach WORKFLOW um, nichts darüber hinaus); Agentenanweisungen nachgezogen |
 | 4.77 | 2026-12-07 | Entscheidungen des Nutzers eingearbeitet: E22 bestätigt (Tempo-Voreinstellung nach Alpenverein, individuell einstellbar), E24 bestätigt (Strahlung und UV-Index als Zahl, Empfehlungen später, neue Zeile in „Zurückgestellt“), E25 bestätigt, E26 als Prüfauftrag in TV-4 (Umrechnung auf Routenhöhe nur bei nachgewiesener Verlässlichkeit), neue E27 (private Nutzung: Lizenzbestätigungen für BEV und Lawinen-Sammeldatei blockieren nicht, PUB-1 vor jeder Veröffentlichung); E23 bestätigt (Summen je Spur wie bei Komoots Untergrund-Aufschlüsselung, Streckenabschnitte in Worten, kein Gesamtwert über Faktoren); TV-0 erledigt; TV-13 erweitert um Summen und Streckenabschnitte in Worten. TV-1, TV-4, TV-5, TV-6 und RI15k hängen nicht mehr an TV-0, LA-2 nicht mehr an PUB-1, AT-1, AT-2 und AT-3 nicht mehr an der BEV-Lizenzbestätigung; Wellen angepasst |
 | 4.77 | 2026-12-07 | UX14: Durchgehender Header: Startseite und Anwendung zeigen denselben Header (Marke, Claim, Navigation Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar); das Wetter-Panel klappt unter dem Menüpunkt „Wetter“ im Header auf (Startseite: Link nach app.html#wetter); die Menüleiste und der Slogan der Anwendung entfallen; die globale Suche steht nicht im Header und nicht auf der Startseite, sondern als einklappbare Karte „Suche“ oben in der Seitenleiste der Anwendung |
 | 4.76 | 2026-12-07 | Umsetzungsplan „Tourverlauf“ (nur Dokumentation): neues Konzeptdokument `docs/TOURVERLAUF.md` (Userstory, Marktvergleich Miraneve, skitour.app und Komoot, Ist-Analyse mit Belegen, Zielarchitektur mit Tourzeit, Streckenraster und Spur-Vertrag, Beschattungsmodell, Darstellung, Qualitätssicherung); Vision und Plattform-Landkarte angepasst (neue Zeilen „Tourverlauf“ und „Österreich“); Arbeitsliste umgebaut: neue Pakete TV-0 bis TV-18, SUN-1, AT-3, AT-4, RI15h-a/b, RI15k, RI-L2, Reihenfolge nach Wellen mit Abhängigkeiten und Dateien; erweitert: RI15a, RI15b–e, RI16 (Zeitbezug), RI17, RI18 (Tour-Engine), RI19, AT-1, AT-2, LA-2 (alle Bundesländer), PUB-1, DEMO-1, RI-Q, WX-1; aufgegangen: RI14b und RI15 (in TV-3, TV-7, TV-9, TV-12); zurückgestellt: DEM-1; aus „Zurückgestellt“ übernommen: RI15h und RI15k, Niederösterreich; neue Entscheidungen E21 bis E26 (E21 bestätigt, E22 Richtung bestätigt, E23 bis E26 vorgeschlagen), E1, E7, E15, E17 ergänzt; Produktregeln „Tourverlauf“, Nicht-Ziele und Risiken ergänzt; IDEENSAMMLUNG, DATENQUELLEN (stündliche Wetterfelder, Baumhöhe), ALPINE_RISK_ENGINE, README, WORKFLOW und Agentenanweisungen nachgezogen |

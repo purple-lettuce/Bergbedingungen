@@ -3,10 +3,11 @@
 ## Woran arbeiten
 
 - Aufgaben stehen ausschließlich in der **Arbeitsliste von `docs/ROADMAP.md`**. Jedes Paket hat Kennung, Status, Abhängigkeiten, Auftrag, Abnahme und Dateien. Nur Pakete umsetzen, deren Abhängigkeiten erledigt sind und die nicht als „blockiert“ oder „Nutzer“ markiert sind.
+- **„Bearbeite Paket X“** heißt: genau dieses eine Paket nach `docs/WORKFLOW.md` umsetzen — Abhängigkeiten und Status prüfen, Zweig von aktuellem `main`, Auftrag und Abnahme wörtlich nehmen, nur die Dateien des Pakets ändern, Tests, Dokumentation, ein Pull Request gegen `main`. Nichts umsetzen, was nicht im Auftrag steht; Auffälliges als neues Paket eintragen.
 - Der Ablauf (Zweig, Tests, Dokumentation, Pull Request, Definition of Done) steht verbindlich in **`docs/WORKFLOW.md`**. Ein Paket, ein Zweig von `main`, ein Pull Request gegen `main`.
 - Fehlt eine Entscheidung oder ist der Auftrag unklar: nicht raten, sondern nachfragen und das Paket als blockiert markieren. Keine eigenen To-do-Listen anlegen; neue Aufgaben als Paket in die Arbeitsliste eintragen.
-- Den aktuellen Stand je Bereich zeigt die Plattform-Landkarte in der Roadmap. Entscheidungen (E1 bis E27) und Produktregeln stehen ebenfalls dort. Analyseverfahren, Konstanten und feste Hinweistexte stehen in `docs/METHODEN.md`, Datenquellen mit Lizenz in `docs/DATENQUELLEN.md`.
-- Für die Pakete `TV-*`, `SUN-1`, `AT-3`, `AT-4`, `RI15h-a/b`, `RI15k` und `RI16` bis `RI19` (Tourverlauf: Zeit entlang der Route, Beschattung, Spuren) zuerst **`docs/TOURVERLAUF.md`** lesen (Zielbild, Architektur, Spur-Vertrag, Begriffe). Es enthält keine Aufgaben; die Pakete stehen nur in der Roadmap. Alle Entscheidungen E21 bis E27 sind bestätigt; ein Paket mit einer „vorgeschlagenen“ Entscheidung startet erst nach der Bestätigung durch den Nutzer. Der Tourverlauf gilt zuerst für Österreich (E21).
+- Den aktuellen Stand je Bereich zeigt die Plattform-Landkarte in der Roadmap. Entscheidungen (E1 bis E31) und Produktregeln stehen ebenfalls dort. Analyseverfahren, Konstanten und feste Hinweistexte stehen in `docs/METHODEN.md`, Datenquellen mit Lizenz in `docs/DATENQUELLEN.md`.
+- Für die Pakete `TV-*`, `SUN-1`, `AT-3`, `AT-4`, `RI15h-a/b`, `RI15k` und `RI16` bis `RI19` (Tourverlauf: Zeit entlang der Route, Beschattung, Spuren) zuerst **`docs/TOURVERLAUF.md`** lesen (Zielbild, Architektur, Spur-Vertrag, Begriffe). Es enthält keine Aufgaben; die Pakete stehen nur in der Roadmap. Alle Entscheidungen E20 bis E31 sind bestätigt (Stand 08.12.2026); ein Paket mit einer „vorgeschlagenen“ Entscheidung startet erst nach der Bestätigung durch den Nutzer. Der Tourverlauf gilt zuerst für Österreich (E21).
 
 ## Aufbau des Projekts
 
