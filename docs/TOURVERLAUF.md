@@ -384,17 +384,17 @@ Die Beschattung ist der Teil, dem der Nutzer heute misstraut. Deshalb gilt: **ke
 
 | Prüfung | Referenz | Wer |
 |---|---|---|
-| Horizontwinkel je Azimut | PVGIS-Horizontprofil des JRC (Erreichbarkeit, CORS, Lizenz zu prüfen) oder, wenn nicht nutzbar, Panoramafotos und Gipfelkenntnis | Agent |
-| Zeit von Sonne und Schatten an realen Stellen | Fotos und Beobachtungen des Nutzers mit Zeitstempel an mindestens 6 Orten in Österreich (Tal, Wald, Süd- und Nordhang, Grat) | Nutzer, Agent |
+| Horizontwinkel je Azimut | PVGIS-Horizontprofil des JRC (Erreichbarkeit, Lizenz und — für den Abruf aus der App — CORS zu prüfen; für Messungen ist der Abruf außerhalb des Browsers erlaubt) | Agent |
+| Zeit von Sonne und Schatten an realen Stellen | primär PVGIS-Horizont an mindestens 6 Orten in Österreich (Tal, Wald, Süd- und Nordhang, Grat); Fotos und Beobachtungen des Nutzers mit Zeitstempel fließen ein, falls vorhanden (Feldabgleich: TV-18) | Agent (Nutzer optional) |
 | Waldschatten | Plausibilität gegen Orthofoto (basemap.at 30 cm, Schattenlängen), Beobachtung | Agent, Nutzer |
 | Wirkung der Höhenquelle | Neigung und Exposition mit DSM gegen DTM an Waldstellen | Agent |
 
-Vorschlag der Freigabeschwelle (in RI15h-a endgültig festzulegen): Horizontwinkel weicht an den Referenzorten bei 90 % der Azimute um höchstens 2° ab; Auf- und Untergangszeit im Tal weicht von der Beobachtung höchstens um 10 Minuten ab.
+Vorschlag der Freigabeschwelle (in RI15h-a endgültig festzulegen): Horizontwinkel weicht an den Referenzorten bei 90 % der Azimute um höchstens 2° ab; Auf- und Untergangszeit im Tal weicht von der Referenz (PVGIS oder Beobachtung) höchstens um 10 Minuten ab.
 
 ### 7.2 Tests
 
 - Reine Logik mit Testseite je Modul, wie bisher (`scripts/test_*.html`, Eintrag in `PAGES`).
-- **Referenztouren in Österreich** als Testdaten (TV-17): echte Touren (vom Nutzer aufgezeichnet oder im Tourenplaner geplant), gespeicherte Antworten von Höhenmodell, Wetter und Lawinenbericht als Fixtures, Golden-Test der ganzen Kette ohne Netz.
+- **Referenztouren in Österreich** als Testdaten (TV-17): drei Touren (Aufzeichnungen des Nutzers, falls vorhanden; sonst plant der Agent sie im Tourenplaner entlang realer Wege), gespeicherte Antworten von Höhenmodell, Wetter und Lawinenbericht als Fixtures, Golden-Test der ganzen Kette ohne Netz.
 - Netzabhängige Tests getrennt (QA-1).
 - Oberfläche: Desktop, klassisch, mobil 390 und 320 px, hell und dunkel, Tastatur, Screenreader-Alternative; Screenshots im Pull Request.
 - Regressionsvergleich: Neigung aus `routeAspect` gleich der aus `routeSlope`, bevor beide zusammengelegt werden (TV-3).
@@ -414,7 +414,7 @@ Vorschlag der Freigabeschwelle (in RI15h-a endgültig festzulegen): Horizontwink
 | Eine Quelle fällt aus oder liegt außerhalb des Datenfensters | eigener Spurzustand mit Grund, nie leer, nie geschätzt |
 | Lizenz der Höhen- und Baumdaten ungeklärt (BEV, Copernicus, Open-Meteo nur nicht kommerziell) | private Nutzung (E27), Lizenzstatus in DATENQUELLEN, Vorbehalt vor jeder Veröffentlichung (PUB-1), Quellenkette mit Rückfall |
 | Zu viele Spuren überfordern | Voreinstellung mit wenigen Spuren, Schalter, Methoden hinter Info-Knopf |
-| Aufwand: sehr viele Pakete | Wellen und disjunkte Dateien in der Arbeitsliste, Spuren als eigene Dateien |
+| Aufwand: sehr viele Pakete | nummerierte Warteschlange und disjunkte Dateien in der Arbeitsliste, Spuren als eigene Dateien |
 
 ---
 
