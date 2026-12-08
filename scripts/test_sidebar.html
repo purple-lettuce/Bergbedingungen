@@ -6,8 +6,8 @@
 <script>
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
 // Lädt die echte Anwendung (app.html) in einem Rahmen (Desktop 1440 px, Mobil 390 px) und prüft:
-// - das Suchfeld der Seitenleiste ist weg (die globale Suche im Header bleibt),
-// - die Wetterkarte ist seit UX12 nicht mehr in der Seitenleiste (das Wetter steht im Panel der Menüleiste, scripts/test_weather_menu.html),
+// - das Listenfeld der Seitenleiste ist weg; die globale Suche steht seit UX14 als einklappbare Karte „Suche“ oben in der Seitenleiste,
+// - die Wetterkarte ist seit UX12 nicht mehr in der Seitenleiste (das Wetter steht im Wetter-Panel des Header-Menüs, scripts/test_weather_menu.html),
 // - die Karten der Seitenleiste sind deckend (Hintergrund ohne Durchsichtigkeit, keine Deckkraft unter 1, kein Weichzeichner).
 // - die ganze Spalte lässt sich ausblenden (UX2b, ab 1200 px): Reiter am Rand, Zoom rückt an den Rand, Popup-Abstand folgt, Zustand wird gemerkt;
 //   unter 1200 px (klassisch, mobil) ist der Knopf nicht sichtbar.
@@ -31,17 +31,20 @@ function alphaOf(c) { var m = /rgba?\(([^)]+)\)/.exec(c); if (!m) return 0; var 
 
 async function check(name, w, h) {
   var f = await openFrame(w, h), d = f.contentDocument, win = f.contentWindow, t = name + ': ';
-  ok(t + 'Suchfeld der Seitenleiste ist entfernt', !d.getElementById('q') && !d.querySelector('main > aside input[type=search]'));
-  ok(t + 'globale Suche im Header ist vorhanden', !!d.getElementById('gs'));
-  ok(t + 'Seitenleiste und Kartenbereich haben Routenmenü (mit Details) und Sperrungen, die Wetterkarte ist entfernt (UX12)', d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar').length === 2 && !d.getElementById('wx-card') && !d.getElementById('wx-toggle') && !d.querySelector('main #wx'));
-  ok(t + 'das Wetter liegt im Panel der Menüleiste, zu Beginn zu', !!d.getElementById('wx-panel') && d.getElementById('wx-panel').contains(d.getElementById('wx')) && d.getElementById('wx-panel').hidden);
+  ok(t + 'das frühere Listenfeld „q“ der Seitenleiste ist entfernt', !d.getElementById('q'));
+  var gsCard = d.getElementById('gs-card'), gsBtn = d.getElementById('gs-toggle'), gsBody = d.getElementById('gs-body');
+  ok(t + 'UX14: die globale Suche ist die erste Karte der Seitenleiste („Suche“, einklappbar), nicht im Header', !!gsCard && gsCard === d.querySelector('main > aside > .mr-card') && gsCard.contains(d.getElementById('gs')) && !d.querySelector('header #gs') && gsBtn.textContent.trim() === 'Suche' && gsBtn.getAttribute('aria-controls') === 'gs-body');
+  ok(t + 'UX14: „Suche“ ist beim Start offen, Klick klappt zu (Suchfeld verborgen, aria-expanded false), erneuter Klick öffnet wieder', !gsBody.hidden && gsBtn.getAttribute('aria-expanded') === 'true' && (gsBtn.click(), gsBody.hidden && gsBtn.getAttribute('aria-expanded') === 'false' && (gsBtn.click(), !gsBody.hidden && gsBtn.getAttribute('aria-expanded') === 'true')));
+  ok(t + 'UX14: das Suchfeld ist in der Seitenleiste mindestens 44 px hoch und die Trefferliste liegt im Fluss der Karte (nicht schwebend)', d.getElementById('gs').getBoundingClientRect().height >= 44 && win.getComputedStyle(d.getElementById('gs-panel')).position === 'static');
+  ok(t + 'Seitenleiste und Kartenbereich haben Routenmenü (mit Details) und Sperrungen, die Wetterkarte ist entfernt (UX12)', d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar').length === 3 && !d.getElementById('wx-card') && !d.getElementById('wx-toggle') && !d.querySelector('main #wx'));
+  ok(t + 'das Wetter liegt im Wetter-Panel des Header-Menüs, zu Beginn zu', !!d.getElementById('wx-panel') && d.getElementById('wx-panel').contains(d.getElementById('wx')) && d.getElementById('wx-panel').hidden);
 
   var cards = Array.prototype.slice.call(d.querySelectorAll('main > aside > .mr-card, main > .mr-routebar')), bad = [];
   cards.forEach(function (c, i) {
     var s = win.getComputedStyle(c);
     if (alphaOf(s.backgroundColor) !== 1 || parseFloat(s.opacity) !== 1 || (s.backdropFilter && s.backdropFilter !== 'none')) bad.push(i + ':' + s.backgroundColor + '/' + s.opacity + '/' + s.backdropFilter);
   });
-  ok(t + 'Karten der Seitenleiste sind deckend (kein Alpha, keine Deckkraft, kein Weichzeichner)', cards.length === 2 && !bad.length, bad.join('; '));
+  ok(t + 'Karten der Seitenleiste sind deckend (kein Alpha, keine Deckkraft, kein Weichzeichner)', cards.length === 3 && !bad.length, bad.join('; '));
   var tg = d.getElementById('aside-toggle');
   if (w >= 1200) {
     var M = await win.eval("import(" + JSON.stringify(new URL('../js/layout.js', location.href).href) + ")"), map = (await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")")).map;

@@ -24,7 +24,7 @@ Stand 06.12.2026. ✅ produktiv · 🟡 eingebaut mit Einschränkung · ⏸ zur�
 |------------|------------|------------|------------|
 | **Wetter** | | | |
 | Open-Meteo (Forecast API) | ✅ Produktiv, Live-Abruf im Browser (`js/weather_api.js`) | Wetter am Punkt, Wetterkarte, Wetter entlang der Route | 🔴 Sehr hoch |
-| Open-Meteo Geocoding (Ortssuche) | ✅ Produktiv seit UX12, Live-Abruf im Browser (`js/weather_menu.js`, `js/geocode_logic.js`); im Projekt noch nicht gegen den echten Dienst gemessen | Ortssuche im Wetter-Panel der Menüleiste | 🟡 Mittel |
+| Open-Meteo Geocoding (Ortssuche) | ✅ Produktiv seit UX12, Live-Abruf im Browser (`js/weather_menu.js`, `js/geocode_logic.js`); im Projekt noch nicht gegen den echten Dienst gemessen | Ortssuche im Wetter-Panel des Header-Menüs | 🟡 Mittel |
 | GeoSphere Austria C-LAEF über Open-Meteo (`geosphere_seamless`) | 🟡 Produktiv im Modellgebiet (Österreich und Umgebung), Rückfall auf das Standardmodell; Nullgradgrenze fehlt (`freezing_level_height` leer) | Wetter | 🔴 Sehr hoch |
 | GeoSphere Data Hub Nowcast (15 min, 3 h) | 🟡 Produktiv, nur Österreich (`js/nowcast_api.js`); CORS belegt, Antwortzeit gemessen 4 bis über 60 s, die App bricht nach 4 s ab | Niederschlag der nächsten 3 Stunden am Punkt | 🟠 Hoch |
 | Meteostat | 📝 Geplant | Historische Wetterdaten | 🟡 Mittel-Hoch |
@@ -116,7 +116,7 @@ Nicht dargestellt, weil keine belastbare Grundlage existiert:
 |---|---|
 | **URL** | `https://geocoding-api.open-meteo.com/v1/search?name=<Text>&count=8&language=de&format=json` (Dokumentation: https://open-meteo.com/en/docs/geocoding-api) |
 | **Beschreibung** | Ortssuche über GeoNames-Daten: Orte, Berge und Verwaltungseinheiten mit Name, Koordinaten, Höhe, Land und Verwaltungsebenen |
-| **Abruf** | Direkt aus dem Browser, ohne Schlüssel, nur nach Eingabe im Wetter-Panel der Menüleiste (ab 2 Zeichen, 300 ms nach der letzten Eingabe, ein laufender Abruf wird beim nächsten abgebrochen). Verarbeitung: `js/geocode_logic.js` (rein, getestet), Oberfläche: `js/weather_menu.js` |
+| **Abruf** | Direkt aus dem Browser, ohne Schlüssel, nur nach Eingabe im Wetter-Panel des Header-Menüs (ab 2 Zeichen, 300 ms nach der letzten Eingabe, ein laufender Abruf wird beim nächsten abgebrochen). Verarbeitung: `js/geocode_logic.js` (rein, getestet), Oberfläche: `js/weather_menu.js` |
 | **Felder** | `results[]`: `id`, `name`, `latitude`, `longitude`, `elevation`, `admin1`, `admin2`, `country`; ohne Treffer fehlt `results` ganz |
 | **Datenschutz** | Der eingegebene Suchtext geht an Open-Meteo (derselbe Anbieter wie beim Wetter); das Panel sagt es in einer Zeile. Es werden keine Koordinaten des Nutzers übertragen, der Text wird nicht gespeichert |
 | **Lizenzsituation** | Wie die Open-Meteo-Schnittstellen (kostenlos für nicht kommerzielle Nutzung, laut Open-Meteo); GeoNames-Daten unter CC BY 4.0. Namensnennung „Open-Meteo“ in der Fußzeile von `app.html`; die Lizenzfrage fällt unter PUB-1 |

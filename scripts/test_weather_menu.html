@@ -1,12 +1,12 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Tests Menüleiste und Wetter-Panel (UX12)</title>
+<title>Tests Header-Menü und Wetter-Panel (UX12, UX14)</title>
 <pre id="result">läuft …</pre>
 <div id="frames"></div>
 <script>
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder über einen Webserver im Repo-Stamm öffnen).
-// Lädt die echte Anwendung (app.html) in einem Rahmen (Desktop 1440 px, Mobil 390 px) und prüft die Menüleiste: Eintrag „Wetter“ klappt oben ein Panel
-// mit Ortssuche auf, Ortssuche (Netzabruf nachgestellt, kein echter Zugriff), Treffer setzt Karte und Wetter, Esc, Tastatur; „Quellen“ führt zur Startseite.
+// Lädt die echte Anwendung (app.html) in einem Rahmen (Desktop 1440 px, Mobil 390 px) und prüft das Header-Menü (UX14: derselbe Header wie auf der Startseite): Eintrag „Wetter“ klappt unter dem Header ein Panel
+// mit Ortssuche auf, Ortssuche (Netzabruf nachgestellt, kein echter Zugriff), Treffer setzt Karte und Wetter, Esc, Tastatur; „Datenquellen“ führt zur Startseite; app.html#wetter öffnet das Panel.
 // Braucht keine Netzwerkverbindung.
 var results = [];
 function ok(name, cond, detail) { results.push({ name: name, ok: !!cond, error: cond ? '' : 'nicht erfüllt' + (detail ? ': ' + detail : '') }); }
@@ -34,15 +34,15 @@ async function check(name, w, h) {
   var W = await win.eval("import(" + JSON.stringify(new URL('../js/weather_menu.js', location.href).href) + ")");
   var btn = d.getElementById('menu-wx'), panel = d.getElementById('wx-panel'), q = d.getElementById('wx-q'), res = d.getElementById('wx-results'), src = d.getElementById('menu-sources');
 
-  ok(t + 'Header zeigt keine Daten mehr: keine sichtbare Statusleiste, Menüleiste mit „Wetter“ und „Quellen“', !d.querySelector('.mr-statusbar') && d.querySelectorAll('.mr-menubar__item').length === 2 && btn.tagName === 'BUTTON' && src.tagName === 'A');
-  ok(t + '„Quellen“ ist derselbe Link wie „Datenquellen“ der Startseite (Abschnitt Datenquellen & Transparenz)', src.getAttribute('href') === 'index.html#lp5-daten');
+  ok(t + 'Header zeigt keine Daten mehr: keine sichtbare Statusleiste, Navigation mit Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar', !d.querySelector('.mr-statusbar') && d.querySelectorAll('.mr-header .mr-nav__link').length === 5 && btn.tagName === 'BUTTON' && src.tagName === 'A');
+  ok(t + '„Datenquellen“ ist derselbe Menüpunkt wie auf der Startseite (Abschnitt Datenquellen & Transparenz)', src.getAttribute('href') === 'index.html#lp5-daten');
   ok(t + 'Wetter-Panel ist zu Beginn zu (aria-expanded false)', panel.hidden && btn.getAttribute('aria-expanded') === 'false' && btn.getAttribute('aria-controls') === 'wx-panel');
   ok(t + 'Wetter-Panel enthält Suchzeile, Knöpfe „Für Kartenmitte“ und „Mein Standort“, die Wetterkarte und die Ortsbezeichnung', panel.contains(q) && panel.contains(d.getElementById('wx-center')) && panel.contains(d.getElementById('wx-geo')) && panel.contains(d.getElementById('wx')) && !!d.getElementById('wx-place'));
 
   // Menü öffnen
   btn.click(); await wait(50);
-  var pr = panel.getBoundingClientRect(), br = d.querySelector('.mr-menubar').getBoundingClientRect(), mr = d.getElementById('map').getBoundingClientRect();
-  ok(t + 'Klick auf „Wetter“ öffnet das Panel direkt unter der Menüleiste, über der Karte, Fokus in der Suchzeile', !panel.hidden && btn.getAttribute('aria-expanded') === 'true' && Math.abs(pr.top - br.bottom) < 1.5 && pr.width >= w - 2 && pr.top < mr.top + 10 && d.activeElement === q, JSON.stringify([pr.top, br.bottom, pr.width, d.activeElement && d.activeElement.id]));
+  var pr = panel.getBoundingClientRect(), br = d.querySelector('.mr-header').getBoundingClientRect(), mr = d.getElementById('map').getBoundingClientRect();
+  ok(t + 'Klick auf „Wetter“ öffnet das Panel direkt unter dem Header, über der Karte, Fokus in der Suchzeile', !panel.hidden && btn.getAttribute('aria-expanded') === 'true' && Math.abs(pr.top - br.bottom) < 1.5 && pr.width >= w - 2 && pr.top < mr.top + 10 && d.activeElement === q, JSON.stringify([pr.top, br.bottom, pr.width, d.activeElement && d.activeElement.id]));
   ok(t + 'Panel liegt in der Stapelordnung über Karte und Kartenelementen', d.elementFromPoint(Math.round(pr.left + 40), Math.round(pr.top + 12)).closest('#wx-panel') !== null);
   var hs = [q, d.getElementById('wx-center'), d.getElementById('wx-geo')].map(function (e) { return Math.round(e.getBoundingClientRect().height); });
   ok(t + 'Suchzeile und Knöpfe im Panel: mobil mindestens 44 px, Desktop mindestens 36 px', hs.every(function (x) { return x >= (w <= 820 ? 44 : 36); }), hs.join(','));
@@ -103,7 +103,19 @@ async function check(name, w, h) {
   }
 }
 
+async function hashOpen() {
+  // Der Link „Wetter“ der Startseite führt nach app.html#wetter: das Panel ist beim Laden offen, der Fokus liegt in der Suchzeile
+  var f = document.createElement('iframe');
+  f.style.cssText = 'display:block;border:0;width:1440px;height:900px';
+  f.src = '../app.html#wetter';
+  document.getElementById('frames').appendChild(f);
+  await new Promise(function (r) { f.addEventListener('load', function () { wait(1500).then(r); }); });
+  var d = f.contentDocument;
+  ok('app.html#wetter öffnet das Wetter-Panel beim Laden (Fokus in der Suchzeile)', !d.getElementById('wx-panel').hidden && d.getElementById('menu-wx').getAttribute('aria-expanded') === 'true' && d.activeElement === d.getElementById('wx-q'));
+}
+
 (async function () {
+  await hashOpen();
   await check('Desktop 1440', 1440, 900);
   await check('Mobil 390', 390, 844);
   document.getElementById('result').textContent = JSON.stringify({ passed: results.filter(function (r) { return r.ok; }).length, failed: results.filter(function (r) { return !r.ok; }).length, results: results });

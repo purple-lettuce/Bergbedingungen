@@ -39,7 +39,7 @@ async function desktop() {
   var f = await openFrame(1440, 900), d = f.contentDocument, w = f.contentWindow, M = await appMap(f), map = M.map;
   noAnimation(f, map);
   var main = rect(d, 'main'), m = rect(d, '#map');
-  ok('Desktop: Karte füllt den ganzen Bereich unter der Menüleiste', Math.abs(m.w - main.w) < 1 && Math.abs(m.h - main.h) < 1, fmt(m) + ' vs ' + fmt(main));
+  ok('Desktop: Karte füllt den ganzen Bereich unter dem Header', Math.abs(m.w - main.w) < 1 && Math.abs(m.h - main.h) < 1, fmt(m) + ' vs ' + fmt(main));
   ok('Desktop: Karte deutlich breiter als vorher (1040 px neben der festen Seitenleiste)', m.w > 1400, 'Breite ' + m.w);
   ok('Desktop: Leaflet kennt die Kartengröße', map.getSize().x === d.getElementById('map').clientWidth && map.getSize().y === d.getElementById('map').clientHeight);
 
@@ -47,7 +47,7 @@ async function desktop() {
   var panel = rect(d, '.kl-panel'), legend = rect(d, '.kl-card'), zoom = rect(d, '.leaflet-control-zoom'), dock = rect(d, '.kl-dock');
   // Sperrungen (Route: Routenmenü mit Details am unteren Rand, UX3a/b): Die Seitenleiste scrollt für sich, wenn die Karten nicht in die Kartenhöhe passen.
   var asideEl = d.querySelector('main > aside'), asideR = asideEl.getBoundingClientRect();
-  ok('Desktop: Die Sperrungskarte ist eine schwebende Karte innerhalb der Karte (Seitenleiste scrollt bei Bedarf; das Wetter liegt seit UX12 im Panel der Menüleiste)', cards.length === 1 && cards.every(function (c) { return c.l >= m.l && c.r <= m.r && c.t >= m.t - 0.5; }) && asideR.bottom <= m.b + 0.5);
+  ok('Desktop: Suche und Sperrungen sind schwebende Karten innerhalb der Karte (Seitenleiste scrollt bei Bedarf; das Wetter liegt seit UX12 im Wetter-Panel des Header-Menüs)', cards.length === 2 && cards.every(function (c) { return c.l >= m.l && c.r <= m.r && c.t >= m.t - 0.5; }) && asideR.bottom <= m.b + 0.5);
   var legendEl = d.querySelector('.kl-card');
   ok('Desktop: Legendenkarte steht im Dock unter dem Bedienfeld', legendEl && legendEl.parentElement.classList.contains('kl-dock') && !legendEl.hidden && panel.b <= legend.t + 0.5, fmt(panel) + ' / ' + fmt(legend));
   ok('Desktop: Legendenkarte ist im Dock zunächst offen', !d.getElementById('kl-card-list').hidden);
@@ -56,16 +56,16 @@ async function desktop() {
   ok('Desktop: Karten links und rechts überlappen sich nicht', cards.every(function (c) { return c.r <= dock.l && !overlap({ l: c.l, t: c.t, r: c.r, b: c.b }, panel); }));
   ok('Desktop: Zoom steht rechts neben der linken Spalte', zoom && cards.every(function (c) { return zoom.l >= c.r; }), fmt(zoom));
 
-  // Menüleiste (UX12) ersetzt die sichtbare Datenstatus-Leiste: feste Höhe, die Karte rutscht auch nicht, wenn Quellen neue Zustände melden (06.12.2026 bleibt erhalten)
+  // Header-Menü (UX12, UX14) ersetzt die sichtbare Datenstatus-Leiste: feste Höhe, die Karte rutscht auch nicht, wenn Quellen neue Zustände melden (06.12.2026 bleibt erhalten)
   var SB = await w.eval("import(" + JSON.stringify(new URL('../js/status_bar.js', location.href).href) + ")");
-  var bar = d.querySelector('.mr-menubar'), barH0 = bar.getBoundingClientRect().height, mapTop0 = d.getElementById('map').getBoundingClientRect().top;
+  var bar = d.querySelector('.mr-header'), barH0 = bar.getBoundingClientRect().height, mapTop0 = d.getElementById('map').getBoundingClientRect().top;
   [['route', 'ok', '3 Wegpunkte · 7,7 km · geplant'], ['sun', 'ok', 'berechnet am 21.12.2026 um 12:00, ohne Bewölkung und Fernschatten'], ['slope', 'ok', 'Zoomstufe 15'], ['sunmap', 'ok', 'Zoomstufe 15'], ['dem', 'ok', 'Copernicus GLO-30 (Modellhöhe)']].forEach(function (s) { SB.setSourceStatus(s[0], s[1], s[2]); });
   await wait(100);
   var sItems = d.querySelectorAll('#statusbar .mr-statusbar__item:not([hidden])'), sb = d.getElementById('statusbar').getBoundingClientRect();
-  ok('Desktop: Menüleiste ist eine Zeile von 44 px, die Karte rutscht bei neuen Zuständen nicht', Math.abs(barH0 - 45) <= 1 && Math.abs(bar.getBoundingClientRect().height - barH0) < 0.5 && Math.abs(d.getElementById('map').getBoundingClientRect().top - mapTop0) < 0.5,
+  ok('Desktop: Header hat feste Höhe, die Karte rutscht bei neuen Zuständen nicht', barH0 > 0 && Math.abs(bar.getBoundingClientRect().height - barH0) < 0.5 && Math.abs(d.getElementById('map').getBoundingClientRect().top - mapTop0) < 0.5,
     'Höhe ' + barH0 + ' -> ' + bar.getBoundingClientRect().height + ', Karte ' + mapTop0 + ' -> ' + d.getElementById('map').getBoundingClientRect().top);
   ok('Desktop: Datenstatus ist unsichtbar (1 px), enthält aber alle Zustände für Screenreader', sItems.length === 9 && sb.width <= 1 && sb.height <= 1, sItems.length + ' Einträge, ' + sb.width + ' x ' + sb.height);
-  ok('Desktop: Menüleiste zeigt „Wetter“ (Knopf) und „Quellen“ (Link zur Startseite, Abschnitt Datenquellen)', d.getElementById('menu-wx').textContent.trim() === 'Wetter' && d.getElementById('menu-wx').tagName === 'BUTTON' && d.getElementById('menu-sources').textContent.trim() === 'Quellen' && /index\.html#lp5-daten$/.test(d.getElementById('menu-sources').getAttribute('href')));
+  ok('Desktop: Header-Menü zeigt „Wetter“ (Knopf) und „Datenquellen“ (Link zur Startseite, Abschnitt Datenquellen)', d.getElementById('menu-wx').textContent.trim() === 'Wetter' && d.getElementById('menu-wx').tagName === 'BUTTON' && d.getElementById('menu-sources').textContent.trim() === 'Datenquellen' && /index\.html#lp5-daten$/.test(d.getElementById('menu-sources').getAttribute('href')));
   ['route', 'sun', 'slope', 'sunmap', 'dem'].forEach(function (id) { SB.setSourceStatus(id, 'none', ''); });
 
   var panelHead = d.querySelector('.kl-head');
@@ -123,7 +123,7 @@ async function medium() {   // 821 bis 1199 px: klassisches Layout
 // Nicht geprüft: Fließtext-Links (Quellenangaben, Popup-Links) – für Links im Satz gilt die Ausnahme von WCAG 2.5.8.
 function smallTargets(d) {
   var out = [];
-  ['button', 'select', 'input[type=search]', '.mr-switch', '.mr-segment__opt', '.leaflet-bar a', '.leaflet-popup-close-button', '.mr-menubar__item', '.item'].forEach(function (s) {
+  ['button', 'select', 'input[type=search]', '.mr-switch', '.mr-segment__opt', '.leaflet-bar a', '.leaflet-popup-close-button', '.mr-nav__link', '.item'].forEach(function (s) {
     Array.prototype.forEach.call(d.querySelectorAll(s), function (e) {
       if (e.closest('[hidden],[inert]')) return;
       var r = e.getBoundingClientRect();
@@ -143,17 +143,17 @@ async function mobile(w, h) {   // bis 820 px: Karte füllt den Raum, Seitenleis
   map.invalidateSize({ pan: false });   // wie der ResizeObserver der Anwendung; der Headless-Browser führt ihn nur verzögert aus
   await wait(300);
   var main = rect(d, 'main'), m = rect(d, '#map'), aside = d.querySelector('main > aside'), handle = d.querySelector('.mr-sheet__handle');
-  ok(t + 'Karte füllt den ganzen Bereich unter der Menüleiste', Math.abs(m.w - main.w) < 1 && Math.abs(m.h - main.h) < 1 && cs(d.getElementById('map')).position === 'absolute', fmt(m) + ' vs ' + fmt(main));
+  ok(t + 'Karte füllt den ganzen Bereich unter dem Header', Math.abs(m.w - main.w) < 1 && Math.abs(m.h - main.h) < 1 && cs(d.getElementById('map')).position === 'absolute', fmt(m) + ' vs ' + fmt(main));
   ok(t + 'Karte ist deutlich höher als vorher (60 vh)', m.h > h * 0.7, 'Höhe ' + m.h);
   ok(t + 'Seite scrollt nicht (kein horizontaler Überlauf, Höhe passt)', noOverflow(d) && d.documentElement.scrollHeight <= d.documentElement.clientHeight);
   ok(t + 'Leaflet kennt die Kartengröße', map.getSize().x === d.getElementById('map').clientWidth && map.getSize().y === d.getElementById('map').clientHeight);
 
   var s = rect(d, 'main > aside');
   ok(t + 'Seitenleiste ist ein Bottom Sheet am unteren Rand (Zustand peek, Griff sichtbar)', cs(aside).position === 'absolute' && Math.abs(s.b - main.b) < 1 && s.h <= 80 && d.querySelector('main').dataset.sheet === 'peek' && cs(handle).display !== 'none' && handle.getAttribute('aria-expanded') === 'false', fmt(s));
-  ok(t + 'Routenmenü (mit Routendetails) und Sperrungen liegen im Sheet, verdeckter Inhalt ist inert', d.querySelectorAll('main > aside > .mr-card').length === 2 && d.querySelectorAll('main > aside > .mr-card[inert]').length === 2);
+  ok(t + 'Suche, Routenmenü (mit Routendetails) und Sperrungen liegen im Sheet, verdeckter Inhalt ist inert', d.querySelectorAll('main > aside > .mr-card').length === 3 && d.querySelectorAll('main > aside > .mr-card[inert]').length === 3);
   ok(t + 'Quellenangaben (Fußzeile) stehen am Ende des Sheets', d.querySelector('footer').parentElement === aside && aside.lastElementChild === d.querySelector('footer'));
-  var mb = d.querySelector('.mr-menubar'), mbr = mb.getBoundingClientRect(), mbItems = mb.querySelectorAll('.mr-menubar__item');
-  ok(t + 'Menüleiste: eine Zeile von 44 px, Einträge mindestens 44 px, nichts läuft über die Bildschirmbreite', Math.abs(mbr.height - 45) <= 1 && mbItems.length === 2 && Array.prototype.every.call(mbItems, function (e) { var r = e.getBoundingClientRect(); return r.height >= 44 && r.right <= mbr.right; }), mbr.height + ' / ' + mbItems.length);
+  var mb = d.querySelector('.mr-header .mr-nav'), mbr = mb.getBoundingClientRect(), mbItems = mb.querySelectorAll('.mr-nav__link');
+  ok(t + 'Header-Menü: eine Zeile von 44 px (scrollt waagerecht), Einträge mindestens 44 px, die Seite läuft nicht über die Bildschirmbreite', Math.abs(mbr.height - 44) <= 1 && mbItems.length === 5 && Array.prototype.every.call(mbItems, function (e) { return e.getBoundingClientRect().height >= 44; }) && d.documentElement.scrollWidth <= w && mbr.right <= w + 1, mbr.height + ' / ' + mbItems.length);
 
   var legendEl = d.querySelector('.kl-card'), lg = rect(d, '.kl-card'), bottomCtl = rect(d, '.leaflet-bottom.leaflet-right');
   ok(t + 'Legendenkarte liegt als Kartenelement über dem Sheet, zunächst zu', !legendEl.closest('.kl-dock') && d.getElementById('kl-card-list').hidden && bottomCtl.b <= s.t + 1, fmt(bottomCtl) + ' / ' + fmt(s));

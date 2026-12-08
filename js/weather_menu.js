@@ -1,6 +1,7 @@
-// Menüleiste (UX12): „Wetter“ klappt oben ein Panel auf mit Ortssuche, den Knöpfen „Für Kartenmitte“ und „Mein Standort“ und der Wetterkarte (#wx).
+// Hauptnavigation (UX12, UX14): „Wetter“ im Header klappt ein Panel auf mit Ortssuche, den Knöpfen „Für Kartenmitte“ und „Mein Standort“ und der Wetterkarte (#wx).
 // Die Ortssuche fragt die Open-Meteo-Ortssuche (js/geocode_logic.js) erst nach der Eingabe ab (ab 2 Zeichen, 300 ms Pause); ein Treffer setzt die Karte
 // und lädt das Wetter dort. Bedienung wie die globale Suche: Pfeile wählen, Enter nimmt den gewählten (sonst den ersten) Treffer, Esc schließt.
+// Der Link „Wetter“ der Startseite führt nach app.html#wetter und öffnet das Panel beim Laden.
 // initWeatherMenu(map, loadWeather, options): options.fetchJson(url) ersetzt den Netzabruf (Tests), options.delay die Pause.
 
 import { isSearchable, buildUrl, parseResults, metaText, MIN_CHARS } from './geocode_logic.js';
@@ -141,6 +142,8 @@ export function initWeatherMenu(map, loadWeather, options) {
   document.addEventListener('click', function (ev) {
     if (!results.hidden && !results.contains(ev.target) && ev.target !== input) setResults(false);
   });
+
+  if (location.hash === '#wetter') { setPanel(true); input.focus(); }
 
   document.getElementById('wx-center').addEventListener('click', function () { var c = map.getCenter(); loadWeather(c.lat, c.lng, 'Kartenmitte'); });
   document.getElementById('wx-geo').addEventListener('click', function () {
