@@ -18,12 +18,20 @@ function rect(doc, sel) { var e = doc.querySelector(sel); if (!e) return null; v
 function overlap(a, b) { return a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5; }
 function fmt(r) { return r ? [r.l, r.t, r.r, r.b].map(Math.round).join(',') : 'fehlt'; }
 
+// Die Kacheln von OpenStreetMap hängen vom Netz ab: ohne Verbindung zeigt die Anwendung nach drei Kachelfehlern einen Warnhinweis (map.js), der das Bottom Sheet
+// höher macht. Dieser Test prüft das Layout, nicht die Kacheln, deshalb meldet der Rahmen Kachelfehler nicht (QA-1).
+// Der ResizeObserver des Sheets rechnet im Headless-Browser verzögert oder gar nicht neu; deshalb setzt der Rahmen die Höhe nach dem Entfernen des Hinweises selbst neu (nur mobil).
+async function ignoreTileErrors(f) {
+  var M = await appMap(f), SH = await f.contentWindow.eval("import(" + JSON.stringify(new URL('../js/sheet.js', location.href).href) + ")");
+  M.osm.off('tileerror'); M.unwarn('tiles');
+  if (SH.getSheetState()) SH.setSheetState(SH.getSheetState());
+}
 function openFrame(w, h) {
   return new Promise(function (resolve) {
     var f = document.createElement('iframe');
     f.style.cssText = 'display:block;border:0;width:' + w + 'px;height:' + h + 'px';
     f.src = '../app.html';
-    f.addEventListener('load', function () { wait(2500).then(function () { resolve(f); }); });
+    f.addEventListener('load', function () { ignoreTileErrors(f).then(function () { return wait(2500); }).then(function () { resolve(f); }); });
     document.getElementById('frames').appendChild(f);
   });
 }

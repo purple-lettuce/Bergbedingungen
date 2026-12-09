@@ -3,9 +3,11 @@ Gebraucht für Tests mit echter Zeit (z. B. IndexedDB), die der Modus --dump-dom
 import socket, base64, os, json, struct, sys, subprocess, time, urllib.request, tempfile
 
 class CDP:
-    def __init__(self, browser, url, w=1440, h=900, port=9333):
+    def __init__(self, browser, url, w=1440, h=900, port=9333, block_network=False):
         self.prof = tempfile.mkdtemp()
-        self.p = subprocess.Popen([browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--remote-debugging-port=%d" % port, "--user-data-dir=" + self.prof, "--window-size=%d,%d" % (w, h), "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # block_network: nur Adressen im eigenen Rechner (127.0.0.1) sind erreichbar, alles andere scheitert sofort (Pflichtlauf der Tests ohne Netz)
+        extra = ["--proxy-server=direct://", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"] if block_network else []
+        self.p = subprocess.Popen([browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--remote-debugging-port=%d" % port, "--user-data-dir=" + self.prof, "--window-size=%d,%d" % (w, h)] + extra + ["about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(50):
             try:
                 tabs = json.load(urllib.request.urlopen("http://127.0.0.1:%d/json/list" % port)); break

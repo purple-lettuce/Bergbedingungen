@@ -2,8 +2,15 @@
 """Führt alle JavaScript-Testseiten aus PAGES (scripts/test_*.html) in einem Headless-Browser aus; Seiten aus REALTIME_PAGES laufen in echter Zeit
 über scripts/cdp_client.py. Neue Testseiten werden in PAGES eingetragen.
 
+Pflichtlauf (ohne --live): Der Browser erreicht nur den eigenen Testserver (127.0.0.1), jeder Zugriff auf Dienste im Netz scheitert sofort.
+Das Ergebnis hängt dadurch nicht von der Verbindung, der Antwortzeit oder den Antworten fremder Dienste ab. Diese Seiten müssen grün sein.
+Live-Lauf (--live): Seiten aus LIVE_PAGES fragen echte Dienste ab (kein Pflichtlauf). Abweichungen erscheinen als BEFUND, nicht als Fehler;
+ohne erreichbaren Dienst gilt eine Prüfung als übersprungen. Neue Befunde werden als Paket in die Arbeitsliste der Roadmap eingetragen.
+
 Gebraucht wird Chrome, Chromium oder Edge. Ohne Browser endet das Skript mit Hinweis (Exit 0), mit
---require-browser mit Fehler. Aufruf: python scripts/run_js_tests.py [--require-browser] [test_seite.html ...] (ohne Seiten: alle aus PAGES)
+--require-browser mit Fehler. Aufruf: python scripts/run_js_tests.py [--require-browser] [--live] [test_seite.html ...]
+(ohne Seiten: alle aus PAGES, mit --live alle aus LIVE_PAGES; eine namentlich genannte Seite aus LIVE_PAGES läuft immer live)
+Exit 1: im Pflichtlauf ein Fehler; im Live-Lauf ein Befund oder eine Seite ohne Ergebnis.
 """
 import functools
 import http.server
@@ -68,6 +75,8 @@ PAGES = [
     "test_routing_api.html",
     "test_planner.html",
 ]
+LIVE_PAGES = ["test_live_route_weather.html"]   # fragen echte Dienste ab (Open-Meteo); nicht im Pflichtlauf, Aufruf mit --live; laufen in echter Zeit
+OFFLINE_ARGS = ["--proxy-server=direct://", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"]   # nur 127.0.0.1 ist erreichbar (Pflichtlauf)
 REALTIME_PAGES = {"test_routebar.html", "test_route_store.html", "test_route_overlay.html", "test_route_avalanche.html", "test_route_weather.html", "test_dem_tiff.html", "test_dem.html", "test_planner.html"}   # brauchen echte Zeit (IndexedDB läuft in einem eigenen Thread); laufen über scripts/cdp_client.py
 CANDIDATES = [
     os.environ.get("BROWSER", ""),
@@ -105,9 +114,11 @@ def main(argv):
     base = "http://127.0.0.1:%d/scripts/" % server.server_address[1]
     exit_code = 0
     try:
-        for page in [a for a in argv if not a.startswith("--")] or PAGES:
-            print("== " + page)
-            exit_code |= run_page(browser, base + page)
+        pages = [a for a in argv if not a.startswith("--")] or (LIVE_PAGES if "--live" in argv else PAGES)
+        for page in pages:
+            live = page in LIVE_PAGES
+            print("== " + page + ("  (live: echte Dienste, Abweichungen sind Befunde)" if live else ""))
+            exit_code |= run_page(browser, base + page, live)
     finally:
         server.shutdown()
     return exit_code
@@ -115,7 +126,7 @@ def main(argv):
 
 def fetch_dom(browser, url):
     with tempfile.TemporaryDirectory() as profile:
-        cmd = [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--user-data-dir=" + profile,
+        cmd = [browser, "--headless=new", "--disable-gpu", "--no-sandbox", "--no-first-run", "--user-data-dir=" + profile] + OFFLINE_ARGS + [
                "--virtual-time-budget=60000", "--dump-dom", url]
         try:
             out = subprocess.run(cmd, capture_output=True, timeout=120).stdout.decode("utf-8", "replace")
@@ -130,10 +141,10 @@ def fetch_dom(browser, url):
     return html.unescape(m.group(1))
 
 
-def fetch_realtime(browser, url):
+def fetch_realtime(browser, url, block_network=True):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from cdp_client import CDP
-    page = CDP(browser, url)
+    page = CDP(browser, url, block_network=block_network)
     try:
         for _ in range(120):
             time.sleep(0.5)
@@ -146,14 +157,26 @@ def fetch_realtime(browser, url):
         page.close()
 
 
-def run_page(browser, url):
-    out = fetch_realtime(browser, url) if url.rsplit("/", 1)[-1] in REALTIME_PAGES else fetch_dom(browser, url)
+def run_page(browser, url, live=False):
+    name = url.rsplit("/", 1)[-1]
+    if live:
+        out = fetch_realtime(browser, url, block_network=False)   # echte Zeit und echtes Netz
+    else:
+        out = fetch_realtime(browser, url) if name in REALTIME_PAGES else fetch_dom(browser, url)
     if out is None:
+        print("BEFUND: kein Ergebnis" if live else "FEHL: kein Ergebnis")
         return 1
     res = json.loads(out)
+    skipped = 0
     for r in res["results"]:
-        print(("ok   " if r["ok"] else "FEHL ") + r["name"] + ("" if r["ok"] else ": " + r["error"]))
-    print("%d bestanden, %d fehlgeschlagen" % (res["passed"], res["failed"]))
+        if r["ok"] and r.get("skipped"):
+            skipped += 1
+            print("übersp. " + r["name"])
+        elif r["ok"]:
+            print("ok   " + r["name"])
+        else:
+            print(("BEFUND " if live else "FEHL ") + r["name"] + ": " + r["error"])
+    print("%d bestanden, %d %s%s" % (res["passed"] - skipped, res["failed"], "Befunde" if live else "fehlgeschlagen", ", %d übersprungen" % skipped if skipped else ""))
     return 1 if res["failed"] else 0
 
 

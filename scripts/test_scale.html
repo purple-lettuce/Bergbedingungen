@@ -24,7 +24,7 @@ async function check(w, h, label) {
   var t = label + ': ';
   var f = await openFrame(w, h), win = f.contentWindow, d = f.contentDocument;
   var M = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")"), map = M.map;
-  map.setView([47.26, 11.39], 12); await wait(600);
+  map.setView([47.26, 11.39], 12, { animate: false }); await wait(600);
   var line = d.querySelector('.leaflet-control-scale-line');
   ok(t + 'Maßstab ist vorhanden', !!line);
   var txt = line ? line.textContent.trim() : '';
@@ -43,7 +43,8 @@ async function check(w, h, label) {
       if (b.width && b.height && getComputedStyle(n).visibility !== 'hidden') ok(t + 'keine Überdeckung mit ' + sel, !hit(r, b), JSON.stringify([r, b].map(function (x) { return [x.left, x.top, x.right, x.bottom].map(Math.round); })));
     });
   });
-  var z1 = txt; map.setZoom(15); await wait(500);
+  var z1 = txt; map.setZoom(15, { animate: false });   // ohne Animation und mit Warten auf die Änderung statt auf eine feste Zeit (QA-1: der Headless-Browser zeichnet kaum Bilder)
+  for (var w0 = 0; w0 < 5000 && d.querySelector('.leaflet-control-scale-line').textContent.trim() === z1; w0 += 100) await wait(100);
   ok(t + 'Maßstab folgt dem Zoom (Zoom 12 und 15 zeigen verschiedene Werte)', d.querySelector('.leaflet-control-scale-line').textContent.trim() !== z1, z1 + ' -> ' + d.querySelector('.leaflet-control-scale-line').textContent.trim());
   f.remove();
 }

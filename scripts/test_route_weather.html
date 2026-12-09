@@ -4,7 +4,7 @@
 <pre id="result">läuft …</pre>
 <script type="module">
 // Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
-// Das Netzwerk wird durch eine Attrappe ersetzt; nur der letzte Test fragt Open-Meteo wirklich ab und meldet "übersprungen", wenn es kein Netz gibt.
+// Das Netzwerk wird durch eine Attrappe ersetzt, es gibt keinen echten Abruf. Der Test gegen den echten Dienst liegt in scripts/test_live_route_weather.html (QA-1, nur mit --live).
 import * as W from '../js/weather_api.js';
 import * as R from '../js/route_weather.js';
 import { parseGpx } from '../js/gpx.js';
@@ -219,22 +219,6 @@ test('Zwischenspeicher: begrenzt auf CACHE_MAX Einträge; leere Punktliste ruft 
   eq(f.calls.length, 0);
   for (var i = 0; i < R.CACHE_MAX + 5; i++) await R.loadRouteWeather([{ role: 'start', km: 0, lat: 40 + i / 100, lon: 10, ele: null }], { fetchFn: f, now: t });
   eq(R.weatherCacheSize(), R.CACHE_MAX);
-});
-
-// Echter Abruf (Open-Meteo), nur wenn das Netz erreichbar ist
-test('Echter Abruf: zwei Orte in einer Abfrage', async function () {
-  R.clearWeatherCache();
-  var res;
-  try { res = await R.loadRouteWeather([{ role: 'start', km: 0, lat: 47.4, lon: 11.1, ele: null }, { role: 'end', km: 5, lat: 46.9, lon: 11.4, ele: null }], { now: Date.now() }); }
-  catch (e) { currentName = 'Echter Abruf: übersprungen (' + e.message + ')'; return; }
-  if (res.every(function (r) { return r.state === 'failed'; })) { currentName = 'Echter Abruf: übersprungen (kein Netz: ' + res[0].error + ')'; return; }
-  res.forEach(function (r) {
-    if (r.state !== 'ok') throw new Error('Ort fehlgeschlagen: ' + r.error);
-    var f = r.forecast;
-    if (typeof f.temperature !== 'number' || typeof f.wind !== 'number' || typeof f.gust !== 'number' || f.days.length < 1) throw new Error('unvollständig');
-    if (f.freezingLevel == null) throw new Error('keine Nullgradgrenze');
-  });
-  currentName = 'Echter Abruf: 2 Orte, Stand ' + res[0].forecast.time + ', ' + Math.round(res[0].forecast.temperature) + ' °C';
 });
 
 (async function () {

@@ -154,7 +154,8 @@ Sofort aktualisieren: Reiter **Actions** → Workflow wählen → **Run workflow
 | `fetch_protected_areas.py`, `fetch_protected_area_details_v2.py`, `fetch_wildlife.py`, `wildlife_lookup.py`, `build_geojson.py` | Schutzgebiets-Pipeline (siehe Abschnitt Schutzgebiete) |
 | `avalanche_providers.py`, `avalanche_sources.py`, `avalanche_model.py`, `avalanche_schema.py`, `fetch_avalanche.py` | Lawinen-Framework: Provider je Quelle, Registry, Standardmodell, GeoJSON-Schema, Pipeline |
 | `test_*.py` | Python-Tests der Pipelines |
-| `test_*.html`, `run_js_tests.py` | JavaScript-Tests im Headless-Browser; `run_js_tests.py` führt alle Testseiten aus seiner Liste `PAGES` aus |
+| `test_*.html`, `run_js_tests.py` | JavaScript-Tests im Headless-Browser; `run_js_tests.py` führt alle Testseiten aus seiner Liste `PAGES` aus (Pflichtlauf, Netz gesperrt); mit `--live` die Seiten aus `LIVE_PAGES` |
+| `test_live_route_weather.html` | Live-Test: echter Abruf bei Open-Meteo (nur mit `--live`, Abweichungen sind Befunde, ohne Netz übersprungen) |
 | `cdp_client.py` | minimaler Chrome-DevTools-Client (nur Standardbibliothek) für Tests mit echter Zeit und für die Messskripte |
 | `make_dem_fixtures.py` | erzeugt die GeoTIFF-Testdateien in `scripts/fixtures/dem/` neu |
 | `messung_tourenplaner.py` | Echtlauf des Tourenplaners mit echtem Routing, Höhenmodell und echten Maus- und Touch-Ereignissen; erzeugt die Tourenplaner-Screenshots |
@@ -311,7 +312,13 @@ Tests:
 python scripts/run_js_tests.py --require-browser
 ```
 
-führt alle JavaScript-Testseiten in Chrome oder Edge (headless) aus; ohne `--require-browser` wird der Lauf übersprungen, wenn kein Browser gefunden wird. Einzelne Seiten: Dateinamen anhängen. Die Python-Tests liegen als `scripts/test_*.py` daneben.
+führt alle JavaScript-Testseiten in Chrome oder Edge (headless) aus; ohne `--require-browser` wird der Lauf übersprungen, wenn kein Browser gefunden wird. Einzelne Seiten: Dateinamen anhängen. Der Pflichtlauf sperrt das Netz (nur `127.0.0.1` ist erreichbar) und muss ohne Netz grün sein. Prüfungen gegen echte Dienste laufen getrennt:
+
+```
+python scripts/run_js_tests.py --require-browser --live
+```
+
+führt die Seiten aus `LIVE_PAGES` mit echtem Netz aus; Abweichungen erscheinen als BEFUND (kein Fehler im Code, sondern ein Hinweis für die Arbeitsliste), ohne erreichbaren Dienst als „übersprungen“. Die Python-Tests liegen als `scripts/test_*.py` daneben.
 
 Ablauf je Arbeitspaket: [docs/WORKFLOW.md](docs/WORKFLOW.md). Verbindliche Regeln (Sprache, Qualität, Dokumentation): [.github/copilot-instructions.md](.github/copilot-instructions.md).
 
