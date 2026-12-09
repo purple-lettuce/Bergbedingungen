@@ -1,0 +1,40 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Live-Test Wetter entlang der Route (echter Abruf bei Open-Meteo, QA-1)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Live-Test, kein Pflichtlauf: Läuft nur mit python scripts/run_js_tests.py --require-browser --live (echte Zeit, echtes Netz).
+// Fragt Open-Meteo wirklich ab (aus scripts/test_route_weather.html verschoben, Prüfungen unverändert). Die Seite zeigt, ob der echte Dienst
+// das liefert, was die App erwartet; eine Abweichung ist ein Befund (Paket in der Arbeitsliste der Roadmap), kein Fehler im Code.
+// Ohne erreichbaren Dienst gilt die Prüfung als übersprungen (Ergebnis mit skipped: true), nie als bestanden.
+// Bekannter Befund (06.12.2026, WX-1): Die Antwort des GeoSphere-Modells enthält keine Nullgradgrenze.
+import * as R from '../js/route_weather.js';
+
+var results = [], queue = [], currentName = null, currentSkip = false;
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function skip(name) { currentName = name; currentSkip = true; }
+
+test('Echter Abruf: zwei Orte in einer Abfrage', async function () {
+  R.clearWeatherCache();
+  var res;
+  try { res = await R.loadRouteWeather([{ role: 'start', km: 0, lat: 47.4, lon: 11.1, ele: null }, { role: 'end', km: 5, lat: 46.9, lon: 11.4, ele: null }], { now: Date.now() }); }
+  catch (e) { skip('Echter Abruf: übersprungen (' + e.message + ')'); return; }
+  if (res.every(function (r) { return r.state === 'failed'; })) { skip('Echter Abruf: übersprungen (kein Netz: ' + res[0].error + ')'); return; }
+  res.forEach(function (r) {
+    if (r.state !== 'ok') throw new Error('Ort fehlgeschlagen: ' + r.error);
+    var f = r.forecast;
+    if (typeof f.temperature !== 'number' || typeof f.wind !== 'number' || typeof f.gust !== 'number' || f.days.length < 1) throw new Error('unvollständig');
+    if (f.freezingLevel == null) throw new Error('keine Nullgradgrenze');
+  });
+  currentName = 'Echter Abruf: 2 Orte, Stand ' + res[0].forecast.time + ', ' + Math.round(res[0].forecast.temperature) + ' °C';
+});
+
+(async function () {
+  for (var t of queue) {
+    currentName = null; currentSkip = false;
+    try { await t.fn(); results.push({ name: currentName || t.name, ok: true, skipped: currentSkip }); } catch (e) { results.push({ name: t.name, ok: false, error: String(e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results });
+})();
+</script>

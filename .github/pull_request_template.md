@@ -14,8 +14,8 @@ Abnahmekriterien aus der Arbeitsliste, je Punkt erfüllt oder nicht, mit Beleg (
 
 # Tests
 
-- [ ] `python scripts/run_js_tests.py --require-browser` grün (bekannte Netzbefunde aus QA-1 ausgenommen)
-- [ ] neue Testseiten in `scripts/run_js_tests.py` eingetragen
+- [ ] `python scripts/run_js_tests.py --require-browser` grün (Pflichtlauf, ohne Netz)
+- [ ] neue Testseiten in `scripts/run_js_tests.py` eingetragen (Prüfungen gegen echte Dienste nur in `LIVE_PAGES`)
 - [ ] im Browser geprüft: Desktop, mobil, hell, dunkel (falls Oberfläche betroffen)
 
 # Dokumentation (docs/WORKFLOW.md)
