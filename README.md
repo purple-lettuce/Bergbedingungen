@@ -153,6 +153,7 @@ Sofort aktualisieren: Reiter **Actions** → Workflow wählen → **Run workflow
 | `fetch_closures.py` | Sperrungen und Hinweise abrufen |
 | `fetch_protected_areas.py`, `fetch_protected_area_details_v2.py`, `fetch_wildlife.py`, `wildlife_lookup.py`, `build_geojson.py` | Schutzgebiets-Pipeline (siehe Abschnitt Schutzgebiete) |
 | `avalanche_providers.py`, `avalanche_sources.py`, `avalanche_model.py`, `avalanche_schema.py`, `fetch_avalanche.py` | Lawinen-Framework: Provider je Quelle, Registry, Standardmodell, GeoJSON-Schema, Pipeline |
+| `geo_simplify.py` | Vereinfachung der Geometrien für die Anzeige (Douglas-Peucker, Rundung auf 5 Nachkommastellen); von `build_geojson.py` und `fetch_closures.py` genutzt |
 | `test_*.py` | Python-Tests der Pipelines |
 | `test_*.html`, `run_js_tests.py` | JavaScript-Tests im Headless-Browser; `run_js_tests.py` führt alle Testseiten aus seiner Liste `PAGES` aus (Pflichtlauf, Netz gesperrt); mit `--live` die Seiten aus `LIVE_PAGES` |
 | `test_live_route_weather.html` | Live-Test: echter Abruf bei Open-Meteo (nur mit `--live`, Abweichungen sind Befunde, ohne Netz übersprungen) |
@@ -271,6 +272,8 @@ build_geojson.py                    alles zusammenführen -> data/protected_area
 **Regeln** werden mit dem ausgeschriebenen Text der API übernommen (`text_de`, sonst `text`, sonst `text_en`), wichtige Regeln (`is_important`) zuerst, ohne Doppelte, höchstens 8 je Gebiet, saisonale Regeln mit Zeitraum (z. B. „01.12.–30.04.“). Regeln ohne Text werden ausgelassen, weil sich aus Aktivität und Bedingungen allein nicht sicher ableiten lässt, ob etwas erlaubt oder verboten ist.
 
 **Kompakte Datei:** Namen, Arten und Regeltexte stehen einmal in Tabellen am Ende der GeoJSON-Datei (`wildlife_names`, parallel `wildlife_types`, und `rule_texts`), die Gebiete verweisen per Index darauf (`properties.w`, `properties.r`). Interne IDs gelangen nicht in die Datei.
+
+**Vereinfachte Geometrie:** `build_geojson.py` und `fetch_closures.py` lassen Stützpunkte weg, die weniger als 3 m von der vereinfachten Linie entfernt sind, und runden auf 5 Nachkommastellen (etwa 1 m). Eigenschaften, Namen und Texte bleiben unverändert (Verfahren und Messung: [docs/METHODEN.md](docs/METHODEN.md), Abschnitt „Datenmenge der Anzeigedaten“).
 
 **Daten erzeugen:** Reiter **Actions** → **Schutzgebiete aktualisieren** → **Run workflow** (dauert länger, weil jedes Gebiet einzeln abgefragt wird; das Ergebnis wird als Commit gespeichert). Lokal: die Skripte in der oben stehenden Reihenfolge ausführen. `fetch_wildlife.py` liest das OpenAPI-Schema der API als YAML (Python-Paket `pyyaml`); ohne lesbares Schema fragt es den bekannten Endpunkt `/protected-entities` ab und lässt eine vorhandene Namensdatei unverändert, wenn ein Lauf keine Namen liefert. Tests: `python scripts/test_build_geojson.py`, `python scripts/test_fetch_wildlife.py`.
 

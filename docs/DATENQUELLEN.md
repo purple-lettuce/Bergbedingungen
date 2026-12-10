@@ -120,7 +120,26 @@ Nicht dargestellt, weil keine belastbare Grundlage existiert:
 - Hohe Entpackgröße (21,7 MB) belastet Speicher und Rechenzeit auf dem Handy zusätzlich; die Parse- und Zeichenzeit der GeoJSON ist hier nicht getrennt gemessen.
 - Layout-Verschiebung ist unkritisch (unter 0,1).
 
-Folgepakete: PF-2 (Datenmenge der Schutzgebiete und Sperrungen), PF-3 (Startreihenfolge und Skriptkette) in der Arbeitsliste der Roadmap.
+Folgepakete: PF-2 (Datenmenge der Schutzgebiete und Sperrungen, unten gemessen), PF-3 (Startreihenfolge und Skriptkette) in der Arbeitsliste der Roadmap.
+
+## Performance nach PF-2 (Messung 10.12.2026)
+
+**Maßnahme:** Geometrie der Schutzgebiete und der Sperrungen vereinfacht (Toleranz 3 m, 5 Nachkommastellen; Verfahren, Grenzen und Fläche in [METHODEN.md](METHODEN.md), Abschnitt „Datenmenge der Anzeigedaten“). Eigenschaften, Lizenz (CC0 1.0, Digitize the Planet e.V.) und Quellenangabe sind unverändert. Die Schutzgebietsdatei hat danach 6,7 statt 16,6 MB (entpackt), 280 439 statt 716 770 Stützpunkte; Sperrungen 2,0 statt 5,1 MB (entpackt).
+
+**Methode.** Wie PF-1 (CDP-Client, Edge, ohne Zwischenspeicher, frisches Profil, drei Läufe, Profile Desktop und Mobil mit Drosselung), aber gegen einen lokalen Server mit Gzip (Stufe 6) statt gegen GitHub Pages; vorher (Stand `main` nach PR #120) und nachher am selben Tag mit demselben Server, damit der Vergleich nur die Daten ändert. Die Zeiten sind deshalb nicht mit der Tabelle oben vergleichbar (Gzip-Stufe, Kachelserver, Reihenfolge der Antworten). Kartenkacheln kommen von OpenStreetMap. Zeiten sind Mediane, in Sekunden seit Beginn der Navigation.
+
+| Kennzahl | Desktop vorher | Desktop nachher | Mobil vorher | Mobil nachher |
+|---|---|---|---|---|
+| Übertragen von der eigenen Seite | 6,48 MB | 2,70 MB (−58 %) | 6,48 MB | 2,70 MB (−58 %) |
+| Schutzgebiete (komprimiert) | 4,82 MB | 1,80 MB | 4,82 MB | 1,80 MB |
+| Sperrungen (komprimiert) | 1,29 MB | 0,52 MB | 1,29 MB | 0,52 MB |
+| Schutzgebiete fertig | 7,6 s | 3,9 s | 37,6 s | 18,2 s |
+| Sperrungen fertig | 4,4 s | 2,7 s | 19,5 s | 11,7 s |
+| LCP | 2,1 s | 1,9 s | 6,8 s | 6,8 s |
+| Load | 2,2 s | 1,9 s | 6,8 s | 6,8 s |
+| DOMContentLoaded | 1,4 s | 1,1 s | 4,7 s | 4,7 s |
+
+**Ergebnis und Grenze.** Die Datenmenge sinkt um 58 %, die Schutzgebiete erscheinen mobil nach 18 statt 38 s. LCP und Load ändern sich mobil nicht: Sie hängen an der Skriptkette (PF-3), nicht an den Daten. 18 s bis zu den Schutzgebieten auf Slow 4G sind weiter lang; ein weiterer Schritt wäre Aufteilung in Kacheln mit Nachladen im Kartenausschnitt (als eigenes Paket, falls nach PF-3 die Wartezeit der Schutzgebiete weiter stört). `data/closures.json` wird bei jedem Lauf des Workflows `update-data.yml` neu erzeugt und ist erst nach dem nächsten Lauf nach dem Merge vereinfacht; die Zahlen oben beruhen auf einer gleichwertigen Umrechnung der bisherigen Datei.
 
 ---
 
