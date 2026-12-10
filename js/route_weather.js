@@ -3,7 +3,8 @@
 //
 // Stützpunkte: Start, Ziel, höchster Punkt (nur mit Höhen in der Route) und gleichmäßig verteilte Zwischenpunkte, höchstens MAX_POINTS;
 // etwa alle TARGET_SPACING_KM ein Punkt. Datenschutz: Die Koordinaten werden vor dem Abruf auf ROUND_DECIMALS Nachkommastellen gerundet
-// (rund 1 km); nur diese gerundeten Punkte gehen an Open-Meteo, nie der Streckenverlauf, und alle Punkte einer Route in einer Abfrage.
+// (rund 1 km); nur diese gerundeten Punkte gehen an Open-Meteo, nie der Streckenverlauf, und alle Punkte einer Route in einer Abfrage
+// (beim GeoSphere-Modell folgt eine zweite Abfrage derselben Punkte nur für die Nullgradgrenze, siehe weather_api.js).
 // Zwischenspeicher: je gerundetem Punkt und Stunde (UTC), höchstens CACHE_MAX Einträge, nur für diese Sitzung (kein Speichern im Browser).
 // Es gibt nur "jetzt" und die Tageswerte; Prognosen für eine Startzeit sind ein späteres Paket.
 

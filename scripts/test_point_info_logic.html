@@ -59,6 +59,19 @@ test('weatherView: vorhandene Werte, gerundet, mit deutscher Beschriftung', func
   eq([v.state, v.temp, v.desc, v.stand], ['ok', '-2 °C', 'Leichter Schneefall', 'Stand 12:30 Uhr']);
   eq(v.rows, [['Gefühlt', '-8 °C'], ['Wind / Böen', '14 / 39 km/h'], ['Niederschlag', '0,2 mm'], ['Nullgradgrenze', '1520 m']]);
 });
+test('weatherView (WX-1): beim GeoSphere-Modell eigene Zeile Schneefallgrenze, nie als Nullgradgrenze; Quellenzeile nennt das Modell der Nullgradgrenze', function () {
+  var geo = Object.assign({}, FC, { source: 'geosphere', freezingLevel: 1390, freezingSource: 'open-meteo', snowfallLevel: 744 });
+  var v = weatherView(geo);
+  eq(v.rows.slice(-2), [['Nullgradgrenze', '1390 m'], ['Schneefallgrenze', '740 m']]);
+  eq(v.source, 'GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo; Nullgradgrenze: Standardmodell Open-Meteo');
+  var noFreeze = weatherView(Object.assign({}, geo, { freezingLevel: null, freezingSource: null }));
+  eq(noFreeze.rows.slice(-2), [['Nullgradgrenze', '–'], ['Schneefallgrenze', '740 m']]);   // die Schneefallgrenze ersetzt die fehlende Nullgradgrenze nicht
+  eq(noFreeze.source, 'GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo');
+  eq(weatherView(Object.assign({}, geo, { snowfallLevel: null })).rows.slice(-1), [['Schneefallgrenze', '–']]);
+  var std = weatherView(Object.assign({}, FC, { source: 'open-meteo', freezingSource: 'open-meteo', snowfallLevel: 700 }));
+  eq(std.rows.some(function (r) { return r[0] === 'Schneefallgrenze'; }), false);   // ohne GeoSphere-Modell keine Schneefallgrenze
+  eq(std.source, 'Open-Meteo');
+});
 test('weatherView: fehlende Werte erscheinen als „–“, nichts wird erfunden', function () {
   var v = weatherView({ time: null, temperature: null, apparent: null, precipitation: null, wind: null, gust: null, code: null, freezingLevel: null, days: [] });
   eq([v.temp, v.desc, v.stand], ['–', '', '']);

@@ -52,6 +52,8 @@ function coordsOf(url) {
   var lat = /latitude=([^&]+)/.exec(url)[1].split(','), lon = /longitude=([^&]+)/.exec(url)[1].split(',');
   return lat.map(function (v, i) { return { lat: +v, lon: +lon[i] }; });
 }
+function mainCalls(f) { return f.calls.filter(function (u) { return /current=/.test(u); }); }      // Hauptabfragen (Wetter)
+function freezeCalls(f) { return f.calls.filter(function (u) { return !/current=/.test(u); }); }   // Zusatzabfragen der Nullgradgrenze (WX-1)
 function echoFetch() {   // antwortet je Ort mit einer Antwort; bei einem Ort ein Objekt, sonst eine Liste (wie die echte Schnittstelle)
   return fakeFetch(function (url) {
     var pts = coordsOf(url).map(function (p) { return apiBody(p.lat, p.lon); });
@@ -88,7 +90,7 @@ test('fetchForecasts: ein Ort (Objekt) und mehrere Orte (Liste), gleiche Reihenf
   eq(one[0].temperature, 0.4);
   var many = await W.fetchForecasts([{ lat: 47, lon: 11 }, { lat: 46, lon: 12 }], { fetchFn: f, forecastDays: 1 });
   eq(many.length, 2);
-  eq(f.calls.length, 2);   // je Aufruf genau eine Abfrage
+  eq([mainCalls(f).length, freezeCalls(f).length], [2, 2]);   // je Aufruf eine Hauptabfrage und (GeoSphere-Gebiet) eine Zusatzabfrage der Nullgradgrenze
   var partial = await W.fetchForecasts([{ lat: 47, lon: 11 }, { lat: 46, lon: 12 }], { fetchFn: fakeFetch(function () { return okJson([apiBody(47, 11), { error: true, reason: 'x' }]); }) });
   eq([partial[0] !== null, partial[1]], [true, null]);
 });
@@ -109,7 +111,7 @@ test('GeoSphere (UX10a): Gebiet, Modellwahl nur wenn alle Punkte im Gebiet liege
 
 test('fetchForecasts mit GeoSphere: im Gebiet mit Modell und Quelle geosphere, außerhalb Standardmodell, Ausfall des Modells fällt zurück', async function () {
   var f = echoFetch(), a = await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: f });
-  eq([f.calls.length, /models=geosphere_seamless/.test(f.calls[0]), a[0].source], [1, true, 'geosphere']);
+  eq([f.calls.length, /models=geosphere_seamless/.test(f.calls[0]), /models=/.test(f.calls[1]), a[0].source], [2, true, false, 'geosphere']);   // Hauptabfrage mit Modell, Zusatzabfrage ohne
   var g = echoFetch(), b = await W.fetchForecasts([{ lat: 53, lon: 11 }], { fetchFn: g });
   eq([g.calls.length, /models=/.test(g.calls[0]), b[0].source], [1, false, 'open-meteo']);
   var h = echoFetch(), c = await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: h, model: null });
@@ -175,14 +177,15 @@ test('Zwischenspeicher: eine Abfrage für alle Orte, danach alles aus dem Speich
   var f = echoFetch();
   var t = Date.UTC(2026, 10, 16, 20, 20);
   var first = await R.loadRouteWeather(pts, { fetchFn: f, now: t });
-  eq(f.calls.length, 1);
-  eq(coordsOf(f.calls[0]).length, pts.length);
+  eq([mainCalls(f).length, freezeCalls(f).length], [1, 1]);   // alle Orte in einer Hauptabfrage und einer Zusatzabfrage
+  eq(coordsOf(mainCalls(f)[0]).length, pts.length);
+  eq(coordsOf(freezeCalls(f)[0]), coordsOf(mainCalls(f)[0]));   // Zusatzabfrage mit denselben gerundeten Punkten
   eq(first.every(function (r) { return r.state === 'ok' && !r.cached && r.forecast.temperature === 0.4; }), true);
   var second = await R.loadRouteWeather(pts, { fetchFn: f, now: t + 30 * 60 * 1000 });   // gleiche Stunde (20 Uhr UTC)
-  eq(f.calls.length, 1);
+  eq(f.calls.length, 2);
   eq(second.every(function (r) { return r.cached; }), true);
   await R.loadRouteWeather(pts, { fetchFn: f, now: t + 50 * 60 * 1000 });               // 21:10 UTC: neue Stunde
-  eq(f.calls.length, 2);
+  eq(f.calls.length, 4);
 });
 
 test('Zwischenspeicher: nur fehlende Orte werden abgefragt', async function () {
@@ -190,8 +193,9 @@ test('Zwischenspeicher: nur fehlende Orte werden abgefragt', async function () {
   var all = R.pickPoints(makeRoute(47, 47.18, 0.0005, null)), f = echoFetch(), t = Date.UTC(2026, 10, 16, 12);
   await R.loadRouteWeather(all.slice(0, 2), { fetchFn: f, now: t });
   var res = await R.loadRouteWeather(all, { fetchFn: f, now: t });
-  eq(f.calls.length, 2);
-  eq(coordsOf(f.calls[1]).length, all.length - 2);
+  eq(mainCalls(f).length, 2);
+  eq(coordsOf(mainCalls(f)[1]).length, all.length - 2);
+  eq(coordsOf(freezeCalls(f)[1]).length, all.length - 2);
   eq(res.map(function (r) { return r.cached; }), all.map(function (_, i) { return i < 2; }));
   eq(res.every(function (r) { return r.state === 'ok'; }), true);
 });
@@ -210,6 +214,85 @@ test('Fehlerfälle: HTTP-Fehler, Netzwerkfehler, einzelner unbrauchbarer Ort; ni
   var retry = await R.loadRouteWeather(pts, { fetchFn: echoFetch(), now: t });
   eq(retry.every(function (r) { return r.state === 'ok'; }), true);
   eq(retry.filter(function (r) { return r.cached; }).length, pts.length - 1);
+});
+
+// ---------- WX-1: Nullgradgrenze aus dem Standardmodell, Schneefallgrenze aus C-LAEF (Entscheidung E29), gespeicherte Antworten, kein Netz ----------
+// Stundenwerte aus den gemessenen Antworten von Open-Meteo vom 09.12.2026 (Innsbruck, 47.2654 / 11.3948, forecast_days=1, Stand 11:30):
+// `geosphere_seamless` liefert snowfall_height, aber freezing_level_height nur als null; das Standardmodell (best_match) liefert beide. Die übrigen aktuellen Werte sind Testwerte.
+var HOURS = []; for (var hh = 0; hh < 24; hh++) HOURS.push('2026-12-09T' + String(hh).padStart(2, '0') + ':00');
+var SNOW_GEO = [440, 450, 480, 540, 410, 540, 580, 590, 610, 700, 720, 740, 800, 980, 1060, 1040, 890, 850, 900, 940, 960, 990, 1040, 1050];
+var FREEZE_STD = [1310, 1320, 1320, 1300, 1350, 1350, 1340, 1340, 1320, 1290, 1330, 1390, 1500, 1510, 1500, 1450, 1440, 1440, 1430, 1390, 1430, 1410, 1430, 1420];
+function nulls() { return HOURS.map(function () { return null; }); }
+function geoBody() {   // Hauptabfrage mit Modell (nur snowfall_height angefragt; das Feld freezing_level_height fehlt in der Antwort)
+  return { latitude: 47.268, longitude: 11.3902, elevation: 588, current: { time: '2026-12-09T11:30', temperature_2m: 2.6, apparent_temperature: -0.4, precipitation: 0.1, wind_speed_10m: 9.4, wind_gusts_10m: 22.7, weather_code: 3 },
+    hourly: { time: HOURS, snowfall_height: SNOW_GEO }, daily: { time: ['2026-12-09'], weather_code: [3], temperature_2m_max: [4], temperature_2m_min: [1], precipitation_sum: [0.8], wind_gusts_10m_max: [31] } };
+}
+function stdFreezeBody() { return { latitude: 47.268, longitude: 11.3902, elevation: 588, hourly: { time: HOURS, freezing_level_height: FREEZE_STD } }; }   // Zusatzabfrage ohne Modell
+
+test('WX-1 Adressen: mit Modell snowfall_height, ohne Modell freezing_level_height, Zusatzabfrage nur Nullgradgrenze ohne Modell mit denselben Koordinaten', function () {
+  var p = [{ lat: 47.26543, lon: 11.39485 }, { lat: 46.9, lon: 11.4 }];
+  var geo = W.forecastUrl(p, 1, 'geosphere_seamless'), std = W.forecastUrl(p, 1), z = W.freezingUrl(p, 1);
+  eq([/hourly=snowfall_height&/.test(geo), /freezing_level_height/.test(geo)], [true, false]);
+  eq([/hourly=freezing_level_height&/.test(std), /snowfall_height/.test(std)], [true, false]);
+  eq([/hourly=freezing_level_height&timezone=auto&forecast_days=1$/.test(z), /models=|current=|daily=/.test(z)], [true, false]);
+  eq(/latitude=47\.2654,46\.9000&longitude=11\.3948,11\.4000/.test(z), true);
+  eq(/latitude=47\.2654,46\.9000&longitude=11\.3948,11\.4000/.test(geo), true);
+});
+
+test('WX-1 parseForecast: Schneefallgrenze zur aktuellen Stunde; fehlende Werte null, nie 0', function () {
+  var p = W.parseForecast(geoBody());
+  eq([p.snowfallLevel, p.freezingLevel], [740, null]);   // 11:30 gehört zur Stunde 11 Uhr
+  var q = W.parseForecast(Object.assign(geoBody(), { hourly: { time: HOURS, snowfall_height: nulls(), freezing_level_height: nulls() } }));
+  eq([q.snowfallLevel, q.freezingLevel], [null, null]);
+  eq(W.parseForecast(apiBody(47, 11)).snowfallLevel, null);   // Antwort ohne snowfall_height
+});
+
+test('WX-1 fetchForecasts mit gespeicherter Antwort: C-LAEF für Wetter und Schneefallgrenze, Nullgradgrenze aus dem Standardmodell mit Kennzeichnung', async function () {
+  var f = fakeFetch(function (url) { return okJson(/models=geosphere_seamless/.test(url) ? geoBody() : stdFreezeBody()); });
+  var d = (await W.fetchForecasts([{ lat: 47.2654, lon: 11.3948 }], { fetchFn: f, forecastDays: 1 }))[0];
+  eq([f.calls.length, /models=geosphere_seamless/.test(f.calls[0]), /models=/.test(f.calls[1])], [2, true, false]);
+  eq(coordsOf(f.calls[1]), coordsOf(f.calls[0]));
+  eq([d.source, d.temperature, d.snowfallLevel, d.freezingLevel, d.freezingSource], ['geosphere', 2.6, 740, 1390, 'open-meteo']);
+  eq(W.weatherSourceLine(d), 'GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo; Nullgradgrenze: Standardmodell Open-Meteo');
+  eq(d.freezingLevel === d.snowfallLevel, false);   // zwei getrennte Werte
+});
+
+test('WX-1 mehrere Orte: Zusatzabfrage in einer Abfrage, gleiche Reihenfolge, ein Ort ohne Wert bleibt null', async function () {
+  var f = fakeFetch(function (url) {
+    var n = coordsOf(url).length;
+    if (/models=/.test(url)) return okJson([geoBody(), geoBody()].slice(0, n));
+    var b2 = stdFreezeBody(); b2.hourly.freezing_level_height = nulls();
+    return okJson([stdFreezeBody(), b2].slice(0, n));
+  });
+  var l = await W.fetchForecasts([{ lat: 47.2654, lon: 11.3948 }, { lat: 47.1, lon: 11.2 }], { fetchFn: f });
+  eq(f.calls.length, 2);
+  eq(l.map(function (d) { return [d.freezingLevel, d.freezingSource, d.snowfallLevel]; }), [[1390, 'open-meteo', 740], [null, null, 740]]);
+  eq(W.weatherSourceLine(l[1]), 'GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo');   // ohne Wert kein Hinweis auf das Modell der Nullgradgrenze
+});
+
+test('WX-1 Zusatzabfrage scheitert (HTTP-Fehler, Netzfehler, falsche Anzahl, unlesbar): Wetter bleibt, Nullgradgrenze null, kein Fehler, nie 0', async function () {
+  var ways = [
+    function (url) { return { ok: false, status: 429 }; },
+    function () { throw new TypeError('Failed to fetch'); },
+    function () { return okJson([stdFreezeBody(), stdFreezeBody()]); },
+    function () { return okJson({ error: true, reason: 'x' }); },
+    function () { return { ok: true, status: 200, json: function () { return Promise.reject(new Error('kaputt')); } }; }
+  ];
+  for (var i = 0; i < ways.length; i++) {
+    var way = ways[i];
+    var f = fakeFetch(function (url) { return /models=/.test(url) ? okJson(geoBody()) : way(url); });
+    var d = (await W.fetchForecasts([{ lat: 47.2654, lon: 11.3948 }], { fetchFn: f }))[0];
+    eq([i, d.source, d.temperature, d.snowfallLevel, d.freezingLevel, d.freezingSource], [i, 'geosphere', 2.6, 740, null, null]);
+  }
+});
+
+test('WX-1 Rückfall und Standardmodell: keine Zusatzabfrage, Nullgradgrenze aus der Hauptabfrage, keine Schneefallgrenze', async function () {
+  var k = fakeFetch(function (url) { return /models=/.test(url) ? { ok: false, status: 500 } : okJson(apiBody(47, 11)); });
+  var d = (await W.fetchForecasts([{ lat: 47, lon: 11 }], { fetchFn: k }))[0];
+  eq([k.calls.length, d.source, d.freezingLevel, d.freezingSource, d.snowfallLevel, d.fallback], [2, 'open-meteo', 2020, 'open-meteo', null, 'HTTP 500']);
+  eq(W.weatherSourceLine(d), 'Open-Meteo (GeoSphere-Modell nicht verfügbar: HTTP 500)');   // kein Zusatz zur Nullgradgrenze: dasselbe Modell
+  var g = echoFetch(), o = (await W.fetchForecasts([{ lat: 53, lon: 11 }], { fetchFn: g }))[0];
+  eq([g.calls.length, o.source, o.snowfallLevel, W.weatherSourceLine(o)], [1, 'open-meteo', null, 'Open-Meteo']);
 });
 
 test('Zwischenspeicher: begrenzt auf CACHE_MAX Einträge; leere Punktliste ruft nichts ab', async function () {

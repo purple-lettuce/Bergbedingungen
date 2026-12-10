@@ -4,10 +4,11 @@
 <pre id="result">läuft …</pre>
 <script type="module">
 // Live-Test, kein Pflichtlauf: Läuft nur mit python scripts/run_js_tests.py --require-browser --live (echte Zeit, echtes Netz).
-// Fragt Open-Meteo wirklich ab (aus scripts/test_route_weather.html verschoben, Prüfungen unverändert). Die Seite zeigt, ob der echte Dienst
+// Fragt Open-Meteo wirklich ab (aus scripts/test_route_weather.html verschoben, mit WX-1 um die Schneefallgrenze ergänzt). Die Seite zeigt, ob der echte Dienst
 // das liefert, was die App erwartet; eine Abweichung ist ein Befund (Paket in der Arbeitsliste der Roadmap), kein Fehler im Code.
 // Ohne erreichbaren Dienst gilt die Prüfung als übersprungen (Ergebnis mit skipped: true), nie als bestanden.
-// Bekannter Befund (06.12.2026, WX-1): Die Antwort des GeoSphere-Modells enthält keine Nullgradgrenze.
+// Befund vom 06.12.2026 (Nullgradgrenze fehlte in der Antwort des GeoSphere-Modells) behoben mit WX-1 (E29): Die Nullgradgrenze kommt aus einer Zusatzabfrage beim
+// Standardmodell; zusätzlich muss beim GeoSphere-Modell die Schneefallgrenze (snowfall_height) in der Antwort stehen. Fehlt eines davon, ist das ein Befund.
 import * as R from '../js/route_weather.js';
 
 var results = [], queue = [], currentName = null, currentSkip = false;
@@ -25,8 +26,9 @@ test('Echter Abruf: zwei Orte in einer Abfrage', async function () {
     var f = r.forecast;
     if (typeof f.temperature !== 'number' || typeof f.wind !== 'number' || typeof f.gust !== 'number' || f.days.length < 1) throw new Error('unvollständig');
     if (f.freezingLevel == null) throw new Error('keine Nullgradgrenze');
+    if (f.source === 'geosphere' && typeof f.snowfallLevel !== 'number') throw new Error('keine Schneefallgrenze beim GeoSphere-Modell');
   });
-  currentName = 'Echter Abruf: 2 Orte, Stand ' + res[0].forecast.time + ', ' + Math.round(res[0].forecast.temperature) + ' °C';
+  currentName = 'Echter Abruf: 2 Orte, Stand ' + res[0].forecast.time + ', ' + Math.round(res[0].forecast.temperature) + ' °C, Quelle ' + res[0].forecast.source + ', Nullgradgrenze ' + Math.round(res[0].forecast.freezingLevel) + ' m' + (res[0].forecast.source === 'geosphere' ? ', Schneefallgrenze ' + Math.round(res[0].forecast.snowfallLevel) + ' m' : '');
 });
 
 (async function () {

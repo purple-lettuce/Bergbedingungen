@@ -4,7 +4,7 @@
 import { map, el, esc } from './map.js';
 import { setSourceStatus } from './status_bar.js';
 import { weatherStatus } from './status_bar_logic.js';
-import { fetchForecasts, WX_CODES, weatherSourceText } from './weather_api.js';
+import { fetchForecasts, WX_CODES, weatherSourceLine } from './weather_api.js';
 import { fetchNowcast } from './nowcast_api.js';
 
 var wxMarker = null;
@@ -36,7 +36,7 @@ export async function loadWeather(lat, lon, label) {
     if (seq !== wxSeq) { d.nowcast = nowcastFor(lat, lon, seq); return d; }
     var st = weatherStatus(d.time);
     setSourceStatus('weather', st.state, st.text);
-    var fl = d.freezingLevel;
+    var fl = d.freezingLevel, sl = d.snowfallLevel;
     var wd = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
     var days = d.days.map(function (day, i) {
       var dt = new Date(day.date + 'T12:00:00');
@@ -51,9 +51,10 @@ export async function loadWeather(lat, lon, label) {
       '<div class="mr-kv__item"><dt>Gefühlt</dt><dd>' + Math.round(d.apparent) + ' °C</dd></div>' +
       '<div class="mr-kv__item"><dt>Wind / Böen</dt><dd>' + Math.round(d.wind) + ' / ' + Math.round(d.gust) + ' km/h</dd></div>' +
       '<div class="mr-kv__item"><dt>Nullgradgrenze</dt><dd>' + (fl == null ? '–' : Math.round(fl / 10) * 10 + ' m') + '</dd></div>' +
+      (d.source === 'geosphere' ? '<div class="mr-kv__item"><dt>Schneefallgrenze</dt><dd>' + (sl == null ? '–' : Math.round(sl / 10) * 10 + ' m') + '</dd></div>' : '') +
       '<div class="mr-kv__item"><dt>Standorthöhe</dt><dd>' + (d.elevation != null ? Math.round(d.elevation) + ' m' : '–') + '</dd></div>' +
       '</dl><p class="mr-text-sm mr-m-0" id="wx-nowcast" hidden></p><div class="days">' + days + '</div>' +
-      '<p class="mr-text-muted mr-text-sm mr-m-0">Quelle: ' + esc(weatherSourceText(d.source, d.fallback)) + '. Gelände-Höhe laut Wettermodell, kann von der Gipfelhöhe abweichen.</p>';
+      '<p class="mr-text-muted mr-text-sm mr-m-0">Quelle: ' + esc(weatherSourceLine(d)) + '. Gelände-Höhe laut Wettermodell, kann von der Gipfelhöhe abweichen.</p>';
     d.nowcast = nowcastFor(lat, lon, seq);
     return d;
   } catch (e) {

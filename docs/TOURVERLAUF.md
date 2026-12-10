@@ -234,7 +234,7 @@ Aus dem stündlichen Wettermodell (direkte Normalstrahlung `direct_normal_irradi
 ### 4.8 Wetter zur Tourzeit
 
 - Stützpunkte: Start, Ziel, höchster Punkt und weitere so, dass zwischen zwei Punkten höchstens etwa 5 km oder 400 Höhenmeter liegen (höchstens 10); Koordinaten wie heute auf 2 Nachkommastellen gerundet, eine Abfrage.
-- Je Punkt stündliche Reihen für den Tourtag: Temperatur, gefühlte Temperatur, Niederschlag, Schneefall, Bewölkung, Wind und Böen, Wettercode, Strahlung, Nullgradgrenze (oder ihr Fehlen mit Grund, WX-1).
+- Je Punkt stündliche Reihen für den Tourtag: Temperatur, gefühlte Temperatur, Niederschlag, Schneefall, Bewölkung, Wind und Böen, Wettercode, Strahlung, Nullgradgrenze (beim GeoSphere-Modell aus dem Standardmodell von Open-Meteo mit Quellenangabe, Lösung aus WX-1, E29) und Schneefallgrenze (C-LAEF, eigener Wert).
 - Wert an (Kilometer, Zeit): lineare Interpolation in der Zeit zwischen Stundenwerten (Strahlung ist ein Mittel der vorangehenden Stunde) und in Kilometern zwischen den Stützpunkten. Diese Interpolation ist eine Annahme und wird in METHODEN genannt.
 - **Höhe (E26):** Modellwerte gelten für die Höhe des Modellgitters. In den Bergen liegen Route und Gitterpunkt oft Hunderte Meter auseinander (Temperaturunterschied etwa 0,65 K je 100 m, Größenordnung). Die Ansicht nennt Routenhöhe und Modellhöhe nebeneinander; ob zusätzlich auf Routenhöhe umgerechnet wird (Parameter `elevation` von Open-Meteo), entscheidet eine Messung gegen gemessene Werte einer Bergstation in TV-4 (E26): Es werden nur verlässliche Werte gezeigt.
 
@@ -367,7 +367,7 @@ Stand heute und Lücke je Faktor; Lizenzen und Abrufe in [DATENQUELLEN](DATENQUE
 | Sonne, Eigenschatten | eigener Code (Meeus) | Uhrzeit | ein Zeitpunkt je Route | Tourzeit | TV-2 |
 | Bergschatten | Höhenmodell im Umkreis | Uhrzeit | fehlt | Machbarkeit, Umsetzung | RI15h-a, RI15h-b |
 | Wald, Baumhöhe | Kandidaten: ESA WorldCover 2021, CLC+ Backbone 2021, Tree Cover Density, ETH Canopy Height 10 m (CC BY 4.0 laut Produktseite), BEV Land Cover (Lizenz offen) | Jahr | nicht angebunden | Quelle wählen, Abruf ohne Backend | RI15a–e, RI15k |
-| Wetter stündlich | Open-Meteo mit GeoSphere C-LAEF (1 km, 60 h), danach ECMWF | stündlich | nur „jetzt“ | stündliche Reihen, Nullgradgrenze leer | WX-1, TV-4 |
+| Wetter stündlich | Open-Meteo mit GeoSphere C-LAEF (1 km, 60 h), danach ECMWF | stündlich | nur „jetzt“ | stündliche Reihen; Nullgradgrenze wie in WX-1 aus dem Standardmodell | TV-4 |
 | Strahlung | C-LAEF Globalstrahlung, direkte Strahlung über Trennmodell | stündlich | fehlt | Rechnung auf den Hang | TV-6 |
 | Lawinenlage | Euregio (Tirol), Kärnten produktiv; Salzburg, Steiermark, Oberösterreich, Vorarlberg registriert, ohne Daten; Niederösterreich nicht erfasst | Datum, Tageszeit | Stufe je Abschnitt nach Höhe | fünf Bundesländer, Tageszeit, Gültigkeit | LA-2, TV-7 |
 | Schutzgebiete | Digitize the Planet (CC0), Datei ohne Erstellungsdatum | Saison unklar | Schnitt mit der Route | Abdeckung gegen amtliche Daten, Datenstand, Saison | AT-4, DS-1 |

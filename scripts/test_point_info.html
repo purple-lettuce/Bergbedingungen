@@ -44,9 +44,9 @@ function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.rou
   function text() { var p = pop(); return p ? p.textContent : ''; }
 
   // Open-Meteo ersetzen: zählt Abfragen, kann verzögert oder fehlerhaft antworten
-  var ncCount = 0, ncMode = 'dry', wxCount = 0, wxMode = 'ok', wxGate = null, origFetch = win.fetch.bind(win);
+  var ncCount = 0, ncMode = 'dry', wxCount = 0, fzCount = 0, wxMode = 'ok', wxGate = null, origFetch = win.fetch.bind(win);
   var FCBODY = { elevation: 1900, current: { time: '2026-12-01T12:30', temperature_2m: 3.4, apparent_temperature: 0.6, precipitation: 0.2, wind_speed_10m: 12.2, wind_gusts_10m: 30.4, weather_code: 2 },
-    hourly: { time: ['2026-12-01T12:00'], freezing_level_height: [2104] }, daily: { time: ['2026-12-01'], temperature_2m_max: [5], temperature_2m_min: [-1], precipitation_sum: [0.4], wind_gusts_10m_max: [40], weather_code: [2] } };
+    hourly: { time: ['2026-12-01T12:00'], freezing_level_height: [2104], snowfall_height: [1450] }, daily: { time: ['2026-12-01'], temperature_2m_max: [5], temperature_2m_min: [-1], precipitation_sum: [0.4], wind_gusts_10m_max: [40], weather_code: [2] } };
   win.fetch = function (url) {
     if (/dataset\.api\.hub\.geosphere\.at/.test(String(url))) {   // Nowcast (UX10b): Attrappe, Zustand über ncMode
       ncCount++;
@@ -55,7 +55,7 @@ function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.rou
       return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve({ timestamps: mm.map(function (_, i) { return new Date(base + i * 900000).toISOString(); }), features: [{ properties: { parameters: { rr: { data: mm } } } }] }); } });
     }
     if (!/open-meteo/.test(String(url))) return origFetch(url);
-    wxCount++;
+    if (/current=/.test(String(url))) wxCount++; else fzCount++;   // Hauptabfrage (Wetter) und Zusatzabfrage der Nullgradgrenze (WX-1) getrennt zählen
     return (wxGate || Promise.resolve()).then(function () { return wxMode === 'ok' ? { ok: true, json: function () { return Promise.resolve(FCBODY); } } : { ok: false, status: 500 }; });
   };
   map.setView([47.2, 11.4], 12, { animate: false });
@@ -82,10 +82,11 @@ function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.rou
   ok('spät eintreffendes Ergebnis des ersten Klicks überschreibt das zweite Popup nicht', /47,15000° N/.test(text()) && /1\.234 m/.test(text()));
 
   // Wetter im Popup
-  wxCount = 0; ncCount = 0; click(47.21, 11.41); await wait(700);
+  wxCount = 0; fzCount = 0; ncCount = 0; click(47.21, 11.41); await wait(700);
   ok('Wetter erscheint im Popup: Temperatur, Zustand, Wind, Niederschlag, Nullgradgrenze, Stand', /3 °C/.test(text()) && /Wolkig/.test(text()) && /12 \/ 30 km\/h/.test(text()) && /0,2 mm/.test(text()) && /2100 m/.test(text()) && /Stand 12:30/.test(text()), text());
   ok('Reihenfolge der Abschnitte: Koordinaten, Höhe, Wetter', text().indexOf('Breite') < text().indexOf('Höhe') && text().indexOf('Höhe') < text().indexOf('Wetter'), text());
-  ok('Klick löst genau eine Wetterabfrage aus (Popup und Wetterkarte teilen sie)', wxCount === 1, String(wxCount));
+  ok('Klick löst genau eine Wetterabfrage und eine Zusatzabfrage der Nullgradgrenze aus (Popup und Wetterkarte teilen sie)', wxCount === 1 && fzCount === 1, wxCount + ' / ' + fzCount);
+  ok('WX-1: Nullgradgrenze und Schneefallgrenze als getrennte Zeilen im Popup, Quelle nennt das Modell der Nullgradgrenze', /Nullgradgrenze\s*2100 m/.test(text()) && /Schneefallgrenze\s*1450 m/.test(text()) && /Nullgradgrenze: Standardmodell Open-Meteo/.test(text()), text());
   ok('Quelle im Popup: GeoSphere über Open-Meteo (Punkt in Österreich)', /GeoSphere Austria \(C-LAEF, 1 km\) über Open-Meteo/.test(text()), text());
   ok('Nowcast: trocken, im Popup und in der Wetterkarte, eine Nowcast-Abfrage je Klick', /Kein Niederschlag in den nächsten 3 Stunden/.test(text()) && /Kein Niederschlag in den nächsten 3 Stunden/.test(d.getElementById('wx').textContent) && ncCount === 1, text() + ' / ' + ncCount);
   ncMode = 'wet'; ncCount = 0; click(47.31, 11.51); await wait(700);
@@ -93,6 +94,7 @@ function img(m) { var d = new Uint8ClampedArray(256 * 256 * 4); var v = Math.rou
   ncMode = 'fail'; click(47.41, 11.61); await wait(700);
   ok('Nowcast ausgefallen (z. B. CORS): Wetter bleibt vollständig, keine Nowcast-Zeile, keine Fehlermeldung', /3 °C/.test(text()) && !/Niederschlag (ab|jetzt)/.test(text()) && !/Kein Niederschlag in den/.test(text()) && !/nicht abrufbar/.test(text()), text());
   ncMode = 'dry';
+  ok('WX-1: Wetterkarte zeigt Nullgradgrenze (Standardmodell) und Schneefallgrenze (C-LAEF) getrennt, Quelle nennt beide Modelle', /Nullgradgrenze\s*2100 m/.test(d.getElementById('wx').textContent) && /Schneefallgrenze\s*1450 m/.test(d.getElementById('wx').textContent) && /GeoSphere Austria \(C-LAEF, 1 km\) über Open-Meteo; Nullgradgrenze: Standardmodell Open-Meteo/.test(d.getElementById('wx').textContent), d.getElementById('wx').textContent.slice(0, 260));
   ok('Wetterkarte der Seitenleiste zeigt dieselben Werte', /3 °C/.test(d.getElementById('wx').textContent) && /Wolkig/.test(d.getElementById('wx').textContent), d.getElementById('wx').textContent.slice(0, 80));
   wxMode = 'fail'; click(47.22, 11.42); await wait(700);
   ok('Wetter-Fehler: Meldung wie heute im Popup und in der Wetterkarte, Höhe bleibt', /Wetterdaten sind gerade nicht abrufbar/.test(text()) && /1\.234 m/.test(text()) && /Wetterdaten sind gerade nicht abrufbar/.test(d.getElementById('wx').textContent), text());

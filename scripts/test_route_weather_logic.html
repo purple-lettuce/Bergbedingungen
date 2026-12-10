@@ -44,6 +44,31 @@ test('itemOf: Werte gerundet und mit Einheit, Nullgradgrenze neben der Höhe der
   eq(it.ok, true);
 });
 
+test('WX-1 itemOf: Schneefallgrenze nur beim GeoSphere-Modell, eigene Zeile hinter der Nullgradgrenze, fehlend „–“', function () {
+  var geo = { source: 'geosphere', freezingLevel: 1390, freezingSource: 'open-meteo', snowfallLevel: 744 };
+  var it = T.itemOf(res('start', 0, 1800, geo));
+  eq([row(it, 'Nullgradgrenze'), row(it, 'Schneefallgrenze')], ['1.390 m', '740 m']);
+  var labels = it.rows.map(function (r) { return r.label; });
+  eq(labels.indexOf('Schneefallgrenze'), labels.indexOf('Nullgradgrenze') + 1);
+  eq(row(T.itemOf(res('start', 0, 1800, Object.assign({}, geo, { snowfallLevel: null, freezingLevel: null }))), 'Schneefallgrenze'), '–');
+  eq(row(T.itemOf(res('start', 0, 1800, { source: 'open-meteo', snowfallLevel: 700 })), 'Schneefallgrenze'), undefined);
+  eq(row(T.itemOf(res('start', 0, 1800, null)), 'Schneefallgrenze'), undefined);
+});
+
+test('WX-1 sourceNote: nennt die gelieferten Modelle wie die Wetterkarte, Zusatz für die Nullgradgrenze, ohne Ergebnis der allgemeine Text', function () {
+  var geo = { source: 'geosphere', freezingSource: 'open-meteo', snowfallLevel: 700 };
+  var n = T.sourceNote([res('start', 0, null, geo), res('end', 10, null, geo)]);
+  eq(n.indexOf('Wetterdaten: GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo; Nullgradgrenze: Standardmodell Open-Meteo (open-meteo.com). '), 0);
+  eq(/keine Prognose für die Tour/.test(n) && /Modellhöhe/.test(n), true);
+  eq(n.split('GeoSphere').length, 2);   // gleiche Modelle einmal genannt
+  var mixed = T.sourceNote([res('start', 0, null, geo), res('end', 10, null, { source: 'open-meteo', fallback: 'HTTP 500' })]);
+  eq(/GeoSphere Austria \(C-LAEF, 1 km\) über Open-Meteo; Nullgradgrenze: Standardmodell Open-Meteo · Open-Meteo \(GeoSphere-Modell nicht verfügbar: HTTP 500\) \(open-meteo\.com\)/.test(mixed), true);
+  eq(T.sourceNote([res('start', 0, null, null, true)]), T.SOURCE_NOTE);
+  eq(T.sourceNote(null), T.SOURCE_NOTE);
+  var sum = T.summarizeWeather('done', [res('start', 0, null, geo)]);
+  eq(sum.notes[sum.notes.length - 1], T.sourceNote([res('start', 0, null, geo)]));   // die Zusammenfassung zeigt dieselbe Quellenzeile
+});
+
 test('itemOf: keine Wertung, keine abgeleiteten Aussagen aus Nullgradgrenze und Höhe', function () {
   var it = T.itemOf(res('highest', 10, 2350));
   var all = it.rows.map(function (r) { return r.label + ' ' + r.value; }).join(' ');
