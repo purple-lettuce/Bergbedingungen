@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests start_logic.js (Startreihenfolge, PF-3)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+import { whenFirstPaint } from '../js/start_logic.js';
+
+var results = [];
+async function test(name, fn) {
+  try { await fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+
+// Nachbau der Ereignisschnittstelle einer Leaflet-Ebene (on, off, fire)
+function fakeLayer() {
+  var h = {};
+  return {
+    on: function (t, f) { (h[t] = h[t] || []).push(f); },
+    off: function (t, f) { h[t] = (h[t] || []).filter(function (x) { return x !== f; }); },
+    fire: function (t) { (h[t] || []).slice().forEach(function (f) { f(); }); },
+    count: function (t) { return (h[t] || []).length; }
+  };
+}
+
+await test('löst beim Ereignis load der Ebene auf, lange vor dem Zeitgeber', async function () {
+  var l = fakeLayer(), t0 = Date.now(), p = whenFirstPaint(l, 60000);
+  l.fire('load');
+  await p;
+  if (Date.now() - t0 > 5000) throw new Error('hat auf den Zeitgeber gewartet');
+});
+
+await test('löst ohne Ereignis nach dem Zeitgeber auf', async function () {
+  var l = fakeLayer(), done = false, p = whenFirstPaint(l, 30).then(function () { done = true; });
+  eq(done, false);
+  await p;
+  eq(done, true);
+});
+
+await test('räumt den Ereignis-Handler nach dem Auflösen ab', async function () {
+  var l = fakeLayer(), p = whenFirstPaint(l, 60000);
+  eq(l.count('load'), 1);
+  l.fire('load');
+  await p;
+  eq(l.count('load'), 0);
+});
+
+await test('mehrfaches load löst nur einmal auf, ein späterer Zeitgeber ändert nichts', async function () {
+  var l = fakeLayer(), n = 0, p = whenFirstPaint(l, 20).then(function () { n++; });
+  l.fire('load'); l.fire('load');
+  await p;
+  await new Promise(function (r) { setTimeout(r, 60); });
+  eq(n, 1);
+});
+
+document.getElementById('result').textContent = JSON.stringify({ passed: results.filter(function (r) { return r.ok; }).length, failed: results.filter(function (r) { return !r.ok; }).length, results: results });
+</script>
