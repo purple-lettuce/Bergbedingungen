@@ -2,7 +2,7 @@
 // Koordinaten als Dezimalgrad, Höhentexte mit Hinweis auf Art und Quelle des Höhenwerts, Regel, welche Klicks ein Punktinfo-Popup öffnen.
 
 import { ERR_TEXT } from './dem_logic.js';
-import { WX_CODES, weatherSourceText } from './weather_api.js';
+import { WX_CODES, weatherSourceLine } from './weather_api.js';
 import { haversine } from './geo.js';
 
 export var DECIMALS = 5;   // etwa 1 m; mehr Stellen täuschen eine Genauigkeit vor, die der Klick nicht hat
@@ -53,6 +53,7 @@ export function weatherView(d) {
   if (d === null || d === undefined) return { state: 'loading', text: 'Wetter wird geladen …', rows: [] };
   if (d === false) return { state: 'error', text: 'Wetterdaten sind gerade nicht abrufbar.', rows: [] };
   var fl = d.freezingLevel;
+  var level = function (v) { return v == null || !isFinite(v) ? '–' : Math.round(v / 10) * 10 + ' m'; };
   var precip = d.precipitation == null || !isFinite(d.precipitation) ? '–' : d.precipitation.toFixed(1).replace('.', ',') + ' mm';
   return {
     state: 'ok',
@@ -62,10 +63,10 @@ export function weatherView(d) {
       ['Gefühlt', round(d.apparent, ' °C')],
       ['Wind / Böen', d.wind == null && d.gust == null ? '–' : round(d.wind, '') + ' / ' + round(d.gust, '') + ' km/h'],
       ['Niederschlag', precip],
-      ['Nullgradgrenze', fl == null || !isFinite(fl) ? '–' : Math.round(fl / 10) * 10 + ' m']
-    ],
+      ['Nullgradgrenze', level(fl)]
+    ].concat(d.source === 'geosphere' ? [['Schneefallgrenze', level(d.snowfallLevel)]] : []),   // die Schneefallgrenze gibt es nur beim GeoSphere-Modell; sie ist nie die Nullgradgrenze (E29)
     stand: typeof d.time === 'string' && d.time.length >= 16 ? 'Stand ' + d.time.slice(11, 16) + ' Uhr' : '',
-    source: weatherSourceText(d.source, d.fallback),
+    source: weatherSourceLine(d),
     text: ''
   };
 }

@@ -195,7 +195,7 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `closures.js`, `closures_filter.js`, `closures_legend.js` | Sperrungen und Hinweise: Laden, Karte, Liste, Popups; Filter (Sperrungen, Hinweise, Geplant); Legende |
 | `protected_areas.js`, `protected_areas_filter.js`, `protected_areas_legend.js`, `protected_areas_popup.js` | Schutzgebiete: Ebene mit Farben nach Kategorie; Filter nach Kategorie; Legende; Popup mit Kategorie, Beschreibung, Wildlife und Regeln |
 | `popup_icons.js` | Zuordnung der Symbole in den Schutzgebiets-Popups (Wildlife nach Art und Tiername, Regeln nach Thema und Art), unbekannt: neutrales Symbol |
-| `weather.js`, `weather_api.js` | Wetterwidget und Standortmarker; Abruf und Auswertung von Open-Meteo (gemeinsam mit „Wetter entlang der Route“) |
+| `weather.js`, `weather_api.js` | Wetterwidget und Standortmarker; Abruf und Auswertung von Open-Meteo (gemeinsam mit „Wetter entlang der Route“), beim GeoSphere-Modell mit Zusatzabfrage der Nullgradgrenze und Schneefallgrenze |
 | `nowcast_api.js` | Niederschlags-Nowcast (3 h) vom GeoSphere Data Hub, nur Österreich |
 | `point_info.js`, `point_info_logic.js` | Punktinfo: Koordinaten, Höhe, Wetter, Entfernung zum Standort, Messung zwischen zwei Punkten; Formate und Texte |
 
