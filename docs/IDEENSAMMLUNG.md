@@ -90,7 +90,7 @@ Spontane Hinweise durch Nutzer, z. B. frischer Steinschlag, vereiste Passagen, L
 Ideen aus den Selbstbeschreibungen von Miraneve, skitour.app und Komoot ([TOURVERLAUF.md](TOURVERLAUF.md), Abschnitt 2); keine ist beauftragt.
 
 - **Tagesplan mit Umkehrzeit** (skitour.app: „Tagesplan mit Startzeit und Umkehrzeit“). Die Umkehrzeit ist eine Empfehlung und damit Nicht-Ziel; denkbar wäre eine vom Nutzer selbst gesetzte Marke auf der Zeitachse („Umkehr um 13:00“), die Mountain Radar nur anzeigt, nie vorschlägt.
-- **Schneebedeckung aus Satelliten** (Miraneve: Sentinel-2 für Schnee, Sentinel-1 für Nassschnee) als Spur oder Layer; siehe „Zurückgestellt“ in der Roadmap.
+- **Schneebedeckung aus Satelliten** (Miraneve: Sentinel-2 für Schnee, Sentinel-1 für Nassschnee) als Spur oder Layer; seit 10.12.2026 als Spike SNOW-1 in der Arbeitsliste der Roadmap (Copernicus HR-S&I).
 - **Wetterstationen** mit der letzten Messung entlang der Route (Miraneve) und **Webcams** am Weg.
 - **3D-Ansicht und Flug entlang der Route** (skitour.app).
 - **Hütten mit Winterstatus, Parkplätze, Lifte, Bushaltestellen** als Punkte entlang der Route (skitour.app); gehört zum Infrastrukturmodul.

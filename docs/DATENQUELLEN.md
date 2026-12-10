@@ -8,7 +8,7 @@ Bergbedingungen
 
 > Version: siehe Versionshistorie am Ende
 >
-> Letzte Aktualisierung: 06.12.2026
+> Letzte Aktualisierung: 10.12.2026
 >
 > Dieses Dokument ist der dauerhafte Katalog aller Datenquellen von Mountain Radar: verwendete, zurückgestellte und geplante. Je Quelle stehen URL, Lizenz, Abruf, Felder, Messungen, Grenzen, Status und Verwendung.
 >
@@ -34,7 +34,8 @@ Stand 06.12.2026. ✅ produktiv · 🟡 eingebaut mit Einschränkung · ⏸ zur�
 | Copernicus GLO-30 über OpenTopography | ✅ Produktiv (`js/dem.js`, seit RI12) | Höhen für Routenanalyse (Profil, Steigung, Exposition) und Punktinfo | 🔴 Sehr hoch |
 | AWS Terrain Tiles (Terrarium) | ✅ Rückfall, wenn Copernicus nicht lesbar ist | Höhen | 🟡 Mittel |
 | swisstopo swissALTI3D 2 m | ✅ Produktiv (CT-3a, CT-3b) | Layer Hangneigung Schweiz, Layer Sonne und Schatten Schweiz | 🟠 Hoch |
-| BEV Höhenraster 5 m und ALS 1 m (Österreich) | ⏸ Nicht im Einsatz; Lizenz nicht bestätigt (Paket AT-1) | vorgesehen: Hangneigung Österreich | 🔴 Sehr hoch |
+| BEV Höhenraster 5 m und ALS 1 m (Österreich) | ⏸ Nicht im Einsatz; Lizenz nicht bestätigt (Paket AT-1) | vorgesehen: Hangneigung Österreich, erster Weg über Mapterhorn | 🔴 Sehr hoch |
+| Mapterhorn (Terrarium-Kacheln, u. a. BEV 1 m, swissALTI3D, Copernicus GLO-30) | 🔬 Recherche 10.12.2026: CORS und Zoomstufen gemessen, nicht angebunden (Paket AT-1) | vorgesehen: Höhenquelle Österreich (Route, Horizont, Kartenlayer) | 🔴 Sehr hoch |
 | Land Cover (ESA WorldCover, CLC+ Backbone) | 🔬 Recherche (16.11.2026), nichts abgerufen | Geländebedeckung entlang der Route | 🟡 Mittel |
 | **Schutzgebiete, Sperrungen, Wege** | | | |
 | Digitize the Planet (DTP), Schutzgebiete | ✅ Produktiv (manuelle GitHub Action) | Schutzgebietslayer, Popups, Wildlife, Regeln | 🔴 Sehr hoch |
@@ -47,6 +48,7 @@ Stand 06.12.2026. ✅ produktiv · 🟡 eingebaut mit Einschränkung · ⏸ zur�
 | SLF Schweiz | ✅ Produktiv; geprüft 04.12.2026 (133 Regionen mit Bericht) | Lawinenlage | 🔴 Sehr hoch |
 | Lawinenwarndienst Kärnten (über avalanche.report) | ✅ Produktiv; geprüft 04.12.2026 (28 Regionen) | Lawinenlage | 🔴 Sehr hoch |
 | Sammeldatei lawinen-warnung.eu (Salzburg, Steiermark, Oberösterreich, Vorarlberg), Provider `oesterreich` | 🟡 Registriert, liefert derzeit keine Daten (fehlt in `data/avalanche/index.json`); Lizenz in Klärung | Lawinenlage | 🔴 Sehr hoch |
+| Copernicus HR-S&I (Satellitenschnee: FSC, GFSC, SWS) | 🔬 Recherche 10.12.2026: Katalog mit CORS, Download nur mit Token (Paket SNOW-1) | Schneebedeckung entlang der Route | 🟡 Mittel |
 | Météo-France (Lawinen) | 🔬 Recherche | Lawinenlage FR | 🟠 Mittel |
 | AINEVA (Italien) | 🔬 Recherche | Lawinenlage IT | 🟠 Mittel |
 | ARSO (Slowenien) | 🔬 Recherche | Lawinenlage SI | 🟠 Mittel |
@@ -205,6 +207,7 @@ Quellenentscheidung E7 (bestätigt 26.11.2026): Copernicus GLO-30 über OpenTopo
 | BEV ALS DTM (Kachelschema `https://data.bev.gv.at/download/ALS/DTM/<Stichtag>/ALS_DTM_CRS3035RES50000mN<N>E<E>.tif`) | DTM, 1 m, BigTIFF, EPSG:3035, 50-km-Kacheln (55 Kacheln) | Österreich | CC BY 4.0 (Standardlizenz laut Metadatensatz, Stichtag 15.09.2025), Namensnennung BEV | ⏸ Nicht im Einsatz (siehe „Höhendaten Österreich“). Gemessen 26.11.2026: 200 und 206, CORS funktioniert, aber **8,09 GB je 50-km-Kachel**; BigTIFF wird von `js/dem_tiff.js` nicht gelesen |
 | Copernicus DEM GLO-30 / GLO-90 (COG auf AWS) | DSM, 30 m / 90 m | global | frei nutzbar, Namensnennung nach Anbietertext | Nicht verwendet: Direktabruf aus dem Browser nicht möglich (CORS fehlt, gemessen 17. und 26.11.2026); 42 MB je 1°-Kachel |
 | Open-Meteo Elevation API | Punkthöhen, 90 m | global | wie Open-Meteo | Nicht verwendet: nur Einzelhöhen, nicht für das Geländemodell |
+| **Mapterhorn** (`https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`, TileJSON `https://tiles.mapterhorn.com/tilejson.json`; PMTiles-Archive unter `https://download.mapterhorn.com/`) | DTM aus offenen Quellen, Terrarium-Kodierung (wie die AWS Terrain Tiles), WebP **verlustfrei** (`VP8L`), 512 px, Web-Mercator. Österreich: BEV „Digitales Geländehöhenmodell (ALS-DGM) – Höhenraster“ 1 m, dazu Länderdaten Kärnten, Salzburg, Oberösterreich (je 1 m) und Burgenland (5 m); Schweiz: swissALTI3D 0,5 m; Bayern DGM1 1 m; Bozen 2,5 m; Trentino 5 m; Slowenien 1 m; sonst Copernicus GLO-30 | global, fein in großen Teilen Europas | Mapterhorn vergibt keine eigene Lizenz; es gilt die Lizenz je Quelle (BEV und Länder Österreich CC BY 4.0, swissALTI3D Open Government Data, Bozen CC0, Trentino CC BY 2.5, GLO-30 Copernicus-Lizenz). Liste mit Lizenz-PDFs: `https://download.mapterhorn.com/attribution.json` (151 Quellen). Laut FAQ (10.12.2026) kommerziell und nicht kommerziell nutzbar nach den Quelllizenzen, Zwischenspeichern erlaubt, keine Ratenbegrenzung, keine Zusage zur Verfügbarkeit; Code BSD-3; Betrieb auf Cloudflare R2, gefördert über NLnet (NGI0 Core) | 🔬 **Recherche 10.12.2026, nicht angebunden** (Paket AT-1). Gemessen bei Innsbruck (47,269 N, 11,404 O) mit `Origin: https://purple-lettuce.github.io`: Zoom 12 bis 16 liefern 200 mit `Access-Control-Allow-Origin: *` und `Cache-Control: public, max-age=604800`, Zoom 17 liefert 404. Größe je Kachel: Zoom 12 106 KB, 13 87 KB, 14 73 KB, 15 69 KB, 16 61 KB; Zoom 10 171 KB. Pixelgröße auf 47° Breite: Zoom 14 etwa 3,3 m, Zoom 16 etwa 0,8 m. Nicht geprüft: Höhenwerte gegen die BEV-Originaldaten, Genauigkeit der Hangneigung (HN-1), Verhalten von `createImageBitmap` bei WebP |
 
 Die frühere Angabe „Austrian DEM 10 m, CC BY 4.0“ war nicht belegt: Das 10-m-DGM (geoland) stammt aus einem älteren Projekt unter CC BY 3.0 AT und ist durch die BEV-Daten ersetzt (RI11, 17.11.2026).
 
@@ -363,6 +366,23 @@ Für die Waldbeschattung zählt außer der Bedeckung die **Baumhöhe** (Schatten
 Alle Lawinenquellen werden serverseitig von einer GitHub Action geholt; der Browser fragt keinen Lawinenwarndienst direkt ab. Test mit aktuellen Berichten im Browser bestanden am 04.12.2026 (LA-1): Euregio 90 Regionen, SLF 133 Regionen mit Bericht, Kärnten 28 Regionen; Popups und Statusleiste ohne Fehler.
 
 **Aktualisierung (alle Quellen gemeinsam):** GitHub Action „Lawinenlage aktualisieren“ (`.github/workflows/update-avalanche.yml`), täglich 07:20 und 16:20 UTC sowie manuell. Vorher laufen `scripts/test_avalanche_model.py`, `scripts/test_fetch_avalanche.py`, `scripts/test_avalanche_framework.py`, `scripts/test_avalanche_austria.py`. Fällt eine Quelle aus, werden die anderen trotzdem gespeichert und der Lauf meldet den Fehler. Dateien ändern sich nur bei neuem Inhalt, spätestens nach 7 Tagen.
+
+### Satellitenschnee: Copernicus High Resolution Snow & Ice (🔬 Recherche 10.12.2026, Paket SNOW-1)
+
+Produkte des Copernicus Land Monitoring Service (CLMS), heute im Copernicus Data Space Ecosystem (CDSE). Nichts angebunden; die Prüfung und die Entscheidungsvorlage stehen in SNOW-1.
+
+| Produkt | Inhalt | Auflösung, Takt | Sensor |
+|---|---|---|---|
+| FSC (Fractional Snow Cover) | Anteil der Schneebedeckung je Pixel, nur bei wolkenfreier Aufnahme | 20 m, täglich je Überflug | Sentinel-2 |
+| GFSC (Gap-filled FSC) | wie FSC, Lücken aus den vorangehenden Tagen gefüllt (Produktname `P7D`) | 60 m, täglich | Sentinel-1 und -2 |
+| SWS / WDS (Snow State) | nasser oder trockener Schnee | 60 m, täglich, Hochgebirge | Sentinel-1 |
+| Schneephänologie | Dauer der Schneebedeckung | 20 bzw. 60 m, jährlich | Sentinel-1 und -2 |
+
+- **Katalog:** `https://catalogue.dataspace.copernicus.eu/odata/v1/Products` mit `Access-Control-Allow-Origin: *`, ohne Anmeldung. Abfrage am 10.12.2026 für Innsbruck (Kachel T32TPT): `CLMS_WSI_FSC_020m_T32TPT_20261208T101747_S2B_V200` (41,4 MB) und `CLMS_WSI_GFSC_060m_T32TPT_20261209P7D_COMB_V102` (3,7 MB).
+- **Download:** `https://download.dataspace.copernicus.eu/odata/v1/Products(<Id>)/$value` antwortet ohne Anmeldung mit 401 („Token not found“). Ein Abruf direkt aus dem Browser ohne Konto ist damit nicht möglich.
+- **Kartendienste:** `wms.cryo.land.copernicus.eu` und die Produktseite `land.copernicus.eu/en/products/snow` antworteten am 10.12.2026 mit 503. Der STAC-Katalog des CDSE (`stac.dataspace.copernicus.eu`) führte keine Schnee-Sammlung.
+- **Lizenz:** frei und offen nach der Copernicus-Datenpolitik, Quellenangabe Pflicht (Wortlaut in SNOW-1 festzuhalten).
+- **Grenzen:** Wolken (FSC), Lückenfüllung über Tage (GFSC), Wald verdeckt den Boden, Aufnahmedatum statt Tourdatum. Eine Beobachtung, keine Prognose.
 
 ### Euregio-Lawinenreport (ALBINA) — Tirol, Südtirol, Trentino (🇦🇹🇮🇹 operativ)
 
@@ -875,6 +895,7 @@ Zielbild: Wetter, Sperrungen, Schutzgebiete, Wildlife, Regeln, Lawinenlage, Unfa
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.7 | 2026-12-10 | Recherche Mapterhorn (Höhenquellen: Kacheln, CORS, Größen je Zoomstufe, Quellen und Lizenzen für den Alpenraum) und Copernicus HR-S&I (neuer Abschnitt „Satellitenschnee“: Produkte, Katalog mit CORS, Download nur mit Token); Statusübersicht ergänzt; nichts angebunden (Pakete AT-1, SNOW-1) |
 | 4.6 | 2026-12-06 | Aufräumen: doppelte zweite Hälfte zusammengeführt, Aufgabenlisten entfernt (Aufgaben jetzt nur in der ROADMAP), Status aller Quellen auf den Stand vom 06.12.2026, Wetterdienste-Tabelle aus der IDEENSAMMLUNG übernommen. Ältere Einträge nennen teils gelöschte Messseiten und Pläne; sie dokumentieren nur den Verlauf |
 | 4.5 | 2026-12-06 | TP-1 Prüfung: Nutzungsbedingungen der FOSSGIS eingetragen (höchstens 1 Anfrage je Sekunde, Protokollierung, Link „Fehler in der Karte melden“); Warteschlange im Planer (höchstens 2 parallel, Abstand BRouter 250 ms, OSRM 1,1 s), Zeitgrenze 20 s inklusive Antworttext; brouter.de nennt keine Nutzungsregeln (geprüft 06.12.2026) |
 | 4.4 | 2026-12-05 | TP-1 Tourenplaner: Routingdienste BRouter (brouter.de, hiking-mountain) und OSRM der FOSSGIS (Ersatz) als neue Quelle mit Lizenz, Datenschutz (nur Endpunkte je Abschnitt), Grenzen und Messung |

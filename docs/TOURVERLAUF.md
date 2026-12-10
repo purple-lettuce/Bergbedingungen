@@ -46,7 +46,7 @@ Mountain Radar **informiert, entscheidet aber nicht** (Produktregeln der Roadmap
 | A5 | Strahlung auf den Hang und UV-Index als Zahl (die Sonne „brennt“) ohne Bewertungswort | TV-6, TV-10 (E24) |
 | A6 | Lawinenlage mit Gültigkeit für das Datum, Tageszeit und Gegenüberstellung mit Höhe und Exposition | TV-7, TV-11 |
 | A7 | Schutzgebiete und Sperrungen als Spuren, mit Datumsbezug, wo die Daten ihn haben | TV-11, AT-4 |
-| A8 | Hangneigung und Exposition aus einem Höhenmodell, das steile Hänge nicht verflacht (Österreich) | AT-1a, AT-1, AT-3 |
+| A8 | Hangneigung und Exposition aus einem Höhenmodell, das steile Hänge nicht verflacht (Österreich) | AT-1, AT-3 |
 | A9 | Ein Zeiger über allen Spuren, synchron mit der Karte; Detailkarte „An dieser Stelle“ | TV-9, TV-12 |
 | A10 | Zusammentreffen mehrerer Merkmale als beschreibende Aussage mit Quelle und Stand | RI16, RI17, TV-13 (E23) |
 | A11 | Jede Spur nennt Quelle, Stand, Zeitbezug und Grenze; keine Spur ist ohne Grund leer | TV-8, TV-16 |
@@ -83,7 +83,7 @@ Stand 07.12.2026. **Grundlage und Grenzen:** Ausgewertet wurden nur die öffentl
 3. **Nach den geprüften Seiten zeigt keiner der drei Beschattung durch Berge und Wald zur Uhrzeit** und keiner Schutzgebiete und Sperrungen im Zeitverlauf. Hier liegt die Lücke, die Mountain Radar besetzen kann.
 4. **Tageszeit im Lawinenbericht** (`earlier`, `later`) führt Mountain Radar im Datenmodell bereits; sie ist in der Routenansicht noch nicht sichtbar (TV-7).
 5. **Prinzipien decken sich:** „Decision support, not a decision“ (Miraneve), „Planungshilfe, ersetzt nicht den Lawinenreport“ (skitour.app), Alter und Herkunft je Ebene (Miraneve) entsprechen den Regeln von Mountain Radar.
-6. **Nicht übernehmen:** „Umkehrzeit“ und „Tagesplan“ von skitour.app sind Empfehlungen und damit Nicht-Ziel; als Idee notiert ([IDEENSAMMLUNG](IDEENSAMMLUNG.md)). Satellitenschnee ist ein eigenes Thema (zurückgestellt).
+6. **Nicht übernehmen:** „Umkehrzeit“ und „Tagesplan“ von skitour.app sind Empfehlungen und damit Nicht-Ziel; als Idee notiert ([IDEENSAMMLUNG](IDEENSAMMLUNG.md)). Satellitenschnee ist ein eigenes Thema (Spike SNOW-1 in der Roadmap).
 7. **Komoot ist kein Alpingefahren-Produkt;** übertragbar ist die Aufschlüsselung nach Untergrund (OSM `surface`), das gehört zum zurückgestellten Wegmodul.
 
 ---
@@ -362,7 +362,7 @@ Stand heute und Lücke je Faktor; Lizenzen und Abrufe in [DATENQUELLEN](DATENQUE
 
 | Faktor | Quelle (Österreich) | Zeitbezug | Stand heute | Lücke | Pakete |
 |---|---|---|---|---|---|
-| Höhenmodell, Neigung | Copernicus GLO-30 (DSM, 30 m); BEV 5 m (COG, 20 GB, EPSG:31287) und ALS 1 m (BigTIFF, 8 GB je Kachel) nicht angebunden, Lizenz nicht bestätigt | – | Copernicus im Einsatz; Neigung ab 30° im Median zu flach (HN-1, Schweiz) | feine Quelle für Österreich; BigTIFF und Koordinatensysteme | AT-1a, AT-1, AT-3 |
+| Höhenmodell, Neigung | Copernicus GLO-30 (DSM, 30 m); BEV 5 m (COG, 20 GB, EPSG:31287) und ALS 1 m (BigTIFF, 8 GB je Kachel) nicht angebunden, Lizenz nicht bestätigt; die BEV-Daten 1 m liegen bei Mapterhorn als Terrarium-Webkacheln mit CORS vor (Recherche 10.12.2026) | – | Copernicus im Einsatz; Neigung ab 30° im Median zu flach (HN-1, Schweiz) | feine Quelle für Österreich: Mapterhorn messen, Rückfall auf BigTIFF und Koordinatensysteme | AT-1, AT-3 |
 | Exposition | aus dem Höhenmodell | – | berechnet, ohne Anzeige | Anzeige, Spur | TV-3, TV-9 |
 | Sonne, Eigenschatten | eigener Code (Meeus) | Uhrzeit | ein Zeitpunkt je Route | Tourzeit | TV-2 |
 | Bergschatten | Höhenmodell im Umkreis | Uhrzeit | fehlt | Machbarkeit, Umsetzung | RI15h-a, RI15h-b |
@@ -420,7 +420,7 @@ Vorschlag der Freigabeschwelle (in RI15h-a endgültig festzulegen): Horizontwink
 
 ## 9. Abgrenzung
 
-Nicht Teil des Zielbilds (Nicht-Ziele der Roadmap): Empfehlung der besten Startzeit, Umkehrzeit, Tagesplan, Gesamtrisiko oder Ampel, persönliche Gehzeit- und Konditionsprognose, Hitzeindex und Gesundheitsbewertung, Schneeprognose, Konten und Backend, Offline-Betrieb, native App. Satellitenschnee, Wetterstationen, Webcams und 3D-Ansicht sind Ideen ohne Auftrag ([IDEENSAMMLUNG](IDEENSAMMLUNG.md)).
+Nicht Teil des Zielbilds (Nicht-Ziele der Roadmap): Empfehlung der besten Startzeit, Umkehrzeit, Tagesplan, Gesamtrisiko oder Ampel, persönliche Gehzeit- und Konditionsprognose, Hitzeindex und Gesundheitsbewertung, Schneeprognose, Konten und Backend, Offline-Betrieb, native App. Wetterstationen, Webcams und 3D-Ansicht sind Ideen ohne Auftrag ([IDEENSAMMLUNG](IDEENSAMMLUNG.md)); für den Satellitenschnee bereitet der Spike SNOW-1 eine Entscheidung vor (als Beobachtung mit Aufnahmedatum, nie als Prognose).
 
 ---
 
