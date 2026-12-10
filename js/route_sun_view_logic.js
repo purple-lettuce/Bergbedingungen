@@ -10,9 +10,9 @@
 import { formatRange } from './route_context_logic.js';
 import { DEFAULT_TIME_ZONE, parseQuery, describeTimeZone, localParts } from './route_sun_logic.js';
 
-export const TITLE = 'Sonne und Schatten';
+export const TITLE = 'Hangbesonnung (nur Eigenschatten)';
 // Dauerhafter Hinweis, wörtlich wie in docs/METHODEN.md (Sonne und Schatten entlang der Route). Er steht im Block (immer) und bei der Legende des Bandes im Profil.
-export const HINT = 'Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
+export const HINT = 'Berechnete Hangbesonnung aus Sonnenstand und Gelände, nur Eigenschatten des Hangs: ohne Beschattung durch umliegende Berge und Wald, ohne Gebäude und ohne Bewölkung. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
 export const IDLE_TEXT = 'Welche Abschnitte der Route liegen an einem gewählten Tag zu einer Uhrzeit oder in einem Zeitfenster in der Sonne und welche im Schatten? Die Berechnung startet auf Knopfdruck.';
 export const PRIVACY_NOTE = 'Beim Berechnen lädt der Browser Kacheln des Höhenmodells (Copernicus GLO-30 über OpenTopography, ersatzweise AWS Terrain Tiles). Abgerufen wird nach Kachel, nicht nach Streckenverlauf; die GPX-Datei wird nicht übertragen. Datum und Uhrzeit lassen sich danach ohne neuen Abruf ändern.';
 export const TIME_NOTE = 'Die gewählte Uhrzeit gilt für die ganze Route, es gibt keine Gehzeitprognose. Zeiten aus der GPX-Datei werden nicht verwendet.';

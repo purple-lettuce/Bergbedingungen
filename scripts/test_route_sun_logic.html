@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <meta charset="utf-8">
 <title>Tests Sonne und Schatten entlang der Route (RI15i)</title>
 <pre id="result">läuft …</pre>
@@ -240,8 +240,8 @@ test('Zeitfenster: Ergebnis nennt Fenster, kein Zeitpunkt; Zeitpunkt nennt keine
 
 test('Pflichtfelder: ohne Fernschatten, ohne Bewölkung, Bezeichnung und Methodentext mit Vorbehalt; Zeitzone steht im Ergebnis, Quelle given oder default', function () {
   var res = ok(R.sunFromAspect(aspectOf([FLAT]), { date: SUMMER, time: '12:00' }));
-  eq([res.horizon, res.clouds, res.label, R.LABEL], ['none', 'none', 'Besonnung ohne Bewölkung und ohne Fernschatten', 'Besonnung ohne Bewölkung und ohne Fernschatten']);
-  ['Ohne Bewölkung', 'umliegende Berge', 'Ortszeit', 'Zeitzone', 'keine Wetterprognose', 'keine Eignung', 'Gehzeit'].forEach(function (w) { if (res.method.indexOf(w) < 0) throw new Error('Methodentext ohne ' + w); });
+  eq([res.horizon, res.clouds, res.label, R.LABEL], ['none', 'none', 'Hangbesonnung (nur Eigenschatten), ohne Berge, Wald und Bewölkung', 'Hangbesonnung (nur Eigenschatten), ohne Berge, Wald und Bewölkung']);
+  ['Nur Eigenschatten', 'ohne Bewölkung', 'umliegende Berge und Wald', 'Ortszeit', 'Zeitzone', 'keine Wetterprognose', 'keine Eignung', 'Gehzeit'].forEach(function (w) { if (res.method.indexOf(w) < 0) throw new Error('Methodentext ohne ' + w); });
   eq(res.timeZone, { id: 'Europe/Vienna', source: 'default', utcOffsetMinutes: 120, offsetText: 'UTC+02:00', dst: true });
   var g = ok(R.sunFromAspect(aspectOf([FLAT]), { date: SUMMER, time: '12:00', timeZone: 'UTC' }));
   eq(g.timeZone, { id: 'UTC', source: 'given', utcOffsetMinutes: 0, offsetText: 'UTC+00:00', dst: false });

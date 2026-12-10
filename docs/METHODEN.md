@@ -474,7 +474,7 @@ Je Probe aus `routeAspect` (Neigung, Azimut, flach; Proben alle 50 m, Fenster 60
 
 ### Anzeige (RI15j)
 
-- Block „Sonne und Schatten“ in der Routenansicht. Die Berechnung startet auf Knopfdruck (Höhenkacheln werden geladen); danach ändern Datum und Uhrzeit das Ergebnis ohne neuen Abruf (`sunFromAspect` rechnet aus dem fertigen Ergebnis von `routeAspect`).
+- Block „Hangbesonnung (nur Eigenschatten)“ in der Routenansicht (bis SUN-1 „Sonne und Schatten“). Die Berechnung startet auf Knopfdruck (Höhenkacheln werden geladen); danach ändern Datum und Uhrzeit das Ergebnis ohne neuen Abruf (`sunFromAspect` rechnet aus dem fertigen Ergebnis von `routeAspect`).
 - Zustände in der Liste: sonnig, gemischt, schattig, Nacht, unbekannt (nie als schattig gezeigt). Aufeinanderfolgende Abschnitte mit gleichem Zustand und gleicher Tagesklasse werden vereint; Dauer und Zeiten stehen dann als Spanne. Dauern sind auf 5 Minuten gerundet.
 - Auf- und Untergang am gewählten Tag gelten für die Mitte der Route (Mitte des Rechtecks um die Proben).
 - Schaltbares Band im Höhenprofil unter dem Band der Neigung; eigene Palette `--mr-sunshade-*`, nicht die Lawinen- oder Neigungsfarben. Die Datenstatus-Leiste führt die Quelle „Sonne und Schatten“.
@@ -482,7 +482,7 @@ Je Probe aus `routeAspect` (Neigung, Azimut, flach; Proben alle 50 m, Fenster 60
 
 Dauerhafter Hinweis (`HINT` in `js/route_sun_view_logic.js`; er steht im Block, in der Legende des Profilbands und in der Legende des Kartenlayers Sonne und Schatten Schweiz):
 
-> „Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.“
+> „Berechnete Hangbesonnung aus Sonnenstand und Gelände, nur Eigenschatten des Hangs: ohne Beschattung durch umliegende Berge und Wald, ohne Gebäude und ohne Bewölkung. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.“
 
 Weitere feste Texte:
 
@@ -492,13 +492,71 @@ Weitere feste Texte:
 
 Methodentext (`METHOD_TEXT` in `js/route_sun_logic.js`):
 
-> Berechnete Besonnung je Abschnitt aus Sonnenstand sowie Neigung und Hangrichtung des Geländes (Höhenmodell, je Probe alle 50 m): sonnig heißt, die Sonne steht über dem Horizont und nicht hinter der Hangfläche. Ohne Bewölkung und ohne Beschattung durch umliegende Berge, Wald und Gebäude; im Tal, im Winter und an Nordhängen ist die tatsächliche Besonnung oft kürzer. Die Uhrzeit gilt für die ganze Route, es gibt keine Gehzeitprognose. Ortszeit der genannten Zeitzone. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.
+> Berechnete Besonnung je Abschnitt aus Sonnenstand sowie Neigung und Hangrichtung des Geländes (Höhenmodell, je Probe alle 50 m): sonnig heißt, die Sonne steht über dem Horizont und nicht hinter der Hangfläche. Nur Eigenschatten: ohne Beschattung durch umliegende Berge und Wald, ohne Gebäude und ohne Bewölkung; im Tal, im Winter und an Nordhängen ist die tatsächliche Besonnung oft kürzer. Die Uhrzeit gilt für die ganze Route, es gibt keine Gehzeitprognose. Ortszeit der genannten Zeitzone. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.
 
 ### Grenzen
 
-- **Nur Eigenschatten.** Im Tal, im Winter und an Nordhängen ist die tatsächliche Besonnung oft kürzer, die erste Besonnung später und die letzte früher. Größenordnung des Fernschattens: Bei 5° Sonnenhöhe beschattet ein 1000 m höherer Berg Gelände bis etwa 11 km dahinter.
+- **Nur Eigenschatten.** Im Tal, im Winter und an Nordhängen ist die tatsächliche Besonnung oft kürzer, die erste Besonnung später und die letzte früher. Gemessen (SUN-1, siehe unten): Der Fernschatten verkürzt die Besonnung an acht Orten in Österreich im Median um 401 Minuten am 21.12., 154 am 20.03. und 90 am 21.06. Größenordnung des Fernschattens: Bei 5° Sonnenhöhe beschattet ein 1000 m höherer Berg Gelände bis etwa 11 km dahinter.
 - Neigung und Richtung stammen aus einem 26- bis 30-m-Modell mit 60-m-Fenster (siehe Hangneigung); Rinnen, Grate und Wände sind geglättet.
 - Richtwerte für 47° N ohne Gelände (Orientierung, keine Ergebnisse des Verfahrens): Sonnenhöhe mittags rund 20° im Dezember, 43° zur Tag-und-Nacht-Gleiche, 66° im Juni; Tageslänge rund 8 bis 9 Stunden im Dezember, gut 15,5 Stunden im Juni; Aufgang im Juni bei Azimut rund 54°, im Dezember rund 126°. Ein Nordhang erhält mittags nur direkte Sonne, wenn er flacher ist als die Sonnenhöhe.
+
+### Messung gegen eine Referenz (SUN-1, 10.12.2026)
+
+Die Anzeige der Besonnung galt dem Nutzer als unplausibel (07.12.2026). Gemessen wurde, wie groß jede Ursache ist. **Was die Messung belegt und was nicht:** Die Referenz ist der berechnete Horizont von PVGIS (Joint Research Centre der EU-Kommission, printhorizon, Antwortfeld „DEM-calculated“), kombiniert mit demselben Hang (Neigung und Hangrichtung aus dem Höhenmodell) wie die Rechnung der Anwendung. Sie misst damit den **Fernschatten**, nicht den Wald und nicht die Wirklichkeit vor Ort; ein Abgleich mit Beobachtungen im Gelände steht in TV-18 aus.
+
+**Methode.** Acht Orte in Österreich (Tabelle 1). Je Ort: (1) Horizontprofil von PVGIS (49 Richtungen im Abstand von 7,5°); (2) eigener Horizont aus dem Höhenmodell der Anwendung (Copernicus GLO-30, 30 m): je Richtung der größte Höhenwinkel bis 15 km Entfernung (Abstand der Stützstellen 30 m bis 1 km, 100 m bis 5 km, 250 m bis 15 km; Erdkrümmung mit Brechungsbeiwert 0,13 berücksichtigt); (3) Besonnungsdauer eines Tages mit drei Rechnungen: **Rechnung** = heutiger Code der Anwendung (outeSun, Eigenschatten, Route aus zwei Punkten im Abstand von 60 m, Abschnitt mit Mittelwert der Proben), **Referenz** = derselbe Hang, Sonne zusätzlich hinter dem Horizont von PVGIS nicht sichtbar (Abtastung jede Minute), **Höhenmodell** = wie Referenz mit dem eigenen Horizont; (4) dieselbe Rechnung mit einem Abschnitt von 500 m (West–Ost, Ort in der Mitte, so wie die Anwendung Abschnitte bildet) statt des Punktes. Tage: 21.12.2026, 20.03.2027, 21.06.2026. Wald: Sichtprüfung des Orthofotos von basemap.at (Kachel Zoomstufe 17, 208 m breit) am Ort. Die Messung lief außerhalb des Browsers mit einem Wegwerf-Skript (Node, die Module der Anwendung); das Skript ist gelöscht.
+
+**Tabelle 1: Orte.**
+
+| Ort | Lage | Höhe (DEM) | Hang am Ort (Neigung / Hangrichtung) | Bedeckung (Sichtprüfung Orthofoto) | größter Horizontwinkel PVGIS / Höhenmodell | mittlere Abweichung des Horizonts |
+|---|---|---|---|---|---|---|
+| Heiligenblut Talboden | Talboden, hoher Gegenhang | 1293 m | 21° / 212° | Ortsrand, offen | 33° / 35° | 3,0° |
+| Kaisertal Forstweg | Waldweg im Tal | 881 m | 25° / 167° | dichter Nadelwald | 29° / 29° | 1,0° |
+| Tuxertal Südhang | Südhang | 1833 m | 23° / 191° | Wiese, offen | 29° / 30° | 1,7° |
+| Tuxertal Osthang | Osthang, Gratnähe | 2341 m | 39° / 123° | Fels und Gras, offen | 36° / 37° | 3,6° |
+| Patscherkofel Gipfelnähe | Gratnähe | 2246 m | 13° / 172° | Fels und Gras, offen | 10° / 11° | 3,2° |
+| Hallstatt Seeufer | Tal mit hohem Gegenhang | 520 m | 10° / 124° | Gebäude (Ortskern) | 41° / 41° | 0,9° |
+| Obergurgl Talboden | Talboden | 1926 m | 18° / 320° | Wiese am Ortsrand | 32° / 35° | 1,5° |
+| Kühtai Nordhang | Nordhang | 2020 m | 17° / 358° | Alm, vereinzelte Bäume | 24° / 24° | 1,4° |
+
+**Tabelle 2: Besonnungsdauer in Minuten (Rechnung / Referenz / Abweichung = Rechnung minus Referenz).** Die Abweichung ist der Anteil des Fernschattens, den der heutige Code nicht kennt.
+
+| Ort | 21.12.: Rechnung / Referenz / Abweichung | 20.03.: Rechnung / Referenz / Abweichung | 21.06.: Rechnung / Referenz / Abweichung | Dezember: Besonnung laut Rechnung, laut Referenz (Ortszeit) |
+|---|---|---|---|---|
+| Heiligenblut Talboden | 510 / 109 / +401 | 672 / 431 / +241 | 825 / 740 / +85 | 07:52–16:22, 09:33–11:21 |
+| Kaisertal Forstweg | 492 / 0 / +492 | 651 / 606 / +45 | 815 / 733 / +82 | 07:56–16:08, keine |
+| Tuxertal Südhang | 509 / 0 / +509 | 716 / 562 / +154 | 813 / 691 / +122 | 07:57–16:26, keine |
+| Tuxertal Osthang | 394 / 301 / +93 | 550 / 456 / +94 | 712 / 677 / +35 | 07:57–14:30, 08:45–13:45 |
+| Patscherkofel Gipfelnähe | 491 / 439 / +52 | 673 / 665 / +8 | 861 / 842 / +19 | 07:58–16:09, 08:27–15:45 |
+| Hallstatt Seeufer | 459 / 33 / +426 | 671 / 485 / +186 | 888 / 600 / +288 | 07:51–15:29, 11:11–11:43 |
+| Obergurgl Talboden | 348 / 47 / +301 | 602 / 408 / +194 | 865 / 639 / +226 | 10:42–16:30, 11:51–12:37 |
+| Kühtai Nordhang | 234 / 100 / +134 | 708 / 572 / +136 | 956 / 866 / +90 | 10:36–14:30, 10:37–12:16 |
+
+**Tabelle 3: Weitere Abweichungen in Minuten.** Auflösung: Referenz mit eigenem Horizont aus dem 30-m-Modell minus Referenz mit PVGIS-Horizont. Abschnitt: Rechnung für den Abschnitt von 500 m minus Rechnung für den Punkt.
+
+| Ort | Auflösung: Höhenmodell 30 m statt PVGIS (21.12. / 20.03. / 21.06.) | Abschnitt von 500 m statt Punkt (21.12. / 20.03. / 21.06.) |
+|---|---|---|
+| Heiligenblut Talboden | +68 / +52 / −4 | −5 / +3 / +10 |
+| Kaisertal Forstweg | 0 / −12 / −6 | +14 / +51 / +24 |
+| Tuxertal Südhang | 0 / +36 / +8 | 0 / −61 / −2 |
+| Tuxertal Osthang | +36 / +99 / +8 | +44 / +43 / +36 |
+| Patscherkofel Gipfelnähe | +36 / +4 / −4 | +17 / +13 / +9 |
+| Hallstatt Seeufer | −2 / +10 / +9 | −4 / −16 / −12 |
+| Obergurgl Talboden | +74 / −19 / −3 | −14 / +9 / +9 |
+| Kühtai Nordhang | −78 / −2 / −22 | +14 / +9 / 0 |
+
+**Ergebnis (Reihenfolge der Ursachen nach Größe, Median über die acht Orte).**
+
+1. **Fernschatten (Berge und Grate):** Der heutige Code überschätzt die Besonnungsdauer im Median um **401 Minuten am 21.12.**, **154 Minuten am 20.03.** und **90 Minuten am 21.06.** (größte Abweichung 509, 241 und 288 Minuten). Am 21.12. liegen vier der acht Orte nach der Referenz höchstens 47 Minuten in der Sonne (Kaisertal und Tuxertal Südhang 0, Hallstatt 33, Obergurgl 47), die Rechnung zeigt dort 348 bis 509 Minuten. Der Horizont der Referenz erreicht an sieben Orten 24° bis 41°; nur die gratnahe Probe am Patscherkofel liegt bei 10°. Das ist die mit Abstand größte Ursache und der Grund, warum „sonnig“ im Tal und im Winter oft nicht stimmt.
+2. **Wald:** nicht gemessen, es fehlt eine Quelle für die Geländebedeckung (RI15a). Einer der acht Orte (Kaisertal) liegt im dichten Nadelwald, dort kommt Waldschatten zum Fernschatten hinzu und lässt sich davon nicht trennen, weil die Referenz dort schon 0 Minuten ergibt. Das Höhenmodell ist ein Oberflächenmodell: Baumkronen stecken in Neigung und Hangrichtung, aber nicht als Schatten auf den Hang. Eine Größe in Minuten für den Wald gibt es erst mit RI15b bis RI15k.
+3. **Auflösung des Höhenmodells (Horizont 30 m statt PVGIS):** Median 36 Minuten am 21.12., 19 am 20.03. und 8 am 21.06. (Betrag), größte Abweichung 78, 99 und 22 Minuten; die mittlere Abweichung des Horizontwinkels beträgt 0,9° bis 3,6°, der größte Horizontwinkel unterscheidet sich um höchstens 3,2° (Obergurgl). Das ist die Unsicherheit des eigenen Horizonts gegen die Referenz. Beide Horizonte stammen aus Oberflächenmodellen; welcher dem Gelände näher kommt, entscheidet die Messung nicht.
+4. **Zusammenfassung in Abschnitten von 500 m statt Punkt:** Median 14 Minuten am 21.12., 16 am 20.03. und 10 am 21.06. (Betrag), größte Abweichung 44, 61 und 36 Minuten. Das ist klein gegen den Fernschatten, kann aber an einem Abschnitt mit wechselnder Hangrichtung über eine Stunde Spielraum in den Schwellen „sonnig“ und „schattig“ bedeuten, die auf Anteilen der Proben beruhen.
+
+**Folgerungen.**
+
+- Die Anzeige heißt seit SUN-1 „Hangbesonnung (nur Eigenschatten)“; der Hinweis nennt Berge und Wald an erster Stelle (siehe oben, HINT). Die Wörter „sonnig“ und „schattig“ bleiben beschreibende Zustände der Hangbesonnung, keine Aussage über die Lage vor Ort.
+- **Freigabeschwelle für RI15h-a (Bergschatten):** Der Horizont aus dem Höhenmodell weicht von PVGIS im Mittel um 0,9° bis 3,6° ab und verschiebt die Besonnungsdauer im Median um 8 bis 36 Minuten (Maximum 99). RI15h-a soll prüfen, ob das für die Anzeige genügt (Anzeige in 5 Minuten, Dauern gerundet): Ein Verfahren gilt als brauchbar, wenn es die Besonnungsdauer der Referenz in mindestens 20 von 24 Werten (8 Orte, 3 Tage) auf höchstens 60 Minuten trifft (der eigene Horizont aus dem 30-m-Modell erreicht 20 von 24, an vier der acht Orte an allen drei Tagen) und den Fernschatten (Tabelle 2) im Median um mindestens 80 Prozent senkt (der eigene Horizont: 91, 88 und 91 Prozent). Die Schwelle ist ein Vorschlag aus dieser Messung, kein Ergebnis; RI15h-a darf sie mit Begründung ändern.
+- Der Abgleich mit dem Gelände (Wald, Wolken, Einzelbäume) bleibt offen: TV-18.
 
 ---
 

@@ -40,11 +40,11 @@ export const SUN_SHARE = 0.8;               // Anteil besonnter Proben, ab dem e
 export const SHADE_SHARE = 0.2;             // Anteil besonnter Proben, bis zu dem er "schattig" heißt
 export const SECTION_LIT_SHARE = 0.5;       // Anteil der bekannten Proben, ab dem ein Abschnitt für die Besonnungszeiträume als besonnt gilt
 export const MIN_KNOWN_SHARE = 0.5;         // Anteil bekannter Proben, unter dem ein Abschnitt "unbekannt" ist
-export const LABEL = 'Besonnung ohne Bewölkung und ohne Fernschatten';
+export const LABEL = 'Hangbesonnung (nur Eigenschatten), ohne Berge, Wald und Bewölkung';
 export const THRESHOLDS = { allDayShare: ALL_DAY_SHARE, mostlyShadeShare: MOSTLY_SHADE_SHARE, sunShare: SUN_SHARE, shadeShare: SHADE_SHARE, sectionLitShare: SECTION_LIT_SHARE, minKnownShare: MIN_KNOWN_SHARE };
 
 export const METHOD_TEXT = 'Berechnete Besonnung je Abschnitt aus Sonnenstand sowie Neigung und Hangrichtung des Geländes (Höhenmodell, je Probe alle 50 m): sonnig heißt, die Sonne steht ' +
-  'über dem Horizont und nicht hinter der Hangfläche. Ohne Bewölkung und ohne Beschattung durch umliegende Berge, Wald und Gebäude; im Tal, im Winter und an Nordhängen ist ' +
+  'über dem Horizont und nicht hinter der Hangfläche. Nur Eigenschatten: ohne Beschattung durch umliegende Berge und Wald, ohne Gebäude und ohne Bewölkung; im Tal, im Winter und an Nordhängen ist ' +
   'die tatsächliche Besonnung oft kürzer. Die Uhrzeit gilt für die ganze Route, es gibt keine Gehzeitprognose. Ortszeit der genannten Zeitzone. Beschreibt Sonne und Schatten, ' +
   'keine Wetterprognose und keine Eignung.';
 

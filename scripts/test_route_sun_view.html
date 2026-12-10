@@ -24,7 +24,7 @@ function has(text, part) { if (String(text).indexOf(part) < 0) throw new Error('
 function lacks(text, part) { if (String(text).indexOf(part) >= 0) throw new Error('"' + part + '" steht in: ' + text); }
 function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-var HINT_PLAN = 'Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
+var HINT_PLAN = 'Berechnete Hangbesonnung aus Sonnenstand und Gelände, nur Eigenschatten des Hangs: ohne Beschattung durch umliegende Berge und Wald, ohne Gebäude und ohne Bewölkung. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
 
 var M = 6371008.8 * Math.PI / 180, LAT0 = 47, LON0 = 11;
 function north(lat) { return (lat - LAT0) * M; }
@@ -68,7 +68,7 @@ test('Hinweis steht wörtlich so im Routenplan (RI15j) und in der Anzeige', asyn
 });
 
 test('Hinweis nennt Sonnenstand und Gelände, keine Bewölkung, keine umliegenden Berge, keine Wetterprognose, keine Eignung', function () {
-  ['Sonnenstand und Gelände', 'ohne Bewölkung', 'ohne Beschattung durch umliegende Berge', 'keine Wetterprognose', 'keine Eignung'].forEach(function (w) { has(V.HINT, w); });
+  ['Sonnenstand und Gelände', 'nur Eigenschatten', 'ohne Beschattung durch umliegende Berge und Wald', 'ohne Gebäude', 'ohne Bewölkung', 'keine Wetterprognose', 'keine Eignung'].forEach(function (w) { has(V.HINT, w); });
 });
 
 test('Datum und Dauer: deutsche Schreibweise, Dauer auf 5 Minuten gerundet, unbekannt ist unbekannt', function () {
@@ -204,7 +204,7 @@ test('Ansicht je Zustand: Angebot ohne Abruf, Laden, Fehler, ohne Werte, Eingabe
   var bad = V.buildView('done', sunFromAspect(await aspect(), { date: 'x', time: '12:00' })); has(bad.headline, 'Datum fehlt oder ist ungültig'); eq(bad.items, []);
   var done = V.buildView('done', res);
   has(done.headline, 'Am 21.12.2026 um 12:00:'); has(done.headline, 'km sonnig'); has(done.headline, 'km schattig'); eq(done.method.url, V.METHOD_URL);
-  has(done.notes.join(' '), 'keine Gehzeitprognose'); has(done.details.join(' '), 'Besonnung ohne Bewölkung und ohne Fernschatten'); has(done.details.join(' '), 'Startwerte');
+  has(done.notes.join(' '), 'keine Gehzeitprognose'); has(done.details.join(' '), 'Hangbesonnung (nur Eigenschatten), ohne Berge, Wald und Bewölkung'); has(done.details.join(' '), 'Startwerte');
   ok(/^https:\/\/github\.com\/.+METHODEN\.md#sonne-und-schatten-entlang-der-route-ri15i/.test(V.METHOD_URL), 'Methodenlink: ' + V.METHOD_URL);
   var gap = V.buildView('done', await sunResult({ date: '2026-03-29', time: '02:30' })); has(gap.notes.join(' '), 'Zeitumstellung');
 });
@@ -256,7 +256,7 @@ test('Block: ohne Route verborgen; mit Route Zeitwahl, Zeitzone, Hinweis und Ang
   initRouteSun(box, { elevationsAlong: d, now: function () { return NOW; } });
   setRouteSun(null); ok(box.hidden, 'sichtbar ohne Route');
   setRouteSun(ROUTE);
-  ok(!box.hidden); eq(box.querySelector('h3').textContent, 'Sonne und Schatten');
+  ok(!box.hidden); eq(box.querySelector('h3').textContent, 'Hangbesonnung (nur Eigenschatten)');
   eq(box.querySelector('input[data-field="date"]').value, '2026-12-21'); eq(box.querySelector('input[data-field="time"]').value, '12:00');
   eq(box.querySelector('input[data-field="date"]').type, 'date'); eq(box.querySelector('input[data-field="time"]').type, 'time');
   eq(Array.from(box.querySelectorAll('input[type=radio]')).map(function (r) { return r.parentNode.textContent; }), ['Uhrzeit', 'Zeitfenster']);

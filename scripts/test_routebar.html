@@ -132,7 +132,7 @@ async function check(w, h, label, floating) {
   var sunBox = d.getElementById('route-sun');
   ok(t + 'Sonne und Schatten: Block steht nach der Steigung und vor der Lawinenlage, zeigt Zeitwahl, Zeitzone und den Hinweis, noch kein Band im Profil',
     !sunBox.hidden && (slopeBox.compareDocumentPosition(sunBox) & 4) && (sunBox.compareDocumentPosition(avBox) & 4) && sunBox.querySelector('input[type=date]') && /Ortszeit Europe\/Vienna/.test(sunBox.textContent) &&
-    sunBox.querySelector('[data-role=hint]').textContent.indexOf('Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.') === 0 &&
+    sunBox.querySelector('[data-role=hint]').textContent.indexOf('Berechnete Hangbesonnung aus Sonnenstand und Gelände, nur Eigenschatten des Hangs: ohne Beschattung durch umliegende Berge und Wald, ohne Gebäude und ohne Bewölkung. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.') === 0 &&
     sunBox.querySelector('[data-role=compute]').textContent === 'Sonne und Schatten berechnen' && !profEl.querySelector('rect.mr-sunshade--sun'));
   var sunDate = sunBox.querySelector('input[data-field=date]');
   sunDate.value = '2026-12-21'; sunDate.dispatchEvent(new win.Event('change', { bubbles: true }));
@@ -143,7 +143,7 @@ async function check(w, h, label, floating) {
     sunItems.length >= 1 && sunItems.every(function (li) { return li.dataset.sunState === 'sun' && /sonnig/.test(li.textContent) && /km \d,\d/.test(li.textContent) && /Erste Besonnung \d\d:\d\d · letzte Besonnung \d\d:\d\d/.test(li.textContent); }) && /Am 21\.12\.2026 um 12:00:/.test(sunBox.textContent), sunBox.textContent.slice(0, 500));
   var sunRects = Array.from(profEl.querySelectorAll('rect.mr-sunshade--sun')), sunLeg = profEl.querySelector('.mr-profile__legend--sun');
   ok(t + 'Sonne und Schatten: Höhenprofil zeigt das Band unter dem der Neigung, Legende mit Hinweis und Methodenlink',
-    sunRects.length >= 1 && !sunLeg.hidden && sunLeg.textContent.indexOf('Berechnete Besonnung aus Sonnenstand und Gelände') >= 0 && sunLeg.querySelector('a[href*="METHODEN.md"]') &&
+    sunRects.length >= 1 && !sunLeg.hidden && sunLeg.textContent.indexOf('Berechnete Hangbesonnung aus Sonnenstand und Gelände') >= 0 && sunLeg.querySelector('a[href*="METHODEN.md"]') &&
     profEl.querySelector('rect.mr-slope--s35').getBoundingClientRect().top < sunRects[0].getBoundingClientRect().top && sunRects[0].getBoundingClientRect().bottom < profEl.querySelector('path.mr-profile__line').getBoundingClientRect().top + 1,
     sunRects.length + ' / ' + (sunLeg && sunLeg.textContent.slice(0, 200)));
   var statusItem = Array.from(d.querySelectorAll('.mr-statusbar__item')).filter(function (li) { return /Sonne und Schatten/.test(li.textContent); })[0];

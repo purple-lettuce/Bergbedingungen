@@ -770,13 +770,24 @@ Datenquellen speziell für die Mountain Radar Toolbox (Website + Mobile App).
 | **Abhängigkeiten** | HTTPS-Verbindung, Nutzer-Erlaubnis |
 | **Notizen** | Genauigkeit 10–100 m je nach Gerät und Ort |
 
+### PVGIS des Joint Research Centre: Horizontprofil (🔬 Messung 10.12.2026, Paket SUN-1, nicht angebunden)
+
+| Eigenschaft | Wert |
+|---|---|
+| **URL** | https://re.jrc.ec.europa.eu/api/v5_3/printhorizon?lat=…&lon=…&outputformat=json |
+| **Beschreibung** | Horizontprofil eines Ortes: Höhenwinkel des Horizonts in 49 Richtungen (Abstand 7,5°, `A` in Grad mit 0 = Süd, Ost negativ, `H_hor` in Grad). Die Antwort nennt `horizon_db: "DEM-calculated"` und die Höhe des Ortes im verwendeten Modell; Auflösung und Suchradius des Modells nennt sie nicht |
+| **Erreichbarkeit** | Abruf ohne Schlüssel am 10.12.2026 erreichbar (Status 200, rund 180 ms je Abruf, Antwort rund 6 kB); in der Messung 8 Abrufe ohne Fehler. Rate-Limit laut API-Beschreibung der Kommission: 30 Abrufe je Sekunde und IP-Adresse |
+| **CORS** | **Nicht vorhanden:** Die Antwort auf einen Abruf mit `Origin: https://purple-lettuce.github.io` enthält kein `Access-Control-Allow-Origin` (Header geprüft am 10.12.2026). Ein Abruf aus dem Browser der Anwendung ist damit nicht möglich; für die Anwendung bliebe nur der eigene Horizont aus dem Höhenmodell (RI15h-a) |
+| **Lizenz** | Die Wiederverwendungsbedingungen der Kommission für PVGIS wurden in diesem Paket **nicht abschließend geprüft**; die Werte dienten nur der einmaligen Messung (kein Eintrag in ein Repository, keine Weitergabe). Vor jeder Nutzung in der Anwendung klären |
+| **Verwendung** | Referenz der Messung der Beschattung (SUN-1, Ergebnis in [METHODEN.md](METHODEN.md), Abschnitt „Messung gegen eine Referenz“). Kein Einsatz in der Anwendung |
+| **Grenzen** | Das Profil ist selbst aus einem Oberflächenmodell gerechnet; es kennt keinen Wald auf dem Hang und keine Wolken. Als Referenz taugt es für den Fernschatten, nicht für die Besonnung vor Ort |
 ### Sonnenstand (eigene Berechnung, keine Datenquelle)
 
 | Eigenschaft | Wert |
 |---|---|
 | **Umsetzung** | `js/sun_logic.js` (RI15f): Näherung niedriger Genauigkeit nach Meeus, „Astronomical Algorithms“, Kapitel 25 und 28; ohne externe Daten, ohne Bibliothek. SunCalc ist nicht im Einsatz (Entscheidung E16) |
 | **Verwendung** | Hangbesonnung (RI15g, `js/slope_sun_logic.js`), Sonne und Schatten entlang der Route (RI15i, RI15j), Layer Sonne und Schatten Schweiz (CT-3b, Höhen aus swissALTI3D) |
-| **Grenzen** | ohne Fernschatten (Horizont), ohne Bewölkung |
+| **Grenzen** | ohne Fernschatten (Horizont), ohne Wald, ohne Bewölkung; Größe des Fernschattens gemessen in SUN-1 (METHODEN.md) |
 | **Status** | ✅ Produktiv; für MOB-T6 (Phase 5) wiederverwendbar |
 
 ### OSM Emergency Tags & Rettungspunkte
@@ -895,6 +906,7 @@ Zielbild: Wetter, Sperrungen, Schutzgebiete, Wildlife, Regeln, Lawinenlage, Unfa
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.8 | 2026-12-10 | SUN-1: PVGIS (Horizontprofil) als Messreferenz eingetragen: erreichbar, kein CORS, Lizenz nicht abschließend geprüft, keine Anbindung |
 | 4.7 | 2026-12-10 | Recherche Mapterhorn (Höhenquellen: Kacheln, CORS, Größen je Zoomstufe, Quellen und Lizenzen für den Alpenraum) und Copernicus HR-S&I (neuer Abschnitt „Satellitenschnee“: Produkte, Katalog mit CORS, Download nur mit Token); Statusübersicht ergänzt; nichts angebunden (Pakete AT-1, SNOW-1) |
 | 4.6 | 2026-12-06 | Aufräumen: doppelte zweite Hälfte zusammengeführt, Aufgabenlisten entfernt (Aufgaben jetzt nur in der ROADMAP), Status aller Quellen auf den Stand vom 06.12.2026, Wetterdienste-Tabelle aus der IDEENSAMMLUNG übernommen. Ältere Einträge nennen teils gelöschte Messseiten und Pläne; sie dokumentieren nur den Verlauf |
 | 4.5 | 2026-12-06 | TP-1 Prüfung: Nutzungsbedingungen der FOSSGIS eingetragen (höchstens 1 Anfrage je Sekunde, Protokollierung, Link „Fehler in der Karte melden“); Warteschlange im Planer (höchstens 2 parallel, Abstand BRouter 250 ms, OSRM 1,1 s), Zeitgrenze 20 s inklusive Antworttext; brouter.de nennt keine Nutzungsregeln (geprüft 06.12.2026) |
