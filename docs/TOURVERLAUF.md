@@ -150,7 +150,7 @@ Grundsatz der Roadmap bleibt: **Parser, Modell, Datenzugriff, Logik und Anzeige 
 
 ### 4.2 Tourzeit (E22)
 
-- Eingabe: Datum, Startzeit (Ortszeit, fest Europe/Vienna wegen E21), Tempo (Voreinstellung nach den Angaben des Alpenvereins, DIN 33466, vom Nutzer **individuell einstellbar** (die drei Werte und ein Gesamtfaktor): 4 km/h horizontal, 300 Höhenmeter je Stunde im Aufstieg, 500 im Abstieg; je Abschnitt zählt der größere Anteil plus die Hälfte des kleineren; Quelle und Formel prüft TV-1 gegen die Norm), Pausen optional.
+- Eingabe: Datum, Startzeit (Ortszeit, fest Europe/Vienna wegen E21), Tempo (Voreinstellung nach den Angaben des Alpenvereins, DIN 33466, vom Nutzer **individuell einstellbar** (die drei Werte und ein Gesamtfaktor): 4 km/h horizontal, 300 Höhenmeter je Stunde im Aufstieg, 500 im Abstieg; je Abschnitt zählt der größere Anteil plus die Hälfte des kleineren; Quelle und Formel: TV-1 setzt die üblichen Angaben der Wanderwege-Verbände um; der Wortlaut von DIN 33466 wurde nicht eingesehen, Prüfung im Feldtest TV-18), Pausen optional.
 - Ausgabe: `etaAt(km)` und `kmAt(zeit)`; Zeiten aus der GPX-Datei nur auf ausdrücklichen Wunsch und nur, wenn jeder Punkt eine Zeit hat.
 - **Es ist eine Annahme des Nutzers, keine Prognose.** Die Oberfläche nennt Startzeit und Tempo immer neben jeder Uhrzeit („bei Start 11:00 und 300 hm/h“). Persönliche Leistung, Wetter und Schneelage fließen nicht ein.
 - Höhen für die Gehzeit: GPX-Höhen mit der Hysterese der Statistik (5 m); fehlen sie, zählt nur der horizontale Anteil und das steht dabei. Nie „0 Höhenmeter“ erfinden.

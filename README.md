@@ -242,6 +242,7 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `route_slope_logic.js`, `route_slope_view_logic.js`, `route_slope_view.js` | Steigung entlang der Route: Hangneigung je Probe aus dem Höhenmodell; Klassen, Abschnitte, Band; Anzeige auf Knopfdruck |
 | `route_aspect_logic.js` | Exposition entlang der Route (Falllinie aus dem Höhenmodell); Grundlage für Sonne und Schatten, ohne eigene Anzeige |
 | `route_sun_logic.js`, `route_sun_view_logic.js`, `route_sun_view.js` | Sonne und Schatten entlang der Route: Besonnung je Abschnitt; Zustände, Liste, Band; Anzeige mit Datum und Uhrzeit |
+| `tour_time_logic.js` | Tourzeit: Uhrzeit je Streckenkilometer aus Datum, Startzeit, Tempo und Pausen (Annahme, keine Prognose), Gehzeit nach der Schweizer Wanderzeit; Umkehrung Kilometer zur Uhrzeit |
 | `route_summary.js`, `route_summary_logic.js` | Befund-Zusammenfassung „Was erwartet mich?“: sammelt die Ergebnisse der Blöcke, ohne Bewertung |
 | `planner.js`, `planner_logic.js` | Tourenplaner: Wegpunkte, Abschnitte, Planerblock und mobile Planerleiste; Plan mit Modus je Abschnitt, Bearbeiten, Rückgängig/Wiederholen, Luftlinie, Zusammenbau der Route |
 | `routing_api.js` | Routingdienste BRouter und OSRM (FOSSGIS): Adressen, Antworten, Fehlerarten, Drosselung, Namensnennung |

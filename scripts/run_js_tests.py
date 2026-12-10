@@ -74,6 +74,7 @@ PAGES = [
     "test_planner_logic.html",
     "test_routing_api.html",
     "test_planner.html",
+    "test_tour_time_logic.html",
 ]
 LIVE_PAGES = ["test_live_route_weather.html"]   # fragen echte Dienste ab (Open-Meteo); nicht im Pflichtlauf, Aufruf mit --live; laufen in echter Zeit
 OFFLINE_ARGS = ["--proxy-server=direct://", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"]   # nur 127.0.0.1 ist erreichbar (Pflichtlauf)

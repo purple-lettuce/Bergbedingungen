@@ -502,6 +502,33 @@ Methodentext (`METHOD_TEXT` in `js/route_sun_logic.js`):
 
 ---
 
+## Tourzeit (TV-1)
+
+Die Tourzeit ordnet jedem Streckenkilometer eine Uhrzeit zu (`etaAt`) und jeder Uhrzeit einen Kilometer (`kmAt`). Modul `js/tour_time_logic.js`, reine Logik; die Höhenreihe kommt vom Aufrufer. **Es ist eine Annahme des Nutzers, keine Prognose** (E22): Persönliche Leistung, Wetter und Schneelage fließen nicht ein.
+
+### Eingabe
+
+- Datum, Startzeit (Ortszeit) und Zeitzone (fest `Europe/Vienna`, E21; Voreinstellung wie beim Zeitbezug der Sonne, E17). Die Umrechnung nach UTC ist `localToUtc` aus `js/route_sun_logic.js` (über `parseQuery`): eine Ortszeit in der Sommerzeit-Lücke gilt mit dem Abstand vor der Umstellung (02:30 wird 03:30, `localStatus: 'gap'`), eine doppelte als die frühere (`'ambiguous'`).
+- Tempo `DEFAULT_PACE`: `horizontalKmh` 4, `ascentMh` 300, `descentMh` 500, `paceFactor` 1. Jeder Wert ist einzeln einstellbar und muss eine positive Zahl sein; `paceFactor` ist ein Geschwindigkeitsfaktor (1,5 = die Zeit sinkt auf zwei Drittel).
+- Pausen (`km`, `minutes`): `etaAt(km)` nennt die Ankunft, die Pause schiebt die späteren Zeiten. `kmAt` liefert in einer Pause den Kilometer der Pause.
+- Option „Zeiten aus der Datei“ (`source: 'file'`): nur, wenn jeder Punkt eine Zeit hat und die Zeiten nicht rückwärts laufen; sonst Fehler, kein stillschweigender Ersatz. Dann gelten Start und Zeiten der Datei, Tempo und Pausen entfallen.
+
+### Gehzeit je Abschnitt (Schweizer Wanderzeit)
+
+- Horizontal: Länge / `horizontalKmh`. Vertikal: Aufstieg / `ascentMh` + Abstieg / `descentMh`. Je Abschnitt zählt der **größere** Anteil plus die **Hälfte des kleineren**, geteilt durch `paceFactor`.
+- Aufstieg und Abstieg mit der Hysterese der Statistik (`HYSTERESIS_M` = 5 m, E5). Eine gezählte Höhenänderung verteilt sich nach Länge auf die Abschnitte seit dem vorigen Bezugspunkt, damit ein Abschnitt von 50 m nicht allein einen Sprung von 5 m trägt. Die Summe entspricht der Statistik; eine Änderung unter der Schwelle am Ende der Strecke zählt nicht.
+- Fehlende Höhen: Abschnitte ohne bekannte Höhe zählen nur horizontal. `verticalKnown` ist nur wahr, wenn jeder Punkt eine Höhe hat; sonst steht `missingElevation` und der Hinweis `NO_VERTICAL_TEXT` im Ergebnis. Nie wird 0 Höhenmeter erfunden.
+
+### Quelle der Werte
+
+Die Werte 4 km/h, 300 m/h im Aufstieg, 500 m/h im Abstieg und die Regel „größerer Anteil plus die Hälfte des kleineren“ entsprechen den üblichen Angaben der Wanderwege-Verbände (Schweizer Wanderwege, Alpenverein). **Ungeprüft:** Der Wortlaut von DIN 33466 wurde nicht eingesehen (Norm nicht frei zugänglich); die Werte sind Startwerte und im Feldtest (TV-18) zu prüfen. Sie sind einstellbar.
+
+### Feste Texte
+
+- Annahme: „Annahme des Nutzers (Start 11:00, Tempo 4 km/h, 300 m/h Aufstieg, 500 m/h Abstieg), keine Prognose.“ (bei einem Faktor ungleich 1 und bei Pausen ergänzt: „, Faktor 1,5, 2 Pausen“).
+- Zeiten aus der Datei: „Zeiten aus der Datei (Aufzeichnung), keine Prognose.“
+- Ohne Höhen: „Ohne vollständige Höhen zählt für die Gehzeit nur der horizontale Anteil.“
+
 ## Kartenlayer Hangneigung und Sonne und Schatten Schweiz (CT-3a, CT-3b)
 
 Beide Layer rechnen im Browser aus swissALTI3D (2 m) und gelten nur in der Schweiz. Sie sind die Varianten, die die Freigabeschwelle aus HN-1 bestehen (Fenster 20 m).
