@@ -175,7 +175,9 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 
 | Datei | Zuständig für |
 | --- | --- |
-| `app.js` | Einstieg: Module verbinden, Ereignisse registrieren, Laden starten |
+| `app.js` | Einstieg: baut zuerst nur die Karte (`map.js`) und lädt danach `start.js` (PF-3) |
+| `start.js` | Start der Anwendung: Module verbinden, Ereignisse registrieren, Laden starten; Schutzgebiete und Sperrungen erst nach dem ersten Kartenbild |
+| `start_logic.js` | rein: `whenFirstPaint` (wartet auf das Ereignis `load` einer Ebene, mit Zeitgeber) |
 | `map.js` | Leaflet-Karte, Kachelebenen (OpenStreetMap, OpenTopoMap, Freemap, basemap.at Karte, Luftbild und Schummerungen), Ebenengruppen, gemeinsame Hilfen (`el`, `esc`, `setStatus`) |
 | `html.js` | HTML-Maskierung `esc` ohne Abhängigkeiten |
 | `layers.js` | Register des Bedienfelds „Karten & Layer“: Basiskarten, Layer, Filter, Legenden (neuer Layer: `panel.addOverlay(name, layer, 'Inhalt · Quelle')`) |

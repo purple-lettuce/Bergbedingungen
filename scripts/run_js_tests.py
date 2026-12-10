@@ -40,6 +40,7 @@ PAGES = [
     "test_slope_logic.html",
     "test_routebar.html",
     "test_sheet_logic.html",
+    "test_start_logic.html",
     "test_search_logic.html",
     "test_landing.html",
     "test_gpx.html",
@@ -78,7 +79,7 @@ PAGES = [
 ]
 LIVE_PAGES = ["test_live_route_weather.html"]   # fragen echte Dienste ab (Open-Meteo); nicht im Pflichtlauf, Aufruf mit --live; laufen in echter Zeit
 OFFLINE_ARGS = ["--proxy-server=direct://", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"]   # nur 127.0.0.1 ist erreichbar (Pflichtlauf)
-REALTIME_PAGES = {"test_routebar.html", "test_route_store.html", "test_route_overlay.html", "test_route_avalanche.html", "test_route_weather.html", "test_dem_tiff.html", "test_dem.html", "test_planner.html"}   # brauchen echte Zeit (IndexedDB läuft in einem eigenen Thread); laufen über scripts/cdp_client.py
+REALTIME_PAGES = {"test_routebar.html", "test_route_store.html", "test_route_overlay.html", "test_route_avalanche.html", "test_route_weather.html", "test_dem_tiff.html", "test_dem.html", "test_planner.html", "test_start_logic.html"}   # brauchen echte Zeit (IndexedDB läuft in einem eigenen Thread); laufen über scripts/cdp_client.py
 CANDIDATES = [
     os.environ.get("BROWSER", ""),
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",

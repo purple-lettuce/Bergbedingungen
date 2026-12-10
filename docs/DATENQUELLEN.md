@@ -120,7 +120,7 @@ Nicht dargestellt, weil keine belastbare Grundlage existiert:
 - Hohe Entpackgröße (21,7 MB) belastet Speicher und Rechenzeit auf dem Handy zusätzlich; die Parse- und Zeichenzeit der GeoJSON ist hier nicht getrennt gemessen.
 - Layout-Verschiebung ist unkritisch (unter 0,1).
 
-Folgepakete: PF-2 (Datenmenge der Schutzgebiete und Sperrungen, unten gemessen), PF-3 (Startreihenfolge und Skriptkette) in der Arbeitsliste der Roadmap.
+Folgepakete: PF-2 (Datenmenge der Schutzgebiete und Sperrungen) und PF-3 (Startreihenfolge und Skriptkette), beide unten gemessen.
 
 ## Performance nach PF-2 (Messung 10.12.2026)
 
@@ -140,6 +140,30 @@ Folgepakete: PF-2 (Datenmenge der Schutzgebiete und Sperrungen, unten gemessen),
 | DOMContentLoaded | 1,4 s | 1,1 s | 4,7 s | 4,7 s |
 
 **Ergebnis und Grenze.** Die Datenmenge sinkt um 58 %, die Schutzgebiete erscheinen mobil nach 18 statt 38 s. LCP und Load ändern sich mobil nicht: Sie hängen an der Skriptkette (PF-3), nicht an den Daten. 18 s bis zu den Schutzgebieten auf Slow 4G sind weiter lang; ein weiterer Schritt wäre Aufteilung in Kacheln mit Nachladen im Kartenausschnitt (als eigenes Paket, falls nach PF-3 die Wartezeit der Schutzgebiete weiter stört). `data/closures.json` wird bei jedem Lauf des Workflows `update-data.yml` neu erzeugt und ist erst nach dem nächsten Lauf nach dem Merge vereinfacht; die Zahlen oben beruhen auf einer gleichwertigen Umrechnung der bisherigen Datei.
+
+## Performance nach PF-3 (Messung 10.12.2026)
+
+**Ursachen (getrennt gemessen, mobil gedrosselt).** Die Karte (`js/map.js`) wurde erst ausgewertet, nachdem alle 86 Skriptmodule geladen waren: ES-Module werden zuerst als ganzer Baum geladen (mehrere Ebenen von Importen, je Ebene mindestens eine Laufzeit von 150 ms), erst dann läuft das erste Modul. Deshalb begann die erste Kartenkachel bei 4,7 s, obwohl das letzte Modul schon bei 4,3 s da war. Danach läuft der Abruf der Daten gegen die Kacheln. Die Bandbreite allein erklärt den LCP nicht: Ohne die Skriptkette liegt die erste Kachel bei 1,5 s und die letzte bei 3,9 s.
+
+**Maßnahmen.** (1) `js/app.js` importiert nur noch `map.js` und `start_logic.js` und lädt den Rest über `import()` aus dem neuen `js/start.js`; die Karte entsteht damit nach zwei statt 86 Modulen. (2) `app.html` lädt `map.js`, `html.js` und `start_logic.js` vorab (`modulepreload`), damit der Baum von `app.js` nicht Ebene für Ebene geholt wird. (3) Schutzgebiete und Sperrungen werden erst abgerufen, wenn die Basiskarte ihr Ereignis `load` meldet (alle sichtbaren Kacheln geladen oder fehlgeschlagen), spätestens nach 4 s (`whenFirstPaint` in `js/start_logic.js`). Das Ereignis wird in `app.js` angemeldet, weil die Kacheln oft vor `start.js` fertig sind. Kein Build-Schritt, keine neue Abhängigkeit; Verhalten der Anwendung unverändert (Pflichtlauf).
+
+**Methode.** Wie bei PF-2 (CDP-Client, Edge, ohne Zwischenspeicher, frisches Profil, drei Läufe, Mediane, lokaler Server mit Gzip Stufe 6, Profile Desktop und Mobil mit Drosselung, Kacheln von OpenStreetMap), vorher (`main` nach PR #121) und nachher am selben Tag. Zeiten in Sekunden seit Beginn der Navigation; „Start Daten“ ist der Beginn des Abrufs der Schutzgebiete.
+
+| Kennzahl | Desktop vorher | Desktop nachher | Mobil vorher | Mobil nachher |
+|---|---|---|---|---|
+| Erste Kartenkachel angefragt | 1,2 s | 0,35 s | 4,7 s | 1,5 s |
+| LCP | 1,9 s | 1,2 s | 6,9 s | 3,9 s |
+| Load | 2,0 s | 1,2 s | 6,9 s | 3,9 s |
+| DOMContentLoaded | 1,2 s | 0,35 s | 4,8 s | 1,5 s |
+| Letztes Skriptmodul geladen | 1,1 s | 1,6 s | 4,3 s | 5,4 s |
+| Start Daten | 1,1 s | 1,6 s | 4,3 s | 5,8 s |
+| Schutzgebiete fertig | 4,7 s | 4,5 s | 22,1 s | 21,6 s |
+| Sperrungen fertig | 4,2 s | 4,1 s | 19,4 s | 18,9 s |
+
+**Verworfene Varianten (mobil, drei Läufe, LCP).** Alle 86 Module vorab laden (`modulepreload` für die ganze Liste): 5,8 s, schlechter, weil die Module die Kacheln und `map.js` um die Bandbreite verdrängen (erste Kachel bei 3,9 s). `start.js` erst nach dem ersten Kartenbild laden: 3,7 s, aber die Oberfläche (Seitenleiste, Layer, Suche) wäre bis 6,6 s ohne Funktion; 0,2 s besserer LCP rechtfertigen das nicht. Nur die Trennung ohne Vorabladen: 4,2 s.
+
+**Ergebnis und Grenze.** Mobil sinken LCP und Load von 6,9 auf 3,9 s, die Karte ist bei 1,5 statt 4,7 s angefragt; die Zeit bis zu den Schutzgebieten ändert sich nicht (21,6 s), weil der Abruf zwar später beginnt, aber ohne Konkurrenz der Kacheln läuft. Die letzten Skriptmodule kommen mobil eine Sekunde später (5,4 statt 4,3 s), weil die Kacheln jetzt zuerst Bandbreite bekommen; die Oberfläche der Seitenleiste ist ab dann bedienbar. Die Restzeit des LCP (etwa 2,4 s ab erster Kachel) ist die Übertragung der Kacheln selbst. Planer, Sonne und Schatten und Höhenprofil erst bei Gebrauch zu laden (dynamisches `import()` in `route.js`) ist nicht umgesetzt: Es betrifft Initialisierung und Tests der Routenblöcke, und die Skriptbytes sind mit 0,27 MB komprimiert klein gegen die Kacheln; nach den Messungen oben bringt auch das Weglassen aller Module höchstens die 0,2 s der Variante ohne Oberfläche. Die Wartezeit auf die Schutzgebiete (Übertragung 1,8 MB plus Verarbeitung von 6,7 MB bei vierfacher CPU-Drosselung) bleibt; ein Nachladen im Kartenausschnitt wäre ein eigenes Paket.
+
 
 ---
 

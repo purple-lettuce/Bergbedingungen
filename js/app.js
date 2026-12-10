@@ -1,51 +1,11 @@
-// Einstieg: verbindet Karte, Wetter, Sperrungen, Schutzgebiete, Lawinenlage und globale Suche,
-// registriert die Ereignisse und startet das Laden in der ursprünglichen Reihenfolge.
+﻿// Einstieg: erzeugt zuerst nur die Karte (map.js), damit die ersten Kartenkacheln sofort angefragt werden,
+// und lädt danach den Rest der Anwendung (start.js). Ohne diese Trennung beginnt die Karte erst, wenn alle
+// Module der Anwendung geladen sind (PF-3).
 
-import { map } from './map.js';
-import { loadWeather } from './weather.js';
-import { initWeatherMenu } from './weather_menu.js';
-import { loadProtectedAreas, protectedAreasSearchSource } from './protected_areas.js';
-import { initAvalanche } from './avalanche.js';
-import { loadData, render, scheduleRender, closuresSearchSource } from './closures.js';
-import { initClosuresFilter } from './closures_filter.js';
-import { initClosuresLegend } from './closures_legend.js';
-import { initSlopeLegend } from './slope_legend.js';
-import { initSunLegend } from './sun_legend.js';
-import { legends } from './layers.js';
-import { initLayout } from './layout.js';
-import { initSheet } from './sheet.js';
-import { initSearch } from './search.js';
-import { initRoute } from './route.js';
-import { initDemView } from './dem_view.js';
-import { initSideToggle } from './side_toggle.js';
-import { initRouteBar } from './route_bar.js';
-import { initPointInfo } from './point_info.js';
+import { osm } from './map.js';
+import { whenFirstPaint } from './start_logic.js';
 
-// ---------- Ereignisse ----------
-map.on('moveend', scheduleRender);
+// Muss hier registriert werden: Die Kacheln sind oft fertig, bevor start.js geladen ist, und ein später angemeldeter Handler sähe kein Ereignis mehr.
+var firstPaint = whenFirstPaint(osm, 4000);
 
-// ---------- Start ----------
-initLayout(map);
-initSideToggle(map);
-initSheet(map);
-var c0 = map.getCenter();
-loadWeather(c0.lat, c0.lng, 'Kartenmitte beim Start');
-initWeatherMenu(map, loadWeather);
-
-initSearch([protectedAreasSearchSource, closuresSearchSource('closure', 'Sperrungen'), closuresSearchSource('notice', 'Hinweise')]);
-
-initRouteBar(map);
-initRoute();
-initDemView();
-initPointInfo(map, loadWeather);   // Klick auf die Karte: Wetterkarte und Punktinfo-Popup (UX4b) teilen eine Abfrage
-
-initClosuresFilter();
-initClosuresLegend();
-initSlopeLegend(legends.slope);
-initSunLegend(legends.sun);
-
-loadProtectedAreas();
-
-initAvalanche();
-
-loadData();
+import('./start.js').then(function (m) { m.loadDataAfter(firstPaint); });
