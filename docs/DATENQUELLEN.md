@@ -95,6 +95,35 @@ Nicht dargestellt, weil keine belastbare Grundlage existiert:
 
 ---
 
+# Performance (Messung 10.12.2026, Paket PF-1)
+
+**Methode.** `app.html` der veröffentlichten Seite (`https://purple-lettuce.github.io/Bergbedingungen/app.html`, Stand `main` nach PR #119) mit dem CDP-Client (`scripts/cdp_client.py`) in Edge ohne Zwischenspeicher, je Profil drei Läufe mit frischem Profil, Median. Die Zahlen stammen aus der Navigation-Timing-, Paint-, LCP- und Layout-Shift-Schnittstelle der Seite und aus den Netzwerkereignissen von CDP (komprimierte Größen). Profile: **Desktop** 1350 × 900, 10 Mbit/s, 40 ms Laufzeit, keine CPU-Drosselung; **Mobil** 390 × 844, Gerätepixelverhältnis 3, Touch-Emulation, CPU 4-fach gedrosselt, 1,6 Mbit/s, 150 ms Laufzeit (entspricht „Slow 4G“ von Lighthouse). Ausgangsansicht: Standardkarte (OpenStreetMap), Standard-Layer, kein Zustand im Speicher des Browsers. Echte Kartenkacheln und Dienste, also schwankt der Netzanteil; die drei Läufe liegen bei Desktop und Mobil innerhalb von etwa 10 %. Lighthouse wurde nicht verwendet (nicht installiert, keine Abhängigkeit); Gesamtblockierzeit und Interaktionszeiten sind nicht gemessen.
+
+| Kennzahl | Desktop | Mobil (gedrosselt) |
+|---|---|---|
+| Erste Darstellung (FCP) | 0,50 s | 1,3 s |
+| Größte Darstellung (LCP, jeweils eine Kartenkachel) | 1,7 s | 6,0 s |
+| DOMContentLoaded | 0,9 s | 3,9 s |
+| Load-Ereignis | 2,0 s | 6,0 s |
+| Layout-Verschiebung (CLS) | 0,010 | 0,033 |
+| Anfragen insgesamt | 126 (28 Kartenkacheln) | 107 (9 Kartenkacheln) |
+| Übertragen (komprimiert) | 6,0 MB eigene Seite + 0,9 MB Kacheln | 6,0 MB eigene Seite + 0,3 MB Kacheln |
+| Schutzgebiete (`data/protected_areas_alps.geojson`) fertig | 6,8 s | 34,8 s |
+| Sperrungen (`data/closures.json`) fertig | 0,5 s | 2,1 s |
+| Letztes Skriptmodul geladen | 0,9 s | 3,4 s |
+
+**Gewicht der eigenen Seite** (komprimiert, Gzip von GitHub Pages; entpackt in Klammern): zwei Datendateien 5,76 MB (21,7 MB), davon Schutzgebiete 4,59 MB (16,6 MB, Verhältnis 28 %) und Sperrungen 1,18 MB (5,1 MB, 23 %); 86 Skriptmodule aus `js/` 0,27 MB (0,63 MB); Leaflet 0,04 MB (0,15 MB), Schrift 0,05 MB, `style.css` 19 kB (78 kB); Dokument 4 kB. Die Datendateien sind 96 % der übertragenen Bytes. Externe Dienste beim Start: OpenStreetMap-Kacheln, ein Aufruf bei Open-Meteo und einer bei GeoSphere (zusammen unter 5 kB). `Cache-Control` von GitHub Pages ist `max-age=600`.
+
+**Beobachtungen** (Ursachen sind Vermutungen, bis ein Folgepaket sie misst):
+- Beide Datendateien blockieren das Load-Ereignis nicht, aber die Schutzgebiete erscheinen mobil erst nach 35 s; bei Desktop nach 7 s. Bei langsamer Verbindung ist das die längste Wartezeit der Seite.
+- Mobil beginnt die erste Kartenkachel erst bei 3,7 s (nach dem letzten Skriptmodul bei 3,4 s) und ist bei 5,6 s fertig; in dieser Zeit läuft der Abruf der 5,8 MB. Der LCP hängt damit an der Skriptkette (86 einzeln geladene Module, auch solche, die erst bei einer Funktion gebraucht werden) und vermutlich an der Konkurrenz um die Bandbreite.
+- Hohe Entpackgröße (21,7 MB) belastet Speicher und Rechenzeit auf dem Handy zusätzlich; die Parse- und Zeichenzeit der GeoJSON ist hier nicht getrennt gemessen.
+- Layout-Verschiebung ist unkritisch (unter 0,1).
+
+Folgepakete: PF-2 (Datenmenge der Schutzgebiete und Sperrungen), PF-3 (Startreihenfolge und Skriptkette) in der Arbeitsliste der Roadmap.
+
+---
+
 # 1. WETTER & UNWETTERWARNUNGEN
 
 ### Open-Meteo (🌍 im Einsatz)

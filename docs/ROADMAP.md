@@ -40,7 +40,7 @@ Stand: 10.12.2026. Einzige Stelle mit dem Gesamtstand je Bereich; nach jedem Pak
 | **Alpine Risk Engine** | Konzept; Befund-Zusammenfassung als Vorstufe (stellt vorhandene Ergebnisse zusammen, ohne Bewertung) | RI16 (mit Zeit), RI18 (Engine und Spur-Vertrag), RI17, RI19, TV-13 (Zusammentreffen) |
 | **Toolbox (Website)** | Punktinfo: Koordinaten (kopierbar), Modellhöhe, Wetter, Entfernung zum Standort, Messung zwischen zwei Punkten; Höhenprofil entlang einer Linie über die Luftlinie im Tourenplaner | Mobile Toolbox (zurückgestellt) |
 | **Startseite und Auftritt** | Startseite mit Erklärung, Quellen, Vision, Navigation, Metadaten für Suchmaschinen und Teilen; durchgehender Header mit fünf Einträgen (Verschlankung nach E31 offen) | RI-L, UX15, RI-L2 (nach TV-14), PUB-1 |
-| **Qualität und Betrieb** | 49 JavaScript-Testseiten im Pflichtlauf (Netz gesperrt, ohne Netz grün), 1 Live-Testseite gegen echte Dienste (`--live`, Abweichungen als Befund) und Python-Tests; GitHub-Workflows für Sperrungen (alle 3 h), Lawinenlage (2× täglich), Schutzgebiete (manuell); Veröffentlichung über GitHub Pages aus `main` | TEST-1, PF-1, TV-15, TV-17, TV-18, RI-Q |
+| **Qualität und Betrieb** | 49 JavaScript-Testseiten im Pflichtlauf (Netz gesperrt, ohne Netz grün), 1 Live-Testseite gegen echte Dienste (`--live`, Abweichungen als Befund) und Python-Tests; GitHub-Workflows für Sperrungen (alle 3 h), Lawinenlage (2× täglich), Schutzgebiete (manuell); Veröffentlichung über GitHub Pages aus `main` | TEST-1, PF-2, PF-3, TV-15, TV-17, TV-18, RI-Q |
 | **Mobile App, Offline** | nicht begonnen | zurückgestellt |
 
 ---
@@ -66,7 +66,8 @@ Die Spalte **Nr.** ist die Warteschlange. **Das nächste Paket ist das offene Pa
 
 | Nr. | Paket | Abhängig von |
 |---|---|---|
-| 5 | PF-1 Performance messen | – |
+| 5 | PF-2 Datenmenge der Schutzgebiete und Sperrungen verkleinern | – |
+| 5a | PF-3 Startreihenfolge und Skriptkette (LCP mobil) | – |
 | 6 | LA-2 Lawinenlage Österreich (alle Bundesländer) | – |
 | 7 | ENT-1 Lawinenlage im Winter beim Start eingeblendet | – |
 | 8 | UX15 Hauptnavigation verschlanken („Tour planen“, „Mehr“) | – |
@@ -135,10 +136,19 @@ Freiwillige Beiträge des Nutzers, die Pakete verbessern, aber nicht aufhalten: 
 - **Auftrag:** Die Seite auf GitHub Pages ausführlich testen: Desktop (Chrome oder Edge, Firefox), Smartphone (echtes Gerät), hell und dunkel. Ablauf: Startseite, Header-Navigation und Wetter-Panel mit Ortssuche (UX12/UX14); Karte mit allen Basiskarten und Layern (Hangneigung und Sonne und Schatten in der Schweiz ab Zoomstufe 15, Messung der Rechenzeit auf dem Handy für CT-3b); Punktinfo mit Höhe, Wetter, Entfernung und Messung; Suche in der Seitenleiste; Tourenplaner (Punkte setzen, ziehen mit Maus und Finger, einfügen, entfernen, Routing und Luftlinie, Rückgängig, Abschluss, Speichern, GPX-Download, Weiter planen, Abbrechen); GPX-Datei laden; Routenblöcke (Entlang der Route, Lawinenlage, Wetter, Steigung, Sonne und Schatten, Befund-Zusammenfassung); Meine Routen; Fußzeile „Quellen und Lizenzen“.
 - **Abnahme:** Jeder Fehler und jeder Verbesserungswunsch ist als neues Paket in dieser Arbeitsliste eingetragen (Titel, Auftrag, Abnahme). Die Messung der Rechenzeit von „Sonne und Schatten Schweiz“ auf dem Handy steht in [METHODEN.md](METHODEN.md) (Abschnitt Kartenlayer Schweiz); ohne Messung bleibt CT-3b als eingeschränkt vermerkt.
 
-### PF-1 Performance messen
+### PF-2 Datenmenge der Schutzgebiete und Sperrungen verkleinern
 - **Status:** offen
-- **Auftrag:** `app.html` mit dem CDP-Client (`scripts/cdp_client.py`) oder Lighthouse messen, Desktop und mobile Emulation mit Drosselung: Ladezeit, Largest Contentful Paint, Gesamtgewicht, Anzahl Anfragen, größte Dateien (Schutzgebiete 16,6 MB, Sperrungen 5 MB). Keine Optimierung in diesem Paket.
-- **Abnahme:** Zahlen mit Datum und Methode in DATENQUELLEN (Abschnitt Zeitstempel und Datenstatus oder eigener Abschnitt „Performance“); Optimierungen als neue Pakete eingetragen; Messskript nur behalten, wenn es wiederholt gebraucht wird ([WORKFLOW.md](WORKFLOW.md), Messungen).
+- **Abhängig von:** – (Messung PF-1 in [DATENQUELLEN.md](DATENQUELLEN.md), Abschnitt Performance)
+- **Auftrag:** Beim Start lädt `app.html` 5,8 MB komprimiert (21,7 MB entpackt), 96 % der Übertragung: `data/protected_areas_alps.geojson` (4,59 MB, 16,6 MB) und `data/closures.json` (1,18 MB, 5,1 MB). Mobil (Slow 4G, CPU 4×) erscheinen die Schutzgebiete erst nach 35 s. Die Datenpipeline (`scripts/build_geojson.py`, `scripts/fetch_*.py`) soll die Dateien ohne Informationsverlust für die Anzeige kleiner machen, zuerst messen, was die Größe bestimmt (Koordinatengenauigkeit, Eigenschaften, Vereinfachung der Polygone nach Zoom, Aufteilung in Kacheln oder Regionen und Nachladen im Kartenausschnitt, Weglassen nicht angezeigter Eigenschaften). Keine Daten verfälschen: Vereinfachung nur der Anzeige, Fläche und Name unverändert; Wirkung auf Punktabfragen (Schutzgebiet an einer Stelle, Route gegen Schutzgebiet) mit Tests belegen.
+- **Abnahme:** Vorher und nachher mit derselben Methode wie PF-1 gemessen (Zahlen in DATENQUELLEN, Abschnitt Performance); Tests der Datenpipeline und `python scripts/run_js_tests.py --require-browser` grün; Lizenz und Quellenangabe unverändert.
+- **Dateien:** `scripts/build_geojson.py`, `js/protected_areas.js`, `js/closures.js`, Tests, `docs/DATENQUELLEN.md`
+
+### PF-3 Startreihenfolge und Skriptkette (LCP mobil)
+- **Status:** offen
+- **Abhängig von:** – (Messung PF-1; gleiche Dateien wie PF-2 möglich, dann nacheinander)
+- **Auftrag:** Mobil (Slow 4G, CPU 4×) liegt der LCP bei 6,0 s: Die erste Kartenkachel beginnt erst bei 3,7 s, nachdem 86 Skriptmodule geladen sind (letztes bei 3,4 s), und läuft gegen den Abruf der 5,8 MB Daten. Ursachen mit einer Messung trennen (Skriptkette, Bandbreite, CPU) und dann beheben: z. B. Daten erst nach dem ersten Kartenbild abrufen, `modulepreload` für die Startmodule, nur zum Start benötigte Module statisch importieren und Planer, Sonne und Schatten, Höhenprofil erst bei Gebrauch laden (dynamisches `import()`; kein Build-Schritt, E14).
+- **Abnahme:** Mobiler LCP und Load nach derselben Methode wie PF-1 gemessen und in DATENQUELLEN (Abschnitt Performance) nachgetragen; Verhalten der App unverändert (Pflichtlauf grün).
+- **Dateien:** `app.html`, `js/app.js`, Module mit Start-Importen, Tests, `docs/DATENQUELLEN.md`
 
 ### AT-1 Feine Höhendaten für Österreich über Mapterhorn (BEV 1 m) messen
 - **Status:** offen
@@ -501,6 +511,7 @@ Diese Themen werden erst zu Paketen, wenn die Voraussetzung erfüllt ist. Dann w
 Einzelheiten stehen in der Versionshistorie unten und in der Git-Historie.
 
 - **Route Intelligence:** RI0–RI12 (GPX, Routenmodell, Anzeige, Statistik, Höhenprofil, Meine Routen, Schnitt, Entlang der Route, Lawinenlage und Wetter entlang der Route, Höhenmodell), RI13a/b (Steigung), RI14a (Exposition, Logik), RI15f/g/i/j (Sonne und Schatten), HN-1 (Hangneigung gegen Referenz), CT-1, CT-2 (Vollbreiten-Panel, Befund-Zusammenfassung), CT-3a/b (Layer Hangneigung und Sonne und Schatten Schweiz; Handy-Messung in TEST-1), TP-1 (Tourenplaner).
+- **Qualität und Betrieb:** PF-1 (Performance gemessen, 10.12.2026): Desktop LCP 1,7 s, Load 2,0 s; mobil gedrosselt LCP 6,0 s, Load 6,0 s, Schutzgebiete erst nach 35 s; 5,8 von 6,0 MB sind die beiden Datendateien (Zahlen und Methode in DATENQUELLEN, Abschnitt Performance); Folgepakete PF-2 und PF-3.
 - **Toolbox:** WEB-T1 bis WEB-T5 und WEB-T7 (Wetter, Koordinaten, Höhe, Entfernung zum Standort und zwischen zwei Punkten, Wetter im Punktinfo); WEB-T6 (Höhenprofil entlang einer Linie) über die Luftlinie im Tourenplaner.
 - **Lawinenlage:** mehrländriges Provider-Framework, Euregio, Schweiz, Kärnten; LA-1 (Test mit aktuellen Berichten, 04.12.2026).
 - **Tourverlauf:** TV-0 (Entscheidungen E21 bis E27, 07.12.2026); TV-1 (Tourzeit, reine Logik, 10.12.2026): `js/tour_time_logic.js` (`createTourTime`, `etaAt`, `kmAt`, Gehzeit nach der Schweizer Wanderzeit mit der Hysterese der Statistik, Pausen, Zeiten aus der Datei nur bei vollständigen Zeitstempeln, Sommerzeit über `localToUtc`), Test `scripts/test_tour_time_logic.html` (30 Prüfungen), METHODEN „Tourzeit“; DIN 33466 nicht eingesehen, Werte im Feldtest TV-18 prüfen.
@@ -647,6 +658,7 @@ Nur vorhandene Wetterdaten, keine zweite Abfrage (das Wetter-Panel im Header und
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.85 | 2026-12-10 | PF-1: Performance von `app.html` gemessen (CDP-Client, Edge, Desktop und mobil mit Drosselung, drei Läufe; Tabelle in DATENQUELLEN, Abschnitt Performance); Ergebnis: 96 % der Übertragung sind Schutzgebiete und Sperrungen, mobiler LCP 6,0 s; neue Pakete PF-2 (Datenmenge) und PF-3 (Startreihenfolge, Skriptkette); kein Code geändert, Messskript gelöscht |
 | 4.84 | 2026-12-10 | SUN-1: Beschattung gegen Referenz gemessen (PVGIS-Horizont an acht Orten in Österreich, drei Tage; Tabellen und Ursachen nach Größe in METHODEN), PVGIS in DATENQUELLEN (kein CORS, Lizenz offen); Anzeige ehrlicher: `TITLE`, `LEGEND_TITLE`, `HINT`, `LABEL`, `METHOD_TEXT` und Legendentext nennen „Hangbesonnung (nur Eigenschatten)“ sowie Berge und Wald; Tests angepasst; Wegwerf-Skripte gelöscht; README nachgezogen |
 | 4.83 | 2026-12-10 | Neues Nutzerpaket CDSE-1 (Konto beim Copernicus Data Space Ecosystem anlegen, Zugangsdaten nur lokal als Umgebungsvariablen) als notwendige Voraussetzung von SNOW-1. Die Stichprobe in SNOW-1 (c) ist damit Pflicht statt optional. Regel der Nutzerpakete um die Ausnahme „unter Abhängig von genannt“ ergänzt |
 | 4.82 | 2026-12-10 | Recherche Mapterhorn und Copernicus Sentinels (nur Dokumentation). **Mapterhorn:** offenes Geländemodell als Terrarium-WebP-Kacheln (512 px, CORS `*`, Österreich BEV-Laser 1 m CC BY 4.0, bis Zoom 16). AT-1a (BigTIFF-Leser) ist in einem neuen AT-1 aufgegangen („Feine Höhendaten für Österreich über Mapterhorn messen“, ohne Abhängigkeit, Entscheidungsregel mit Rückfall auf die BEV-Originaldaten, die als Rückfall zurückgestellt sind). AT-3, AT-2 und RI15h-a nutzen Mapterhorn (WebP-Dekodierung, Zoomstufen 10 bis 12 für den Horizont, Geländemodell ohne Bäume). E7 und E18 präzisiert, PUB-1 und Risiken ergänzt. **Copernicus:** Satellitenschnee (CLMS HR-S&I: FSC 20 m, GFSC 60 m, SWS 60 m, täglich) aus „Zurückgestellt“ als Spike SNOW-1 übernommen (Katalog mit CORS, Download nur mit Token, Entscheidungsvorlage E32); RI15a um den Token-Befund ergänzt. Sentinel-Bilder (Sentinel Hub) nicht aufgenommen: Konto nötig, Luftbild von basemap.at vorhanden. DATENQUELLEN, TOURVERLAUF und IDEENSAMMLUNG nachgezogen |
