@@ -22,7 +22,7 @@ Statische, deutschsprachige Kartenanwendung ohne Build-Schritt und ohne Paketver
 
 - Lokaler Server im Repository-Stamm: `python -m http.server 8000`, dann `http://localhost:8000/app.html`. Nie als `file://` öffnen (ES-Module, Daten).
 - JavaScript-Tests: `python scripts/run_js_tests.py --require-browser` (braucht Chrome, Chromium oder Edge; einzelne Seiten als Argument, z. B. `python scripts/run_js_tests.py --require-browser test_planner.html`). Testseiten sind `scripts/test_*.html` und stehen in `PAGES` in `scripts/run_js_tests.py`; der Pflichtlauf sperrt das Netz und muss grün sein. Prüfungen gegen echte Dienste stehen nur in `scripts/test_live_*.html` (`LIVE_PAGES`) und laufen mit `--live`; Abweichungen sind Befunde, die als Paket in die Arbeitsliste kommen.
-- Python-Tests der Datenpipeline: `python scripts/test_avalanche_model.py`, `test_fetch_avalanche.py`, `test_avalanche_framework.py`, `test_avalanche_austria.py`, `test_build_geojson.py`, `test_fetch_wildlife.py`.
+- Python-Tests der Datenpipeline: `python scripts/test_avalanche_model.py`, `test_fetch_avalanche.py`, `test_avalanche_framework.py`, `test_avalanche_austria.py`, `test_build_geojson.py`, `test_geo_simplify.py`, `test_fetch_wildlife.py`.
 - Datenskripte (`scripts/fetch_*.py`, `scripts/build_geojson.py`) machen Netzabrufe und laufen normalerweise nur in den GitHub-Workflows.
 
 ## Regeln im Code

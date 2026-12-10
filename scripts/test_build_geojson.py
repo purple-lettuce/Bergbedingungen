@@ -170,6 +170,18 @@ def test_same_name_with_different_type_is_kept_apart_and_types_optional():
     assert geo["wildlife_names"] == ["Moor"] and "wildlife_types" not in geo
 
 
+def test_geometry_simplified_properties_untouched():
+    ring = [[11 + i * 0.0001, 47 + (0.000005 if i % 2 else 0)] for i in range(60)] + [[11.006, 47.01], [11, 47]]
+    geo, st = b.build([area(geodata={"geometry": {"type": "MultiPolygon", "coordinates": [[ring]]}})], LOOKUP)
+    f = geo["features"][0]
+    out = f["geometry"]["coordinates"][0][0]
+    assert f["geometry"]["type"] == "MultiPolygon" and len(out) < len(ring) and out[0] == out[-1]
+    assert st["vertices_in"] == len(ring) and st["vertices_out"] == len(out)
+    assert f["properties"] == {"uuid": "u", "name": "Karwendel", "category_id": 2, "summary": "Beschreibung"}
+    geo, st = b.build([area(geodata={"geometry": {"type": "MultiPolygon", "coordinates": [[ring]]}})], LOOKUP, tolerance_m=0)
+    assert st["vertices_out"] == len(ring)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for t in tests:

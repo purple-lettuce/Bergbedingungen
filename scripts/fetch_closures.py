@@ -25,6 +25,9 @@ MAX_PAGES = 400
 PAUSE = 0.3               # Sekunden zwischen Abfragen (faire Nutzung)
 UA = "bergbedingungen-snapshot (+https://github.com/purple-lettuce/Bergbedingungen)"
 
+sys.path.insert(0, os.path.dirname(__file__))
+from geo_simplify import simplify_coordinates  # noqa: E402
+
 DROP = {"name_sl", "created_at", "source_id", "license"}
 
 
@@ -112,6 +115,8 @@ def main():
         pts = list(positions(geom["coordinates"]))
         lons = [p[0] for p in pts]
         lats = [p[1] for p in pts]
+        # Umriss und Mittelpunkt aus den Originalpunkten, die Linie selbst wird für die Anzeige vereinfacht
+        geom["coordinates"] = simplify_coordinates(geom.get("type"), geom["coordinates"])
         rec["geometry"] = geom
         rec["bbox"] = [min(lons), min(lats), max(lons), max(lats)]
         rec["centroid"] = [round((min(lons) + max(lons)) / 2, 5), round((min(lats) + max(lats)) / 2, 5)]

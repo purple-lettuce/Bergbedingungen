@@ -722,6 +722,25 @@ Datenschutzhinweis zum Routing: steht seit UX13 nicht mehr im Planer, sondern im
 
 ---
 
+## Datenmenge der Anzeigedaten (PF-2)
+
+`data/protected_areas_alps.geojson` und `data/closures.json` sind für die Anzeige und die Abfragen „Entlang der Route“ gedacht, nicht für die Vermessung. Die Pipeline verkleinert nur die Geometrie; Eigenschaften, Namen, Kategorien und Texte bleiben unverändert.
+
+**Verfahren** (`scripts/geo_simplify.py`, Konstanten `TOLERANCE_M`, `DECIMALS`):
+
+| Schritt | Wert | Wirkung |
+|---|---|---|
+| Rundung | 5 Nachkommastellen (etwa 1,1 m), direkt aufeinanderfolgende Duplikate entfallen | höchstens etwa 0,8 m Versatz je Koordinate |
+| Vereinfachung | Douglas-Peucker je Ring bzw. Linie in lokalen Metern (Länge mit dem Kosinus der Breite gestreckt), Toleranz **3 m** | nur Stützpunkte werden weggelassen, keine Position wird verschoben; Anfangs- und Endpunkt bleiben |
+| Kleine Flächen | Ein Ring mit weniger als 4 Positionen nach der Vereinfachung bleibt in der gerundeten Originalform | keine Fläche verschwindet |
+| Umriss und Mittelpunkt der Sperrungen (`bbox`, `centroid`) | aus den gerundeten Originalpunkten | Umriss bleibt vollständig |
+
+**Grenze:** Der Abstand der Originalkontur zur ausgelieferten Kontur beträgt höchstens 3 m plus Rundung, also unter 4 m. Das ist weniger als die Lagegenauigkeit der Quellen und eines GPS-Empfängers, aber bei der höchsten Zoomstufe (etwa 0,4 m je Bildpunkt) als leichte Glättung sichtbar. Punktabfragen (Schutzgebiet an einer Stelle) und der Schnitt einer Route mit einem Gebiet ändern sich nur für Punkte innerhalb dieses Streifens am Rand. Benachbarte Gebiete werden einzeln vereinfacht; an gemeinsamen Grenzen können Spalten oder Überlappungen von wenigen Metern entstehen.
+
+**Messung** (10.12.2026, Schutzgebiete aus dem Stand der Datei vom 29.10.2026): 716 770 → 280 439 Stützpunkte (−61 %); Fläche aller Gebiete 8 982,2 → 8 982,0 km² (−0,002 %), größte Abweichung eines Gebiets über 1 km² −0,26 %; von 300 000 zufälligen Punkten im Umkreisrechteck der Gebiete lagen 1 003 (0,33 %) nach der Vereinfachung auf der anderen Seite der Grenze. Größen und Ladezeiten stehen in [DATENQUELLEN.md](DATENQUELLEN.md), Abschnitt Performance.
+
+---
+
 ## Höhendaten Österreich (BEV)
 
 Technisches Wissen zu den österreichischen Höhenquellen. Österreich ist in keinem Verfahren oben angebunden und nicht gegen eine Referenz gemessen.

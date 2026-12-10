@@ -30,6 +30,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+from geo_simplify import TOLERANCE_M, simplify_coordinates  # noqa: E402
 from wildlife_lookup import entity_pairs  # noqa: E402
 
 DATA_DIR = os.path.join(
@@ -198,8 +199,20 @@ class Table:
         return self.index[text]
 
 
-def build(areas, lookup, forced_key=None, links=None, types=None):
+def count_positions(coords):
+    """Anzahl der Positionen in verschachtelten Koordinatenlisten."""
+    if not coords:
+        return 0
+    if isinstance(coords[0], (int, float)):
+        return 1
+    return sum(count_positions(c) for c in coords)
+
+
+def build(areas, lookup, forced_key=None, links=None, types=None, tolerance_m=TOLERANCE_M):
     """Gibt (geojson, Statistik) zurück.
+
+    Die Geometrie wird für die Anzeige vereinfacht (scripts/geo_simplify.py, tolerance_m Meter, 5 Nachkommastellen);
+    Name, Kategorie, Beschreibung und alle weiteren Eigenschaften bleiben unverändert.
 
     links: {id der Verknüpfung: Kennung des Schutzguts} (data/wildlife_entities.json), types: {Kennung: Art}.
     Die id eines Wildlife-Eintrags im Schutzgebiet ist die id der Verknüpfung. Ist sie in links bekannt, ist der Weg zum
@@ -209,7 +222,7 @@ def build(areas, lookup, forced_key=None, links=None, types=None):
     wildlife_types = []         # Art je Eintrag der Tabelle wildlife_names (gleicher Index), None = unbekannt
     wildlife_index = {}         # (Name, Art) -> Index
     stats = {"areas": 0, "wildlife_items": 0, "wildlife_resolved": 0, "wildlife_unresolved_samples": [],
-             "wildlife_keys": {}, "rule_items": 0, "rules_kept": 0}
+             "wildlife_keys": {}, "rule_items": 0, "rules_kept": 0, "vertices_in": 0, "vertices_out": 0}
     features = []
 
     for area in areas:
@@ -258,6 +271,10 @@ def build(areas, lookup, forced_key=None, links=None, types=None):
         if texts:
             props["r"] = [rule_table.add(t) for t in texts]
 
+        stats["vertices_in"] += count_positions(geometry.get("coordinates"))
+        geometry = {"type": geometry.get("type"),
+                    "coordinates": simplify_coordinates(geometry.get("type"), geometry.get("coordinates"), tolerance_m)}
+        stats["vertices_out"] += count_positions(geometry["coordinates"])
         features.append({"type": "Feature", "geometry": geometry, "properties": props})
 
     geojson = {"type": "FeatureCollection", "features": features}
@@ -312,7 +329,8 @@ def main():
                   "(und nicht eine Verknüpfung), dann: --wildlife-key id")
     print(f"Regeln: {st['rules_kept']} Texte übernommen aus {st['rule_items']} Regeln "
           f"({len(geojson.get('rule_texts', []))} verschiedene Texte); Regeln ohne Text werden ausgelassen")
-    print(f"Größe: {os.path.getsize(OUTPUT_FILE) / 1e6:.1f} MB")
+    print(f"Geometrie vereinfacht ({TOLERANCE_M:g} m): {st['vertices_in']} -> {st['vertices_out']} Stützpunkte")
+    print(f"Größe:{os.path.getsize(OUTPUT_FILE) / 1e6:.1f} MB")
     print(OUTPUT_FILE)
 
 
