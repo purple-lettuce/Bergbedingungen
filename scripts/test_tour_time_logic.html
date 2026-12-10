@@ -1,0 +1,209 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<title>Tests Tourzeit (TV-1)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python scripts/run_js_tests.py. Reine Rechnung ohne Netz. Referenzen sind von Hand gerechnet (Schweizer Wanderzeit: 4 km/h, 300 m/h Aufstieg, 500 m/h Abstieg,
+// größerer Anteil plus die Hälfte des kleineren) und unabhängig von der Umsetzung; Zeitumstellungen 2026 (29. März und 25. Oktober, Europe/Vienna).
+import * as T from '../js/tour_time_logic.js';
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function near(a, b, tol, what) { if (a == null || !(Math.abs(a - b) <= tol)) throw new Error((what || '') + ' erwartet ' + b + ' ± ' + tol + ', erhalten ' + a); }
+function utc(y, mo, d, h, mi) { return Date.UTC(y, mo - 1, d, h || 0, mi || 0); }
+var H = 3600000, MIN = 60000;
+
+function line(kms, eles) { return kms.map(function (k, i) { return { km: k, ele: eles ? eles[i] : 2000 }; }); }
+function make(samples, extra) { return T.createTourTime(Object.assign({ samples: samples, date: '2026-06-21', startTime: '11:00' }, extra || {})); }
+var START = utc(2026, 6, 21, 9, 0);   // 11:00 Ortszeit (UTC+2)
+
+test('Ebene: 1 Stunde je 4 km', function () {
+  var r = make(line([0, 4, 8, 12, 16]));
+  eq(r.ok, true);
+  eq(r.startMs, START);
+  near(r.durationMs, 4 * H, 1, 'Dauer');
+  near(r.etaAt(8).ms, START + 2 * H, 1);
+  eq(r.etaAt(8).local, '13:00');
+  eq(r.etaAt(0).local, '11:00');
+  eq(r.etaAt(16).local, '15:00');
+});
+test('Ebene: Zwischenwerte linear', function () {
+  var r = make(line([0, 16]));
+  near(r.etaAt(6).ms, START + 1.5 * H, 1);
+  eq(r.etaAt(6).local, '12:30');
+});
+test('Aufstieg 300 m auf 1 km: 67,5 Minuten', function () {
+  var r = make(line([0, 0.5, 1], [1000, 1150, 1300]));
+  near(r.durationMs, 67.5 * MIN, 1);
+  eq(r.verticalKnown, true);
+});
+test('Abstieg 500 m auf 1 km: 67,5 Minuten', function () {
+  var r = make(line([0, 0.5, 1], [1500, 1250, 1000]));
+  near(r.durationMs, 67.5 * MIN, 1);
+});
+test('Aufstieg überwiegt: nur vertikaler Anteil plus halber horizontaler', function () {
+  // 300 m auf 4 km: horizontal 60 min, vertikal 60 min -> 60 + 30 = 90 min
+  var r = make(line([0, 2, 4], [1000, 1150, 1300]));
+  near(r.durationMs, 90 * MIN, 1);
+});
+test('Mischform: Aufstieg und Abstieg zählen getrennt', function () {
+  // je Abschnitt 1 km: erst +300 m (67,5 min bei zwei Hälften), dann -500 m (67,5 min)
+  var r = make(line([0, 0.5, 1, 1.5, 2], [1000, 1150, 1300, 1050, 800]));
+  near(r.durationMs, 135 * MIN, 1);
+});
+test('Rauschen unter der Hysterese zählt nicht', function () {
+  var r = make(line([0, 4, 8, 12, 16], [2000, 2003, 1999, 2004, 2000]));
+  near(r.durationMs, 4 * H, 1);
+});
+test('Gesamtfaktor halbiert die Zeit bei 2', function () {
+  var r = make(line([0, 0.5, 1], [1000, 1150, 1300]), { pace: { paceFactor: 2 } });
+  near(r.durationMs, 33.75 * MIN, 1);
+});
+test('eigenes Tempo: 5 km/h auf Ebene, 4 km in 48 Minuten', function () {
+  var r = make(line([0, 4]), { pace: { horizontalKmh: 5 } });
+  near(r.durationMs, 48 * MIN, 1);
+  eq(r.pace.ascentMh, 300);
+});
+test('Voreinstellung des Tempos', function () {
+  eq(T.DEFAULT_PACE, { horizontalKmh: 4, ascentMh: 300, descentMh: 500, paceFactor: 1 });
+  eq(make(line([0, 1])).pace, T.DEFAULT_PACE);
+});
+test('Pause: verschiebt spätere Ankunft, nicht die Ankunft am Ort', function () {
+  var r = make(line([0, 4, 8, 12, 16]), { pauses: [{ km: 8, minutes: 30 }] });
+  near(r.etaAt(8).ms, START + 2 * H, 1, 'Ankunft');
+  near(r.etaAt(12).ms, START + 3.5 * H, 1, 'danach');
+  near(r.durationMs, 4.5 * H, 1);
+});
+test('Pause mitten im Abschnitt', function () {
+  var r = make(line([0, 16]), { pauses: [{ km: 4, minutes: 15 }, { km: 4, minutes: 15 }] });
+  near(r.etaAt(4).ms, START + 1 * H, 1);
+  near(r.etaAt(8).ms, START + 2.5 * H, 1);
+});
+test('kmAt: Umkehrung von etaAt', function () {
+  var r = make(line([0, 0.5, 1, 1.5, 2, 3], [1000, 1150, 1300, 1100, 900, 900]), { pauses: [{ km: 1.2, minutes: 20 }] });
+  [0, 0.3, 0.5, 1, 1.4, 2, 2.5, 3].forEach(function (k) { near(r.kmAt(r.etaAt(k).ms), k, 1e-6, 'km ' + k); });
+});
+test('kmAt in der Pause: Kilometer der Pause', function () {
+  var r = make(line([0, 4, 8, 12, 16]), { pauses: [{ km: 8, minutes: 30 }] });
+  near(r.kmAt(START + 2.25 * H), 8, 1e-9);
+  near(r.kmAt(START + 3.5 * H), 12, 1e-9);
+});
+test('kmAt und etaAt außerhalb: null', function () {
+  var r = make(line([0, 1, 2]));
+  eq(r.kmAt(START - 1), null);
+  eq(r.kmAt(r.endMs + 1), null);
+  eq(r.etaAt(-0.1), null);
+  eq(r.etaAt(2.1), null);
+  eq(r.etaAt(NaN), null);
+});
+test('Strecke beginnt nicht bei Kilometer 0', function () {
+  var r = make(line([5, 9, 13]));
+  near(r.etaAt(9).ms, START + 1 * H, 1);
+  eq(r.etaAt(4), null);
+});
+test('fehlende Höhen: nur horizontal, gekennzeichnet, nie 0 Höhenmeter erfunden', function () {
+  var r = make([{ km: 0, ele: null }, { km: 1, ele: null }, { km: 2, ele: null }]);
+  eq(r.verticalKnown, false);
+  eq(r.missingElevation, 3);
+  eq(r.verticalNote, T.NO_VERTICAL_TEXT);
+  near(r.durationMs, 0.5 * H, 1);
+});
+test('einzelne fehlende Höhen: teilweise gekennzeichnet', function () {
+  var r = make(line([0, 0.5, 1], [1000, null, 1300]));
+  eq(r.verticalKnown, false);
+  eq(r.missingElevation, 1);
+  near(r.durationMs, 67.5 * MIN, 1);   // die 300 m verteilen sich auf beide Abschnitte
+});
+test('vollständige Höhen: keine Kennzeichnung', function () {
+  var r = make(line([0, 1]));
+  eq(r.verticalNote, null);
+});
+test('Sommerzeit: Start vor der Umstellung, Ende danach', function () {
+  var r = T.createTourTime({ samples: line([0, 16]), date: '2026-03-29', startTime: '01:00' });
+  eq(r.startMs, utc(2026, 3, 29, 0, 0));
+  eq(r.etaAt(16).ms, utc(2026, 3, 29, 4, 0));
+  eq(r.etaAt(16).local, '06:00');   // 01:00 MEZ + 4 h = 05:00 MEZ = 06:00 MESZ
+  eq(r.localStatus, 'ok');
+});
+test('Sommerzeit-Lücke: 02:30 gilt als 03:30', function () {
+  var r = T.createTourTime({ samples: line([0, 1]), date: '2026-03-29', startTime: '02:30' });
+  eq(r.localStatus, 'gap');
+  eq(r.etaAt(0).local, '03:30');
+});
+test('Rückstellung: Start vor der doppelten Stunde, Ende danach', function () {
+  var r = T.createTourTime({ samples: line([0, 16]), date: '2026-10-25', startTime: '01:00' });
+  eq(r.startMs, utc(2026, 10, 24, 23, 0));
+  eq(r.etaAt(16).ms, utc(2026, 10, 25, 3, 0));
+  eq(r.etaAt(16).local, '04:00');
+});
+test('doppelte Ortszeit gilt als die frühere', function () {
+  var r = T.createTourTime({ samples: line([0, 1]), date: '2026-10-25', startTime: '02:30' });
+  eq(r.localStatus, 'ambiguous');
+  eq(r.startMs, utc(2026, 10, 25, 0, 30));
+});
+test('Zeitzone: Voreinstellung gekennzeichnet, angegebene übernommen', function () {
+  var a = make(line([0, 1]));
+  eq(a.timeZone.id, 'Europe/Vienna'); eq(a.timeZone.source, 'default'); eq(a.timeZone.dst, true);
+  var b = T.createTourTime({ samples: line([0, 1]), date: '2026-06-21', startTime: '11:00', timeZone: 'UTC' });
+  eq(b.timeZone.source, 'given'); eq(b.startMs, utc(2026, 6, 21, 11, 0)); eq(b.etaAt(1).local, '11:15');
+});
+test('Annahme-Text nennt Start, Tempo und „keine Prognose“', function () {
+  var r = make(line([0, 1]), { pace: { paceFactor: 1.5 }, pauses: [{ km: 0.5, minutes: 10 }] });
+  eq(r.assumption, 'Annahme des Nutzers (Start 11:00, Tempo 4 km/h, 300 m/h Aufstieg, 500 m/h Abstieg, Faktor 1,5, 1 Pause), keine Prognose.');
+  eq(make(line([0, 1])).assumption, 'Annahme des Nutzers (Start 11:00, Tempo 4 km/h, 300 m/h Aufstieg, 500 m/h Abstieg), keine Prognose.');
+});
+test('Zeiten aus der Datei: Interpolation, Text, Start aus der Datei', function () {
+  var t0 = utc(2026, 6, 21, 7, 0);
+  var r = T.createTourTime({ source: 'file', samples: [{ km: 0, ele: 1000, time: t0 }, { km: 2, ele: 1100, time: t0 + H }, { km: 4, ele: 1000, time: t0 + 3 * H }] });
+  eq(r.ok, true); eq(r.mode, 'file'); eq(r.assumption, T.FILE_TEXT);
+  eq(r.startMs, t0);
+  near(r.etaAt(1).ms, t0 + 0.5 * H, 1);
+  near(r.etaAt(3).ms, t0 + 2 * H, 1);
+  near(r.kmAt(t0 + 2 * H), 3, 1e-9);
+  near(r.durationMs, 3 * H, 1);
+  eq(r.etaAt(0).local, '09:00');
+});
+test('Zeiten aus der Datei: nur wenn jeder Punkt eine Zeit hat', function () {
+  var t0 = utc(2026, 6, 21, 7, 0);
+  var r = T.createTourTime({ source: 'file', samples: [{ km: 0, ele: 1, time: t0 }, { km: 1, ele: 1, time: null }, { km: 2, ele: 1, time: t0 + H }] });
+  eq(r.ok, false);
+  eq(/Zeit/.test(r.error), true);
+  eq(T.createTourTime({ source: 'file', samples: [{ km: 0, time: t0 }, { km: 1, time: t0 - 1 }] }).ok, false);
+});
+test('Fehler: Tempo, Datum, Uhrzeit, Zeitzone, Proben, Pausen', function () {
+  var s = line([0, 1]);
+  eq(make(s, { pace: { horizontalKmh: 0 } }).ok, false);
+  eq(make(s, { pace: { ascentMh: -5 } }).ok, false);
+  eq(make(s, { pace: { paceFactor: NaN } }).ok, false);
+  eq(T.createTourTime({ samples: s, date: '21.06.2026', startTime: '11:00' }).ok, false);
+  eq(T.createTourTime({ samples: s, date: '2026-06-21', startTime: '25:00' }).ok, false);
+  eq(make(s, { timeZone: 'Mars/Olympus' }).ok, false);
+  eq(make([{ km: 0, ele: 1 }]).ok, false);
+  eq(make(null).ok, false);
+  eq(make([{ km: 1, ele: 1 }, { km: 0, ele: 1 }]).ok, false);
+  eq(make(s, { pauses: [{ km: 5, minutes: 5 }] }).ok, false);
+  eq(make(s, { pauses: [{ km: 0.5, minutes: -1 }] }).ok, false);
+});
+test('Doppelte Kilometer (Nullabschnitt) stören nicht', function () {
+  var r = make(line([0, 4, 4, 8]));
+  near(r.durationMs, 2 * H, 1);
+  near(r.etaAt(4).ms, START + 1 * H, 1);
+});
+test('Gehzeit hängt von der Hysterese der Statistik ab (gleicher Wert)', function () {
+  // Stufen von je 5 m (genau HYSTERESIS_M) zählen, 4 m nicht: 10 Stufen zu 5 m auf 1 km = 50 m Aufstieg
+  var eles = [], k = [];
+  for (var i = 0; i <= 10; i++) { k.push(i * 0.1); eles.push(1000 + i * 5); }
+  var r = make(line(k, eles));
+  // horizontal 15 min, vertikal 50/300 h = 10 min -> 15 + 5 = 20 min
+  near(r.durationMs, 20 * MIN, 1);
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>
