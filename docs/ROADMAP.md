@@ -51,7 +51,7 @@ Die einzige Aufgabenliste des Projekts. Regeln:
 
 - **„Bearbeite Paket X“** (Auftrag des Nutzers an einen Agenten) heißt immer: genau dieses eine Paket nach [WORKFLOW.md](WORKFLOW.md) umsetzen — Abhängigkeiten und Status prüfen, Zweig von aktuellem `main`, Auftrag und Abnahme wörtlich nehmen, nur die Dateien des Pakets ändern, Tests, Dokumentation, ein Pull Request gegen `main`. Nichts umsetzen, was nicht im Auftrag steht: keine Nebenverbesserungen, keine neuen Funktionen, keine Umbauten „bei der Gelegenheit“. Auffälliges wird als neues Paket eingetragen. Ist etwas unklar oder fehlt eine Entscheidung, nicht raten: Paket auf „blockiert“ setzen und die Frage stellen.
 - Ein Paket startet erst, wenn alle Pakete unter „Abhängig von“ erledigt sind. Pakete, die dieselben Dateien ändern, laufen nicht gleichzeitig.
-- **Nutzer:** Pakete der Tabelle „Nutzerpakete“ erledigt der Nutzer selbst (Test, Anfrage, Feldtest); sie halten keinen Agenten auf. **Entscheidung:** Braucht ein künftiges Paket eine Entscheidung des Nutzers, bereitet ein Agent sie vor (Optionen mit Belegen), entscheidet aber nicht; bis zur Entscheidung ist das Paket „blockiert“. Heute trägt kein offenes Paket diesen Vermerk — wo eine Wahl nötig ist, steht eine Entscheidungsregel im Paket.
+- **Nutzer:** Pakete der Tabelle „Nutzerpakete“ erledigt der Nutzer selbst (Test, Anfrage, Feldtest, Konto); sie halten keinen Agenten auf, außer ein Paket nennt sie unter „Abhängig von“. **Entscheidung:** Braucht ein künftiges Paket eine Entscheidung des Nutzers, bereitet ein Agent sie vor (Optionen mit Belegen), entscheidet aber nicht; bis zur Entscheidung ist das Paket „blockiert“. Heute trägt kein offenes Paket diesen Vermerk — wo eine Wahl nötig ist, steht eine Entscheidungsregel im Paket.
 - Die Abnahme ist verbindlich. Erledigt heißt: Abnahme erfüllt, Tests grün, Dokumentation nach [WORKFLOW.md](WORKFLOW.md), Pull Request in `main`. Dann wandert das Paket in den Abschnitt „Erledigt“.
 - Kann ein Paket nicht abgeschlossen werden, bekommt es den Status „blockiert“ mit Grund. Neue Erkenntnisse werden als neues Paket eingetragen, nicht als Notiz an anderer Stelle.
 - **Tourverlauf:** Die Pakete `TV-*`, `SUN-1`, `AT-3`, `AT-4`, `RI15h-a/b`, `RI15k` und die erweiterten `RI15a`–`RI19` setzen das Zielbild aus [TOURVERLAUF.md](TOURVERLAUF.md) um. Wer eines aufnimmt, liest zuerst dieses Dokument (Architektur, Spur-Vertrag, Begriffe) und hält den dortigen Vertrag ein; ändert ein Paket den Vertrag, zieht es TOURVERLAUF.md im selben Pull Request nach. Ein Paket, dessen Entscheidung noch „vorgeschlagen“ ist, startet erst nach der Bestätigung durch den Nutzer; heute (08.12.2026) sind alle Entscheidungen E20 bis E31 bestätigt — kein offenes Paket wartet mehr auf eine Grundsatzentscheidung.
@@ -79,7 +79,7 @@ Die Spalte **Nr.** ist die Warteschlange. **Das nächste Paket ist das offene Pa
 | 14 | TP-2 Routingprofile im Tourenplaner | – |
 | 15 | TV-7 Lawinenlage zur Tourzeit | TV-1, TV-3 |
 | 16 | AT-1 Feine Höhendaten für Österreich über Mapterhorn (BEV 1 m) messen | – |
-| 17 | SNOW-1 Satellitenschnee aus Copernicus: Zugang und Entscheidungsvorlage (Spike) | – |
+| 17 | SNOW-1 Satellitenschnee aus Copernicus: Zugang und Entscheidungsvorlage (Spike) | CDSE-1 (Nutzer) |
 | 18 | RI15a Land-Cover- und Baumhöhen-Quelle wählen (Spike, Regel E15) | – |
 | 19 | AT-4 Österreich: Abdeckung von Schutzgebieten und Sperrungen prüfen (Spike) | – |
 | 20 | DS-1 Datenstand der Schutzgebiete | – |
@@ -115,7 +115,7 @@ Die Spalte **Nr.** ist die Warteschlange. **Das nächste Paket ist das offene Pa
 
 ### Nutzerpakete
 
-Erledigt der Nutzer selbst; sie stehen nicht in der Warteschlange und halten keinen Agenten auf.
+Erledigt der Nutzer selbst; sie stehen nicht in der Warteschlange und halten keinen Agenten auf, außer ein Agentenpaket nennt sie unter „Abhängig von“ (heute nur CDSE-1 für SNOW-1).
 
 | Paket | Wann |
 |---|---|
@@ -123,8 +123,11 @@ Erledigt der Nutzer selbst; sie stehen nicht in der Warteschlange und halten kei
 | PUB-1 Vorbehalte vor einer breiten Veröffentlichung | vor jeder Weitergabe des Links, Bewerbung oder Veröffentlichung (E27) |
 | TV-18 Feldtest des Tourverlaufs | nach TV-14 |
 | DEMO-1 Demo-Ablauf mit Rückfall | nach TEST-1 und TV-14 |
+| **CDSE-1 Konto beim Copernicus Data Space Ecosystem anlegen** | **notwendig, Voraussetzung für SNOW-1**; jederzeit möglich (Zusage des Nutzers vom 10.12.2026) |
 
-Freiwillige Beiträge des Nutzers, die Pakete verbessern, aber nicht aufhalten: Beobachtungsorte mit Zeitstempel für SUN-1, Tourenaufzeichnungen für TV-17, BEV-Lizenzantwort für AT-1/PUB-1, ein kostenloses Konto beim Copernicus Data Space Ecosystem für die Stichprobe in SNOW-1.
+CDSE-1 ist das einzige Nutzerpaket, auf das ein Agentenpaket wartet: SNOW-1 startet erst, wenn es erledigt ist.
+
+Freiwillige Beiträge des Nutzers, die Pakete verbessern, aber nicht aufhalten: Beobachtungsorte mit Zeitstempel für SUN-1, Tourenaufzeichnungen für TV-17, BEV-Lizenzantwort für AT-1/PUB-1.
 
 ## Pakete
 
@@ -179,8 +182,14 @@ Freiwillige Beiträge des Nutzers, die Pakete verbessern, aber nicht aufhalten: 
 - **Abnahme:** Test, dass `elevationsAlong` bei Steigung und Sonne zusammen je Route genau einmal läuft; Regressionstest der Werte; `test_route_slope_*`, `test_route_aspect_logic`, `test_route_sun_*`, `test_routebar` grün; METHODEN (Hangneigung, Exposition) um „Gemeinsames Streckenraster“ ergänzt; TOURVERLAUF (Spaltenliste) nachgezogen.
 - **Dateien:** neu `js/route_grid_logic.js`, `js/route_grid.js`, `scripts/test_route_grid_logic.html`; `js/route_aspect_logic.js`, `js/route_slope_logic.js`, `js/route_slope_view.js`, `js/route_sun_view.js`, `js/profile_logic.js`, `js/route.js`, `scripts/run_js_tests.py`
 
+### CDSE-1 Konto beim Copernicus Data Space Ecosystem anlegen (Nutzer)
+- **Status:** offen (der Nutzer legt das Konto an, Zusage vom 10.12.2026)
+- **Auftrag:** Ein kostenloses Konto unter https://dataspace.copernicus.eu anlegen. Die Zugangsdaten kommen nie ins Repository, in Issues oder in Pull Requests. Für die Messung in SNOW-1 stellt der Nutzer sie lokal als Umgebungsvariablen bereit (`CDSE_USER`, `CDSE_PASSWORD`). Ein GitHub-Secret wird erst angelegt, wenn E32 einen Workflow wählt.
+- **Abnahme:** Das Konto besteht, und ein Testabruf eines Tokens mit den lokalen Umgebungsvariablen gelingt. Der Nutzer meldet „CDSE-1 erledigt“; danach ist SNOW-1 frei.
+
 ### SNOW-1 Satellitenschnee aus Copernicus: Zugang und Entscheidungsvorlage (Spike)
 - **Status:** offen
+- **Abhängig von:** CDSE-1 (Nutzer: Konto beim Copernicus Data Space Ecosystem)
 - **Herkunft:** Übernommen aus „Zurückgestellt“ (Schneebedeckung entlang der Route, Vorbild Miraneve: Sentinel-2 für Schnee, Sentinel-1 für Nassschnee; TOURVERLAUF, Abschnitt 2). Voraussetzung dort war eine Recherche zu Quelle, Auflösung, Lizenz und Abruf ohne Backend; die Recherche vom 10.12.2026 ergab:
   - **Quelle:** Der Copernicus Land Monitoring Service liefert „High Resolution Snow & Ice“ für Europa: FSC (Anteil der Schneebedeckung, 20 m, täglich aus Sentinel-2, nur bei wolkenfreier Aufnahme), GFSC (lückengefüllt, 60 m, täglich aus Sentinel-1 und -2, Fenster von 7 Tagen laut Produktname `P7D`), SWS und WDS (nasser oder trockener Schnee, 60 m, täglich aus Sentinel-1, Hochgebirge) und Schneephänologie (jährlich).
   - **Katalog:** Der OData-Katalog des Copernicus Data Space Ecosystem ist mit CORS abrufbar. Für Innsbruck (Kachel T32TPT) gab es am 10.12.2026 FSC vom 08.12. und GFSC vom 09.12.2026.
@@ -192,9 +201,9 @@ Freiwillige Beiträge des Nutzers, die Pakete verbessern, aber nicht aufhalten: 
     - Option 2: öffentlicher Kartendienst mit CORS, falls einer erreichbar wird (WMS oder WMTS des Copernicus-Landdienstes, Sentinel Hub OGC mit Konto und Kontingent).
     - Option 3: nicht umsetzen.
   - (b) **Aktualität:** Über mindestens 7 Tage messen, ohne Konto aus dem Katalog: Abstand von der Aufnahme bis zur Verfügbarkeit, Anteil der Tage mit FSC je Kachel in Österreich (Wolken), Größe je Produkt und Kachel.
-  - (c) **Inhalt:** nur mit einem kostenlosen Konto des Nutzers (freiwilliger Beitrag). Klassen und Kennwerte (`NoData`, Wolke, Wald: Schnee am Boden gegen Schnee auf den Kronen) an 10 Stellen in Österreich gegen gemessene Schneehöhen von Stationen (Quelle und Lizenz festhalten). Ohne Konto entfällt (c), und die Vorlage nennt das.
+  - (c) **Inhalt:** mit dem Konto aus CDSE-1 Produkte herunterladen und Klassen und Kennwerte prüfen (`NoData`, Wolke, Wald: Schnee am Boden gegen Schnee auf den Kronen). Dafür an 10 Stellen in Österreich mit gemessenen Schneehöhen von Stationen vergleichen (Quelle und Lizenz festhalten). Die Zugangsdaten liest das Wegwerf-Skript nur aus den Umgebungsvariablen und schreibt sie nirgends hin.
   - (d) **Darstellung und Grenzen:** Aufnahmedatum je Abschnitt, „lückengefüllt“ bei GFSC, Wald, 20 bzw. 60 m Auflösung. Nassschnee steht nur als Messwert ohne Lawinenaussage da; die Lawinenlage bleibt die Quelle für die Lawinengefahr.
-- **Abnahme:** DATENQUELLEN mit dem Abschnitt „Satellitenschnee (Copernicus HR-S&I)“ (Produkte, Abrufwege, Messung aus (b), Lizenz und Namensnennung, Ergebnis aus (c) oder Vermerk „ohne Konto nicht geprüft“). Entscheidungsvorlage E32 in der Entscheidungstabelle mit dem Status „vorgeschlagen“ (Optionen mit Belegen). Folgepaket „Spur Schnee“ (abhängig von E32 und TV-9) eingetragen. Kein Code in der App; Wegwerf-Skripte gelöscht.
+- **Abnahme:** DATENQUELLEN mit dem Abschnitt „Satellitenschnee (Copernicus HR-S&I)“ (Produkte, Abrufwege, Messung aus (b), Lizenz und Namensnennung, Ergebnis aus (c)). Entscheidungsvorlage E32 in der Entscheidungstabelle mit dem Status „vorgeschlagen“ (Optionen mit Belegen). Folgepaket „Spur Schnee“ (abhängig von E32 und TV-9) eingetragen. Kein Code in der App; Wegwerf-Skripte gelöscht.
 
 ### TV-2 Zeitwahl „Wann gehst du?“ und Sonne zur Tourzeit
 - **Status:** offen
@@ -644,6 +653,7 @@ Nur vorhandene Wetterdaten, keine zweite Abfrage (das Wetter-Panel im Header und
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.83 | 2026-12-10 | Neues Nutzerpaket CDSE-1 (Konto beim Copernicus Data Space Ecosystem anlegen, Zugangsdaten nur lokal als Umgebungsvariablen) als notwendige Voraussetzung von SNOW-1. Die Stichprobe in SNOW-1 (c) ist damit Pflicht statt optional. Regel der Nutzerpakete um die Ausnahme „unter Abhängig von genannt“ ergänzt |
 | 4.82 | 2026-12-10 | Recherche Mapterhorn und Copernicus Sentinels (nur Dokumentation). **Mapterhorn:** offenes Geländemodell als Terrarium-WebP-Kacheln (512 px, CORS `*`, Österreich BEV-Laser 1 m CC BY 4.0, bis Zoom 16). AT-1a (BigTIFF-Leser) ist in einem neuen AT-1 aufgegangen („Feine Höhendaten für Österreich über Mapterhorn messen“, ohne Abhängigkeit, Entscheidungsregel mit Rückfall auf die BEV-Originaldaten, die als Rückfall zurückgestellt sind). AT-3, AT-2 und RI15h-a nutzen Mapterhorn (WebP-Dekodierung, Zoomstufen 10 bis 12 für den Horizont, Geländemodell ohne Bäume). E7 und E18 präzisiert, PUB-1 und Risiken ergänzt. **Copernicus:** Satellitenschnee (CLMS HR-S&I: FSC 20 m, GFSC 60 m, SWS 60 m, täglich) aus „Zurückgestellt“ als Spike SNOW-1 übernommen (Katalog mit CORS, Download nur mit Token, Entscheidungsvorlage E32); RI15a um den Token-Befund ergänzt. Sentinel-Bilder (Sentinel Hub) nicht aufgenommen: Konto nötig, Luftbild von basemap.at vorhanden. DATENQUELLEN, TOURVERLAUF und IDEENSAMMLUNG nachgezogen |
 | 4.81 | 2026-12-10 | TV-1: Tourzeit als reine Logik: `js/tour_time_logic.js` (`createTourTime` mit `etaAt(km)` und `kmAt(ms)`, Annahme-Text, Gehzeit nach der Schweizer Wanderzeit mit Hysterese der Statistik, Pausen, Zeiten aus der Datei nur bei vollständigen Zeitstempeln, Zeitumstellung über `localToUtc`); Test `scripts/test_tour_time_logic.html` (30 Prüfungen, in `PAGES`); METHODEN „Tourzeit“ (Wortlaut von DIN 33466 nicht eingesehen, Startwerte im Feldtest TV-18 prüfen); keine Oberfläche (TV-2). |
 | 4.80 | 2026-12-10 | WX-1: Nullgradgrenze und Schneefallgrenze beim GeoSphere-Modell (E29): `js/weather_api.js` fragt mit dem Modell `snowfall_height` ab und holt `freezing_level_height` in einer Zusatzabfrage beim Standardmodell (`fetchFreezingLevels`, `freezingUrl`; Felder `snowfallLevel`, `freezingSource`; Fehler der Zusatzabfrage ergeben „–“); neue Zeile „Schneefallgrenze“ in Wetterkarte, Punktinfo und Routen-Wetter (nur beim GeoSphere-Modell); Quellenzeile `weatherSourceLine` nennt beide Modelle, `sourceNote` im Routen-Wetter nach den gelieferten Modellen; Tests mit gespeicherten Antworten vom 09.12.2026 (`test_route_weather`, `test_point_info_logic`, `test_route_weather_logic`, `test_point_info`), Live-Test um die Schneefallgrenze erweitert; DATENQUELLEN (Messung, Antwortgrößen, Rückfälle), METHODEN, STYLEGUIDE, TOURVERLAUF, README nachgezogen; neues Paket WX-3 |
