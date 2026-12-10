@@ -160,7 +160,7 @@ test('Farben: die Tokens der Anwendung sind die der Routenansicht (RI15j) und ni
 });
 test('Legende: sonnig, Schatten, Nacht und ohne Höhenwert; Hinweistext wörtlich wie in docs/METHODEN.md, Modell, Geltungsbereich, Abruf; Quelle verlinkt', async function () {
   var plan = await (await fetch('../docs/METHODEN.md')).text();
-  var literal = 'Berechnete Besonnung aus Sonnenstand und Gelände, ohne Bewölkung und ohne Beschattung durch umliegende Berge. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
+  var literal = 'Berechnete Hangbesonnung aus Sonnenstand und Gelände, nur Eigenschatten des Hangs: ohne Beschattung durch umliegende Berge und Wald, ohne Gebäude und ohne Bewölkung. Beschreibt Sonne und Schatten, keine Wetterprognose und keine Eignung.';
   ok(plan.indexOf('„' + literal + '“') > 0, 'Text in METHODEN.md'); eq(S.HINT_TEXT, literal); eq(HINT, literal);
   eq(S.legendItems().map(function (i) { return i.id; }), ['sun', 'shade', 'night', 'nodata']);
   var legend = buildSunLegend(false), compact = buildSunLegend(true);

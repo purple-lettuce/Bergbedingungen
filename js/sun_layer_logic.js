@@ -38,19 +38,19 @@ export const LAYER_NAME = 'Sonne und Schatten Schweiz';
 export const LAYER_DETAIL = 'Schattenfläche 20 m · nur Schweiz · swisstopo';
 export const ATTRIBUTION = 'Sonne und Schatten: Berechnung aus <a href="' + SOURCE_URL + '" target="_blank" rel="noopener">swisstopo swissALTI3D</a> (Open Government Data)';
 
-export const TITLE = 'Sonne und Schatten';
+export const TITLE = 'Hangbesonnung (nur Eigenschatten)';
 // Der Hinweis steht wörtlich so in docs/METHODEN.md (Sonne und Schatten entlang der Route) und kommt aus derselben Konstante wie in der Routenansicht.
 export const HINT_TEXT = HINT;
 export const MODEL_SHORT = 'Modell: Eigenschatten aus ' + SOURCE_NAME + ' (2 m), Raster 20 m, ohne Fernschatten und ohne Bewölkung.';
-export const LEGEND_TITLE = 'Sonne und Schatten (Modell)';
+export const LEGEND_TITLE = 'Hangbesonnung (nur Eigenschatten)';
 export const FETCH_NOTE = 'Der Browser lädt die Höhenkacheln direkt von swisstopo (data.geo.admin.ch, etwa 1 MB je Quadratkilometer); der Kartenausschnitt wird dabei an swisstopo übermittelt. ' +
   'Datum und Uhrzeit lassen sich danach ohne neuen Abruf ändern.';
 export const LEGEND_NOTES = [
   HINT,
   'Schatten heißt hier Eigenschatten: Die Sonne steht über dem Horizont, aber hinter der Hangfläche. Berechnet je Rasterzelle von 20 m aus Neigung und Hangrichtung ' +
     '(' + SOURCE_NAME + ', 2-m-Raster, Fenster 20 m × 20 m, Horn-Verfahren) und dem Sonnenstand in der Mitte der Kartenkachel.',
-  'Ohne Fernschatten: Berge, Grate und Wände im Umfeld werfen Schatten, die hier fehlen. Im Tal, im Winter und an Nordhängen ist die tatsächliche Besonnung oft kürzer. ' +
-    'Auch Wolken, Wald und Gebäude fehlen. Die Uhrzeit gilt für die ganze Karte.',
+  'Ohne Fernschatten und ohne Wald: Berge, Grate und Wände im Umfeld sowie Bäume werfen Schatten, die hier fehlen. Im Tal, im Winter und an Nordhängen ist die tatsächliche Besonnung oft kürzer. ' +
+    'Auch Wolken und Gebäude fehlen. Die Uhrzeit gilt für die ganze Karte.',
   'Zellen ohne Höhenwert sind nicht eingefärbt (unbekannt, nicht sonnig). Flaches Gelände (unter ' + FLAT_DEG + '° Neigung) hat keine Hangrichtung und ist sonnig, sobald die Sonne über dem Horizont steht.',
   SCOPE_NOTE + ' Sichtbar ab Zoomstufe ' + MIN_ZOOM + '.',
   FETCH_NOTE

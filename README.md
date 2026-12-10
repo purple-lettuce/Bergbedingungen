@@ -40,7 +40,7 @@ Stand: 06.12.2026.
 - Statistik (Länge, Anstieg, Abstieg, höchster und tiefster Punkt, Dauer bei Zeitstempeln) und Höhenprofil mit Bändern für Steigung und Sonne, mit der Karte verbunden (Maus, Touch, Pfeiltasten)
 - „Entlang der Route“: berührte Schutzgebiete und Sperrungen/Hinweise mit Kilometerbereich, neutral formuliert
 - Steigung entlang der Route (Klassen unter 30°, 30° bis 35°, 35° bis 40°, über 40°; Hangneigung aus dem Höhenmodell, ohne Lawinenaussage)
-- Sonne und Schatten entlang der Route (berechnete Besonnung ohne Bewölkung und ohne Fernschatten, Datum und Uhrzeit wählbar, Zeitzone sichtbar)
+- Hangbesonnung entlang der Route (nur Eigenschatten: berechnet ohne Berge, Wald und Bewölkung, Datum und Uhrzeit wählbar, Zeitzone sichtbar)
 - Lawinenlage entlang der Route (Region und Gefahrenstufe in der Höhe der Route je Abschnitt, mit Regionalhinweis) und Wetter entlang der Route auf Knopfdruck (bis zu 6 Stützpunkte, auf etwa 1 km gerundet an Open-Meteo)
 - Befund-Zusammenfassung „Was erwartet mich?“ ab 1200 px: Treffer aus Schutzgebieten, Sperrungen, Lawinenlage und Wetter mit Abschnitt, Quelle und Stand; nicht geladene Quellen werden genannt; ohne Bewertung und Empfehlung
 - „Meine Routen“: Routen im Browser speichern (IndexedDB), öffnen, umbenennen, als GPX exportieren, löschen
@@ -241,7 +241,7 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `route_weather.js`, `route_weather_logic.js`, `route_weather_view.js` | Wetter entlang der Route: Stützpunkte, gerundeter Abruf und Zwischenspeicher; Texte; Anzeige auf Knopfdruck |
 | `route_slope_logic.js`, `route_slope_view_logic.js`, `route_slope_view.js` | Steigung entlang der Route: Hangneigung je Probe aus dem Höhenmodell; Klassen, Abschnitte, Band; Anzeige auf Knopfdruck |
 | `route_aspect_logic.js` | Exposition entlang der Route (Falllinie aus dem Höhenmodell); Grundlage für Sonne und Schatten, ohne eigene Anzeige |
-| `route_sun_logic.js`, `route_sun_view_logic.js`, `route_sun_view.js` | Sonne und Schatten entlang der Route: Besonnung je Abschnitt; Zustände, Liste, Band; Anzeige mit Datum und Uhrzeit |
+| `route_sun_logic.js`, `route_sun_view_logic.js`, `route_sun_view.js` | Hangbesonnung (nur Eigenschatten) entlang der Route: Besonnung je Abschnitt; Zustände, Liste, Band; Anzeige mit Datum und Uhrzeit |
 | `tour_time_logic.js` | Tourzeit: Uhrzeit je Streckenkilometer aus Datum, Startzeit, Tempo und Pausen (Annahme, keine Prognose), Gehzeit nach der Schweizer Wanderzeit; Umkehrung Kilometer zur Uhrzeit |
 | `route_summary.js`, `route_summary_logic.js` | Befund-Zusammenfassung „Was erwartet mich?“: sammelt die Ergebnisse der Blöcke, ohne Bewertung |
 | `planner.js`, `planner_logic.js` | Tourenplaner: Wegpunkte, Abschnitte, Planerblock und mobile Planerleiste; Plan mit Modus je Abschnitt, Bearbeiten, Rückgängig/Wiederholen, Luftlinie, Zusammenbau der Route |
