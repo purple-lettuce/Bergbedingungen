@@ -416,6 +416,18 @@ Methodentext (`METHOD_TEXT`):
 
 ---
 
+## Gemeinsames Streckenraster (TV-3)
+
+Dateien: `js/route_grid_logic.js` (rein: `routeSignature`, `gridFromAspect`, `gridElevationRuns`), `js/route_grid.js` (Abruf und Zwischenspeicher: `getGrid`, `onGrid`), `slopeFromAspect` in `js/route_slope_logic.js`, `profileSeries(route, grid)` in `js/profile_logic.js`. Konzept: [TOURVERLAUF.md](TOURVERLAUF.md), Abschnitt 4.3.
+
+- **Ein Abruf je Route.** Steigung und Sonne brauchten dieselben 3 × 3 Stützstellen alle 50 m und riefen sie getrennt ab. Das Raster entsteht einmal aus `routeAspect` (Fenster, Probenabstand und Abschnitte wie in „Exposition (RI14a)“); wer zuerst „Steigung berechnen“ oder „Sonne und Schatten berechnen“ drückt, löst den Abruf aus, der andere Block liest dasselbe Raster und zeigt sofort. Gleichzeitige Anforderungen derselben Route teilen sich den laufenden Abruf; ein gescheiterter Abruf wird nicht gemerkt.
+- **Kennung der Route** (`routeSignature`): Punktzahl, Länge in Metern und eine FNV-1a-Prüfsumme über alle Koordinaten (auf 1e-6° gerundet, etwa 0,1 m). Jede Änderung der Linie (Planänderung, andere Datei) ergibt eine andere Kennung und baut das Raster neu auf; die Höhenkacheln kommen dabei aus dem Zwischenspeicher von `js/dem.js`. Gemerkt wird nur die zuletzt angeforderte Route.
+- **Spalten je Probe:** `km`, `lat`, `lon`, `ele` (Höhe aus dem Höhenmodell in der Mitte des Fensters), `slope` (Neigung in Grad), `aspect` (Azimut der Falllinie in Grad, auch bei flachem Gelände), `flat` (Neigung unter `FLAT_DEG`), `source`, `known` (Neigung bekannt). Fehlende Werte sind `null`, nie 0; `known` ist `false`, sobald eine der neun Höhen fehlt.
+- **Neigung aus dem Raster** (`slopeFromAspect`) ist je Probe, je Abschnitt und in der Zusammenfassung dieselbe wie bei `routeSlope`: Beide rechnen die Neigung mit demselben Horn-Verfahren aus denselben neun Höhen (Regressionstest `scripts/test_route_grid_logic.html`, gleiche Ergebnisse auch bei Lücken im Höhenmodell und für die Längen, bei denen die Zielprobe an der Grenze des letzten Abschnitts liegt).
+- **Höhenprofil ohne Höhen in der Datei:** Hat die GPX-Datei keine Höhen, zeichnet das Profil nach der ersten Berechnung von Steigung oder Sonne die Höhen des Höhenmodells aus dem Raster (Proben mit bekannter Höhe; unbekannte fehlen, werden nie als 0 gezeichnet; Lücken der Route trennen die Linie). Die Zusammenfassung nennt „aus dem Höhenmodell“ und nennt keinen Anstieg und Abstieg (dafür fehlen die Höhen der Datei); die Positionsanzeige trägt „(Höhenmodell)“. Mit Höhen in der Datei bleibt das Profil unverändert. Das Höhenmodell hat 30 m Auflösung und zeigt bei Wald und Gebäuden die Oberfläche; die Linie weicht deshalb von einer gemessenen Höhe ab.
+
+---
+
 ## Sonne und Schatten entlang der Route (RI15i, RI15j)
 
 Dateien: `js/sun_logic.js` (Sonnenstand, RI15f), `js/slope_sun_logic.js` (Hangbesonnung, RI15g), `js/route_sun_logic.js` (entlang der Route, RI15i), `js/route_sun_view_logic.js` und `js/route_sun_view.js` (Anzeige, RI15j), `js/elevation_profile.js` (`setSun`, Band im Profil).

@@ -3,12 +3,15 @@
 // Das Diagramm selbst (SVG, Ereignisse) steht in elevation_profile.js.
 
 import { formatKm, formatMeters } from './route_stats.js';
+import { gridElevationRuns } from './route_grid_logic.js';
 
 export const MIN_SPAN_M = 20;   // kleinster dargestellter Höhenbereich: eine fast flache Strecke wird nicht zum Gebirge aufgeblasen
 
 // Datenreihe { runs, lengthM, minEle, maxEle } mit runs = Linienzüge [{ d (Meter ab Start), e }], getrennt an Lücken der Route.
 // null, wenn die Route weniger als zwei Punkte mit Höhe hat oder keine Länge.
-export function profileSeries(route) {
+// Hat die Datei keine Höhen, ersetzt das Streckenraster (TV-3, grid aus route_grid_logic.js) sie durch die Höhen des Höhenmodells; die Reihe trägt dann
+// source: 'dem' (Anzeige „Höhenmodell“). Mit eigenen Höhen bleibt die Reihe wie sie war, auch wenn ein Raster übergeben wird.
+export function profileSeries(route, grid) {
   var gapAfter = {};
   route.gaps.forEach(function (g) { gapAfter[g.afterIndex] = true; });
   var runs = [], cur = [], min = null, max = null, n = 0;
@@ -22,8 +25,30 @@ export function profileSeries(route) {
     if (gapAfter[i] && cur.length) { runs.push(cur); cur = []; }
   });
   if (cur.length) runs.push(cur);
-  if (n < 2 || !(route.lengthM > 0)) return null;
+  if (!(route.lengthM > 0)) return null;
+  if (n < 2) {
+    if (!grid) return null;
+    var g = gridElevationRuns(grid, route);
+    if (g.n < 2) return null;
+    return { runs: g.runs, lengthM: route.lengthM, minEle: g.minEle, maxEle: g.maxEle, source: 'dem' };
+  }
   return { runs: runs, lengthM: route.lengthM, minEle: min, maxEle: max };
+}
+
+// Höhe der Reihe bei Meter m, linear zwischen den beiden Nachbarn im selben Linienzug; null außerhalb der Linienzüge (Lücke oder Strecke ohne Höhe).
+export function seriesEleAt(series, m) {
+  for (var r = 0; r < series.runs.length; r++) {
+    var run = series.runs[r];
+    if (!run.length || m < run[0].d || m > run[run.length - 1].d) continue;
+    for (var i = 1; i < run.length; i++) {
+      if (m <= run[i].d) {
+        var a = run[i - 1], b = run[i];
+        return b.d === a.d ? b.e : a.e + (b.e - a.e) * (m - a.d) / (b.d - a.d);
+      }
+    }
+    return run[0].e;   // genau ein Punkt
+  }
+  return null;
 }
 
 // Abtastung auf die Pixelbreite: je Pixelspalte bleiben höchstens der kleinste und der größte Wert (Spitzen und Mulden bleiben erhalten),
@@ -111,8 +136,13 @@ export function positionText(point) {
     (point.ele == null ? 'keine Höhe' : formatMeters(point.ele));
 }
 
-// Textalternative mit Kerndaten für Screenreader und als sichtbare Kurzfassung.
-export function profileSummary(stats) {
+// Textalternative mit Kerndaten für Screenreader und als sichtbare Kurzfassung. Bei einer Reihe aus dem Höhenmodell (series.source 'dem') ohne Anstieg und
+// Abstieg: sie brauchen die Höhen der Datei (Hysterese der Statistik), das Raster liefert nur Höhen, keine Summen.
+export function profileSummary(stats, series) {
+  if (series && series.source === 'dem') {
+    return 'Höhenprofil aus dem Höhenmodell (die GPX-Datei enthält keine Höhen) über ' + formatKm(stats.lengthM) + ': von ' + formatMeters(series.minEle) +
+      ' bis ' + formatMeters(series.maxEle) + '.';
+  }
   return 'Höhenprofil über ' + formatKm(stats.lengthM) + ': von ' + formatMeters(stats.minEle) + ' bis ' + formatMeters(stats.maxEle) +
     ', Anstieg ' + formatMeters(stats.ascentM) + ', Abstieg ' + formatMeters(stats.descentM) + '.';
 }

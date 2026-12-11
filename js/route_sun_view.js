@@ -1,10 +1,10 @@
 // "Sonne und Schatten" (RI15j): Block in der Routenansicht mit Datum, Uhrzeit oder Zeitfenster, Zeitzone, Abschnittsliste (sonnig, gemischt, schattig, Nacht) und dem
-// dauerhaften Hinweis. Die Berechnung (RI15i) startet erst auf Knopfdruck: routeAspect lädt Kacheln des Höhenmodells (viele Abrufe bei langen Routen). Danach ändern
+// dauerhaften Hinweis. Die Berechnung (RI15i) startet erst auf Knopfdruck: das gemeinsame Streckenraster (TV-3, route_grid.js) lädt Kacheln des Höhenmodells (viele Abrufe bei langen Routen). Danach ändern
 // Datum und Uhrzeit das Ergebnis sofort, ohne neuen Abruf (sunFromAspect). Das Ergebnis geht zusätzlich an das Höhenprofil (onResult), das es als schaltbares Band
 // zeigt. Zustand und Fehler gehen an die Datenstatus-Leiste (onStatus). Texte und Einteilung: route_sun_view_logic.js. Texte aus Daten gelangen nur über textContent in die Seite.
 
 import { elevationsAlong as demElevationsAlong } from './dem.js';
-import { routeAspect } from './route_aspect_logic.js';
+import { getGrid } from './route_grid.js';
 import { sunFromAspect, parseQuery } from './route_sun_logic.js';
 import { TITLE, HINT, MODES, buildView, defaultInput, toQuery, timeZoneFor, timeZoneText } from './route_sun_view_logic.js';
 
@@ -168,9 +168,9 @@ function compute() {
   publish();
   status();
   render();
-  routeAspect(route, { elevationsAlong: along }).then(function (a) {
+  getGrid(route, along).then(function (grid) {
     if (mine !== token) return;
-    aspect = a;
+    aspect = grid.aspectResult;
     state = 'done';
     recalc();
   }, function (err) {
