@@ -27,7 +27,7 @@ Stand: 06.12.2026.
 - Basiskarten: Straßenkarte (OpenStreetMap), Topokarte (OpenTopoMap), Outdoorkarte (Freemap), Karte Österreich und Luftbild Österreich (basemap.at); Maßstab oben links
 - Layer: Sperrungen & Hinweise, Schutzgebiete (Filter nach Kategorie, Regeln und Wildlife mit Liniensymbolen im Popup), Lawinenlage (Euregio, Schweiz, Kärnten), Schummerung Österreich und Schummerung Oberfläche (basemap.at), Hangneigung Schweiz (swissALTI3D 2 m, ab Zoomstufe 15, Modell, keine Lawinenaussage), Sonne und Schatten Schweiz (berechnete Schattenfläche für Datum und Uhrzeit, Raster 20 m, Eigenschatten ohne Fernschatten und Bewölkung)
 - Bedienfeld „Karten & Layer“ mit Basiskarte, Layern, Filtern und Legenden; Legendenkarte zeigt nur die eingeblendeten Ebenen
-- Durchgehender Header (UX14): Startseite und Anwendung zeigen denselben Header mit Navigation (Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar); „Wetter“ klappt ein Panel mit Ortssuche (Open-Meteo-Ortssuche), „Für Kartenmitte“, „Mein Standort“ und der Wetterkarte auf (auf der Startseite führt der Link nach `app.html#wetter`); die übrigen Einträge führen zu den Abschnitten der Startseite
+- Durchgehender Header (UX14): Startseite und Anwendung zeigen denselben Header mit Navigation (Karte, Tour planen, Wetter, Mehr; UX15); „Tour planen“ startet den Tourenplaner (auf der Startseite Link nach `app.html#planen`), „Mehr“ (Aufklappmenü ohne Skript) enthält Alpine Risk Intelligence, Datenquellen, Über Mountain Radar; „Wetter“ klappt ein Panel mit Ortssuche (Open-Meteo-Ortssuche), „Für Kartenmitte“, „Mein Standort“ und der Wetterkarte auf (auf der Startseite führt der Link nach `app.html#wetter`); die Einträge unter „Mehr“ führen zu den Abschnitten der Startseite
 - Wetter: Open-Meteo, in Österreich mit dem GeoSphere-Modell C-LAEF (1 km) und Niederschlags-Nowcast (3 h) von GeoSphere Austria
 - Punktinfo per Klick: Koordinaten, Höhe, Wetter, auf Knopfdruck Entfernung zum Standort (Luftlinie, der Standort wird nicht gespeichert) und Messung zwischen zwei Punkten
 - Globale Suche (einklappbare Karte „Suche“ oben in der Seitenleiste, nicht auf der Startseite): Schutzgebiete, Sperrungen und Hinweise aus den geladenen Daten (keine Ortssuche; die Ortssuche gibt es nur im Wetter-Panel)
@@ -185,6 +185,7 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `side_toggle.js` | Seitenleiste und Dock ab 1200 px einklappen, Zustand in `localStorage` |
 | `collapse.js` | einklappbarer Kartenbereich (z. B. Routendetails) |
 | `status_bar.js`, `status_bar_logic.js` | Datenstatus (seit UX12 unsichtbar, für Screenreader): Module melden mit `setSourceStatus()`; Zustand und Text nur aus echten Werten |
+| `nav_menu.js` | Hauptnavigation (UX15): „Mehr“ schließt bei Klick außerhalb und mit Esc, „Tour planen“ und `app.html#planen` rufen `openPlanner` (`route.js`) |
 | `weather_menu.js`, `geocode_logic.js` | Header-Menü „Wetter“ (UX12, UX14): Panel mit Ortssuche, Kartenmitte, Standort; Adresse und Auswertung der Open-Meteo-Ortssuche (rein, getestet) |
 | `search.js`, `search_logic.js` | globale Suche: Suchfeld und Trefferliste; Index und Suche |
 | `icon_set.js` | Liniensymbole (Lucide, Tabler) als Pfaddaten, erzeugt von `scripts/build_icons.py` |

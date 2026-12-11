@@ -724,20 +724,32 @@ html:has(body.mr-landing) { overflow: visible; }
 }
 
 /* Hauptnavigation (LP7, UX14): der Header ist auf Startseite und Anwendung derselbe. Seitenlinks und Anker; „Wetter“ ist in der Anwendung ein Knopf
-   (js/weather_menu.js), auf der Startseite ein Link nach app.html#wetter. Schmal: eine Zeile, die waagerecht scrollt. */
+   (js/weather_menu.js), auf der Startseite ein Link nach app.html#wetter; „Tour planen“ analog (#planen). Schmal: eine Zeile mit vier Einträgen. */
 .mr-nav__list { display: flex; flex-wrap: wrap; gap: var(--mr-space-xs) var(--mr-space-sm); margin: 0; padding: 0; list-style: none; }
 .mr-nav__link { display: inline-flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: 0 var(--mr-space-md); border: 0; border-radius: var(--mr-radius-md); background: transparent; color: var(--mr-text); font: inherit; font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap; }
 .mr-nav__link:hover { background: var(--mr-primary-soft); color: var(--mr-link); }
 .mr-nav__link:focus-visible { outline: 2px solid var(--mr-link); outline-offset: 2px; }
 .mr-nav__link[href="app.html"] { color: var(--mr-link); font-weight: 600; }
 .mr-nav__link[aria-current="page"] { background: var(--mr-primary-soft); }
-.mr-nav__link[aria-expanded="true"] { background: var(--mr-primary-soft); color: var(--mr-link); font-weight: 600; }
+.mr-nav__link[aria-expanded="true"], .mr-nav__more details[open] > summary { background: var(--mr-primary-soft); color: var(--mr-link); font-weight: 600; }
+/* „Mehr“ (UX15): <details>/<summary> ohne Skript; das Menü liegt rechtsbündig unter dem Eintrag. */
+.mr-nav__more { position: relative; }
+.mr-nav__more summary { list-style: none; }
+.mr-nav__more summary::-webkit-details-marker { display: none; }
+.mr-nav__more summary::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 var(--mr-space-xs); border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.mr-nav__more details[open] > summary::after { margin-top: 3px; transform: rotate(225deg); }
+.mr-nav__menu { position: absolute; top: 100%; right: 0; z-index: 1; min-width: 14rem; margin: var(--mr-space-2xs) 0 0; padding: var(--mr-space-xs); list-style: none; border: 1px solid var(--mr-line); border-radius: var(--mr-radius-lg); background: var(--mr-surface); box-shadow: var(--mr-shadow-md); }
+.mr-nav__sublink { display: flex; align-items: center; box-sizing: border-box; min-height: 44px; padding: 0 var(--mr-space-md); border-radius: var(--mr-radius-md); color: var(--mr-text); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.mr-nav__sublink:hover { background: var(--mr-primary-soft); color: var(--mr-link); }
+.mr-nav__sublink:focus-visible { outline: 2px solid var(--mr-link); outline-offset: 2px; }
 @media (max-width: 820px) {
   .mr-header { flex-wrap: wrap; padding: var(--mr-space-sm) var(--mr-space-lg); }
-  .mr-nav { flex: 1 0 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .mr-nav::-webkit-scrollbar { display: none; }
+  .mr-nav { flex: 1 0 100%; min-width: 0; }
   .mr-nav__list { flex-wrap: nowrap; gap: var(--mr-space-2xs); }
   .mr-nav__link { padding: 0 var(--mr-space-sm); }
+}
+@media (max-width: 360px) {
+  .mr-nav__link { padding: 0 var(--mr-space-xs); }
 }
 @media (max-height: 480px) {
   .mr-hero { padding-block: var(--mr-space-sm); min-height: 0; }

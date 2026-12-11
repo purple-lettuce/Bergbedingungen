@@ -10,7 +10,7 @@
 import { map, routeLayer, esc, warn, unwarn } from './map.js';
 import { panel } from './layers.js';
 import { fitPadded, coveredInsets, isFloating } from './layout.js';
-import { revealMap } from './sheet.js';
+import { revealMap, getSheetState, setSheetState } from './sheet.js';
 import { setSourceStatus } from './status_bar.js';
 import { parseGpx } from './gpx.js';
 import { createRoute, displayLines } from './route_model.js';
@@ -381,6 +381,18 @@ function beginPlanning() {
   if (route && plan) startPlanning(plan, title, { track: route.points, hasPrevious: true });
   else startPlanning(null, '', { hasPrevious: !!before });
   showCurrent();
+}
+
+// Einstieg „Tour planen“ (UX15, Header und app.html#planen): ohne Route und ohne laufende Planung beginnt eine neue Planung wie der Knopf „Route planen“.
+// Läuft eine Planung oder ist eine Route geladen, führt der Aufruf nur zum Routenpanel (Details auf, mobil das Sheet offen, Fokus dorthin); nichts wird verworfen.
+export function openPlanner() {
+  if (loading) return;
+  if (!route && !isPlanning()) { beginPlanning(); return; }
+  var details = document.getElementById('route-details'), toggle = document.getElementById('route-details-toggle');
+  if (details && details.hidden && toggle) toggle.click();
+  if (getSheetState() === 'peek') setSheetState('half');
+  var target = isPlanning() ? document.getElementById('route-planner') : btnPlan;
+  if (target) { if (isPlanning()) target.tabIndex = -1; target.focus({ preventScroll: false }); }
 }
 
 export function initRoute() {

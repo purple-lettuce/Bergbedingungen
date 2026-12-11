@@ -77,6 +77,10 @@ async function desktop() {
   var t = 'Desktop 1440: ', c = await setup(1440, 900), d = c.d, win = c.win, map = c.map, q = c.q, role = c.role;
   var btnPlan = q('#route-plan'), btnLoad = q('#route-load'), btnClear = q('#route-clear'), btnSave = q('#route-save'), btnDl = q('#route-download'), planner = q('#route-planner');
   ok(t + 'ohne Route: „Route planen“ und „GPX laden“ sichtbar, Planer verborgen', btnPlan && !btnPlan.hidden && btnPlan.textContent === 'Route planen' && !btnLoad.hidden && btnClear.hidden && btnDl.hidden && planner.hidden);
+  q('#menu-plan').click(); await wait(300);
+  ok(t + 'UX15: „Tour planen“ im Header startet die Planung wie „Route planen“', d.body.classList.contains('mr-planning') && !planner.hidden && btnPlan.hidden);
+  role('cancel').click(); await wait(300);
+  ok(t + 'UX15: nach „Abbrechen“ ohne Route wieder im Ausgangszustand', !d.body.classList.contains('mr-planning') && planner.hidden && !btnPlan.hidden);
 
   // Eingeklappte Routendetails dürfen den Planer nicht verbergen
   var toggle = q('#route-details-toggle'), details = q('#route-details');
@@ -270,6 +274,15 @@ async function desktop() {
   role('cancel').click(); await wait(300);
   ok(t + '„Abbrechen“ bringt die geladene Datei zurück', !d.body.classList.contains('mr-planning') && /Dateiroute/.test(q('#route-info').textContent) && q('path.mr-route-line'));
 
+  // UX15: „Tour planen“ im Header verwirft nie etwas: mit geladener Route führt er zum Routenpanel, in der Planung ändert er nichts
+  q('#menu-plan').click(); await wait(200);
+  ok(t + 'UX15: „Tour planen“ bei geladener Route beginnt keine Planung, der Fokus liegt auf „Weiter planen“/„Route planen“', !d.body.classList.contains('mr-planning') && /Dateiroute/.test(q('#route-info').textContent) && d.activeElement === btnPlan);
+  btnPlan.click(); await wait(200);
+  c.click(47.30, 11.30); await wait(100);
+  q('#menu-plan').click(); await wait(200);
+  ok(t + 'UX15: „Tour planen“ während der Planung lässt sie unverändert (Punkt bleibt, Fokus im Planer)', d.body.classList.contains('mr-planning') && c.wps().length === 1 && q('#route-planner').contains(d.activeElement));
+  role('cancel').click(); await wait(300);
+
   // Während der Planung eine andere Datei laden: Rückfrage; abgelehnt läuft die Planung weiter
   btnPlan.click(); await wait(200);
   c.click(47.30, 11.30); await wait(100);
@@ -316,7 +329,20 @@ async function mobile() {
   c.f.remove();
 }
 
+async function hashPlan() {
+  // Der Link „Tour planen“ der Startseite führt nach app.html#planen: die Planung läuft nach dem Laden
+  var f = document.createElement('iframe');
+  f.style.cssText = 'display:block;border:0;width:1440px;height:900px';
+  f.src = '../app.html#planen';
+  document.getElementById('frames').appendChild(f);
+  await new Promise(function (r) { f.addEventListener('load', function () { wait(2000).then(r); }); });
+  var d = f.contentDocument;
+  ok('UX15: app.html#planen startet die Planung beim Laden', d.body.classList.contains('mr-planning') && !d.getElementById('route-planner').hidden);
+  f.remove();
+}
+
 (async function () {
+  try { await hashPlan(); } catch (e) { ok('#planen ohne Ausnahme', false, String(e && e.stack || e)); }
   try { await desktop(); } catch (e) { ok('Desktop-Ablauf ohne Ausnahme', false, String(e && e.stack || e)); }
   try { await mobile(); } catch (e) { ok('Mobil-Ablauf ohne Ausnahme', false, String(e && e.stack || e)); }
   var passed = results.filter(function (r) { return r.ok; }).length;
