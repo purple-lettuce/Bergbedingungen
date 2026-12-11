@@ -161,7 +161,7 @@ async function mobile(w, h) {   // bis 820 px: Karte füllt den Raum, Seitenleis
   ok(t + 'Suche, Routenmenü (mit Routendetails) und Sperrungen liegen im Sheet, verdeckter Inhalt ist inert', d.querySelectorAll('main > aside > .mr-card').length === 3 && d.querySelectorAll('main > aside > .mr-card[inert]').length === 3);
   ok(t + 'Quellenangaben (Fußzeile) stehen am Ende des Sheets', d.querySelector('footer').parentElement === aside && aside.lastElementChild === d.querySelector('footer'));
   var mb = d.querySelector('.mr-header .mr-nav'), mbr = mb.getBoundingClientRect(), mbItems = mb.querySelectorAll('.mr-nav__link');
-  ok(t + 'Header-Menü: eine Zeile von 44 px (scrollt waagerecht), Einträge mindestens 44 px, die Seite läuft nicht über die Bildschirmbreite', Math.abs(mbr.height - 44) <= 1 && mbItems.length === 5 && Array.prototype.every.call(mbItems, function (e) { return e.getBoundingClientRect().height >= 44; }) && d.documentElement.scrollWidth <= w && mbr.right <= w + 1, mbr.height + ' / ' + mbItems.length);
+  ok(t + 'Header-Menü: eine Zeile von 44 px (scrollt waagerecht), Einträge mindestens 44 px, die Seite läuft nicht über die Bildschirmbreite', Math.abs(mbr.height - 44) <= 1 && mbItems.length === 4 &&Array.prototype.every.call(mbItems, function (e) { return e.getBoundingClientRect().height >= 44; }) && d.documentElement.scrollWidth <= w && mbr.right <= w + 1, mbr.height + ' / ' + mbItems.length);
 
   var legendEl = d.querySelector('.kl-card'), lg = rect(d, '.kl-card'), bottomCtl = rect(d, '.leaflet-bottom.leaflet-right');
   ok(t + 'Legendenkarte liegt als Kartenelement über dem Sheet, zunächst zu', !legendEl.closest('.kl-dock') && d.getElementById('kl-card-list').hidden && bottomCtl.b <= s.t + 1, fmt(bottomCtl) + ' / ' + fmt(s));

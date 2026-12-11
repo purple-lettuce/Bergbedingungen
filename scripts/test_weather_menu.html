@@ -34,8 +34,17 @@ async function check(name, w, h) {
   var W = await win.eval("import(" + JSON.stringify(new URL('../js/weather_menu.js', location.href).href) + ")");
   var btn = d.getElementById('menu-wx'), panel = d.getElementById('wx-panel'), q = d.getElementById('wx-q'), res = d.getElementById('wx-results'), src = d.getElementById('menu-sources');
 
-  ok(t + 'Header zeigt keine Daten mehr: keine sichtbare Statusleiste, Navigation mit Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar', !d.querySelector('.mr-statusbar') && d.querySelectorAll('.mr-header .mr-nav__link').length === 5 && btn.tagName === 'BUTTON' && src.tagName === 'A');
+  ok(t + 'Header zeigt keine Daten mehr: keine sichtbare Statusleiste, Navigation mit Karte, Tour planen, Wetter, Mehr (Alpine Risk Intelligence, Datenquellen, Über Mountain Radar)', !d.querySelector('.mr-statusbar') && d.querySelectorAll('.mr-header .mr-nav__link').length === 4 && d.querySelectorAll('.mr-header .mr-nav__sublink').length === 3 && btn.tagName === 'BUTTON' && src.tagName === 'A');
   ok(t + '„Datenquellen“ ist derselbe Menüpunkt wie auf der Startseite (Abschnitt Datenquellen & Transparenz)', src.getAttribute('href') === 'index.html#lp5-daten');
+  // UX15: „Mehr“ schließt bei Klick außerhalb und mit Esc (Fokus zurück auf „Mehr“)
+  var more = d.getElementById('menu-more'), sum = more.querySelector('summary');
+  ok(t + 'UX15: „Mehr“ ist zu Beginn zu und enthält die drei Einträge', !more.open && more.querySelectorAll('a').length === 3);
+  sum.click(); await wait(50);
+  ok(t + 'UX15: Klick auf „Mehr“ öffnet das Menü', more.open);
+  d.body.click(); await wait(50);
+  ok(t + 'UX15: Klick außerhalb schließt „Mehr“', !more.open);
+  sum.click(); await wait(50); src.focus(); key(win, src, 'Escape'); await wait(50);
+  ok(t + 'UX15: Esc schließt „Mehr“ und setzt den Fokus auf „Mehr“', !more.open && d.activeElement === sum);
   ok(t + 'Wetter-Panel ist zu Beginn zu (aria-expanded false)', panel.hidden && btn.getAttribute('aria-expanded') === 'false' && btn.getAttribute('aria-controls') === 'wx-panel');
   ok(t + 'Wetter-Panel enthält Suchzeile, Knöpfe „Für Kartenmitte“ und „Mein Standort“, die Wetterkarte und die Ortsbezeichnung', panel.contains(q) && panel.contains(d.getElementById('wx-center')) && panel.contains(d.getElementById('wx-geo')) && panel.contains(d.getElementById('wx')) && !!d.getElementById('wx-place'));
 

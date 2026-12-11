@@ -547,15 +547,15 @@ Der Header ist auf **Startseite und Anwendung derselbe** (UX14, 07.12.2026): gle
 - **Emblem** (`docs/design/mountain-radar-emblem.svg`, Ausschnitt aus dem Hauptlogo ohne Schrift, 44 px, mobil 36 px). Dekorativ (`alt=""`), der Name steht im `h1`.
 - **Wortmarke** „Mountain Radar“ als `h1`, gesperrte Großbuchstaben, Inter 600, Farbe `--mr-link` (Deep Alpine Blue, im Dunkelmodus hell).
 - **Claim** „ALPINE RISK INTELLIGENCE“, 12 px, gesperrt, Farbe `--mr-success` (Mountain Green, im Dunkelmodus heller).
-- **Navigation** (`nav.mr-nav`, rechts; Regeln siehe „Navigation“ unten): Karte, Wetter, Alpine Risk Intelligence, Datenquellen, Über Mountain Radar. Der Slogan „Know before you go.“ steht nur noch im Hero der Startseite.
+- **Navigation** (`nav.mr-nav`, rechts; Regeln siehe „Navigation“ unten): Karte, Tour planen, Wetter, Mehr (Aufklappmenü mit Alpine Risk Intelligence, Datenquellen, Über Mountain Radar; UX15). Der Slogan „Know before you go.“ steht nur noch im Hero der Startseite.
 - **Wetter-Panel** (nur in der Anwendung, `#wx-panel`, Kind des Headers): klappt unter dem Header auf, siehe „Wetter-Panel“.
 
-Klassen: `.mr-header` (`position: relative`, `z-index` 1500), `.mr-brand` (`__emblem`, `__text`, `__name`, `__claim`), `.mr-nav` (`__list`, `__link`). Der Text ist HTML (nicht im Bild), damit er skaliert, übersetzbar ist und die Inter-Schrift verwendet.
+Klassen: `.mr-header` (`position: relative`, `z-index` 1500), `.mr-brand` (`__emblem`, `__text`, `__name`, `__claim`), `.mr-nav` (`__list`, `__link`, `__more`, `__menu`, `__sublink`). Der Text ist HTML (nicht im Bild), damit er skaliert, übersetzbar ist und die Inter-Schrift verwendet.
 
 Regeln:
 
 - **Ein Header für alle Seiten:** Marke, Claim und Navigation stehen auf der Startseite (`index.html`) und in der Anwendung (`app.html`) in derselben Reihenfolge mit denselben Beschriftungen; die Marke ist überall der Link zur Startseite (`a.mr-brand`, Ziel `./`). Neue Menüpunkte kommen in beiden Dateien gleichzeitig hinzu (Test `scripts/test_landing.html`, „UX14“). Nichts darf Funktionen vortäuschen (keine toten Links, keine Knöpfe ohne Funktion, keine Platzhalter).
-- Unterschied nur in der Technik: Die Startseite braucht kein JavaScript. „Wetter“ ist dort ein Link nach `app.html#wetter` (öffnet das Panel beim Laden), in der Anwendung der Knopf des Panels; die Ziele der Anker lauten auf der Startseite `#…`, in der Anwendung `index.html#…`.
+- Unterschied nur in der Technik: Die Startseite braucht kein JavaScript. „Wetter“ ist dort ein Link nach `app.html#wetter` (öffnet das Panel beim Laden), in der Anwendung der Knopf des Panels; „Tour planen“ ist dort ein Link nach `app.html#planen` (startet die Planung beim Laden), in der Anwendung ein Knopf (`#menu-plan`); „Mehr“ ist auf beiden Seiten ein `<details>` mit `<summary class="mr-nav__link">` und einer Liste `.mr-nav__menu` aus `.mr-nav__sublink` (rechtsbündig unter dem Eintrag, Touch-Ziele 44 px, Fläche `--mr-surface`, Rahmen `--mr-line`, Schatten `--mr-shadow-md`); die Anwendung ergänzt Schließen bei Klick außerhalb und mit Esc (`js/nav_menu.js`); schmal bleiben die vier Einträge in einer Zeile ohne Scrollen (Abstände ab 360 px enger); die Ziele der Anker lauten auf der Startseite `#…`, in der Anwendung `index.html#…`.
 - Die globale Suche (seit D13) steht weder im Header noch auf der Startseite, sondern erst in der Anwendung als einklappbare Karte „Suche“ oben in der Seitenleiste (siehe „Globale Suche“); sie braucht JavaScript, und der Header soll überall gleich bleiben.
 - Der Header zeigt keine Daten (Uhrzeit, Status); der Datenstatus ist unsichtbar (siehe „Datenstatus (seit D5)“).
 - Das Hauptlogo (`mountain-radar-main-hauptlogo.svg`) bleibt für Material außerhalb der App (README, Social Preview). In der App wird nur das Emblem verwendet, weil die Wortmarke im Hauptlogo als SVG-Text mit Fallback-Schriften gesetzt ist.
@@ -620,8 +620,10 @@ Die frühere Menüleiste (UX12, `.mr-menubar`) gibt es nicht mehr: „Wetter“ 
 | Eintrag | Art | Wirkung |
 |---|---|---|
 | Karte | Link (`app.html`, `aria-current="page"`) | die Anwendung selbst |
+| Tour planen | Knopf (`#menu-plan`) | ohne Route und ohne laufende Planung wie „Route planen“; sonst führt er zum Routenpanel (Details auf, mobil Sheet halb offen, Fokus auf den Planer bzw. „Weiter planen“) und verwirft nichts; `app.html#planen` startet die Planung beim Laden |
 | Wetter | Knopf (`#menu-wx`, `aria-expanded`, `aria-controls="wx-panel"`) | klappt das **Wetter-Panel** unter dem Header auf und zu (Fokus in die Suchzeile); `app.html#wetter` öffnet es beim Laden |
-| Alpine Risk Intelligence, Datenquellen, Über Mountain Radar | Links (`index.html#lp4-ari`, `#lp5-daten`, `#lp2-was`) | dieselben Ziele wie auf der Startseite |
+| Mehr | `<details id="menu-more">` | Aufklappmenü mit Alpine Risk Intelligence, Datenquellen, Über Mountain Radar |
+| – darin | Links (`index.html#lp4-ari`, `#lp5-daten`, `#lp2-was`) | dieselben Ziele wie auf der Startseite |
 
 **Wetter-Panel** (`.mr-wxpanel`, `#wx-panel`, Kind von `.mr-header`, `position: absolute; top: 100%`): liegt über der Karte (`z-index` des Headers 1500, über den Kartenebenen, unter der Trefferliste der Suche), volle Breite, Inhalt höchstens 720 px, scrollt für sich bei geringer Höhe. Inhalt von oben nach unten: Suchzeile „Ort suchen“ (Combobox mit Trefferliste wie die globale Suche, Klassen `.mr-search--block`, `.mr-search__panel` …), Knöpfe „Für Kartenmitte“ und „Mein Standort“, Ortsbezeichnung (`#wx-place`, `.mr-label`), Wetterkarte (`#wx`, Inhalt von `js/weather.js`), Hinweiszeile mit dem Datenschutzhinweis zur Ortssuche. Die Wetterkarte der Seitenleiste entfällt; ein Klick auf die Karte lädt das Wetter weiter in dieses Panel (und ins Punktinfo-Popup), ohne es zu öffnen.
 

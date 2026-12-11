@@ -17,7 +17,8 @@ import { legends } from './layers.js';
 import { initLayout } from './layout.js';
 import { initSheet } from './sheet.js';
 import { initSearch } from './search.js';
-import { initRoute } from './route.js';
+import { initRoute, openPlanner } from './route.js';
+import { initNavMenu } from './nav_menu.js';
 import { initDemView } from './dem_view.js';
 import { initSideToggle } from './side_toggle.js';
 import { initRouteBar } from './route_bar.js';
@@ -38,6 +39,7 @@ initSearch([protectedAreasSearchSource, closuresSearchSource('closure', 'Sperrun
 
 initRouteBar(map);
 initRoute();
+initNavMenu(openPlanner);
 initDemView();
 initPointInfo(map, loadWeather);   // Klick auf die Karte: Wetterkarte und Punktinfo-Popup (UX4b) teilen eine Abfrage
 

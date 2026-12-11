@@ -42,10 +42,18 @@
   <nav class="mr-nav" aria-label="Hauptnavigation">
     <ul class="mr-nav__list">
       <li><a class="mr-nav__link" href="app.html" aria-current="page">Karte</a></li>
+      <li><button id="menu-plan" class="mr-nav__link" type="button">Tour planen</button></li>
       <li><button id="menu-wx" class="mr-nav__link" type="button" aria-expanded="false" aria-controls="wx-panel">Wetter</button></li>
-      <li><a class="mr-nav__link" href="index.html#lp4-ari">Alpine Risk Intelligence</a></li>
-      <li><a class="mr-nav__link" id="menu-sources" href="index.html#lp5-daten">Datenquellen</a></li>
-      <li><a class="mr-nav__link" href="index.html#lp2-was">Über Mountain Radar</a></li>
+      <li class="mr-nav__more">
+        <details id="menu-more">
+          <summary class="mr-nav__link">Mehr</summary>
+          <ul class="mr-nav__menu">
+            <li><a class="mr-nav__sublink" href="index.html#lp4-ari">Alpine Risk Intelligence</a></li>
+            <li><a class="mr-nav__sublink" id="menu-sources" href="index.html#lp5-daten">Datenquellen</a></li>
+            <li><a class="mr-nav__sublink" href="index.html#lp2-was">Über Mountain Radar</a></li>
+          </ul>
+        </details>
+      </li>
     </ul>
   </nav>
   <section id="wx-panel" class="mr-wxpanel" aria-label="Wetter" hidden>
