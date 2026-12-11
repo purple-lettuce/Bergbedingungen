@@ -246,7 +246,8 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `route_grid_logic.js`, `route_grid.js` | Gemeinsames Streckenraster (TV-3): ein Höhenabruf je Route für Steigung, Sonne und das Profil ohne Dateihöhen; Kennung der Route, Spalten, Zwischenspeicher |
 | `route_sun_logic.js`, `route_sun_view_logic.js`, `route_sun_view.js` | Hangbesonnung (nur Eigenschatten) entlang der Route: Besonnung je Abschnitt; Zustände, Liste, Band; Anzeige mit Datum und Uhrzeit |
 | `tour_time_logic.js` | Tourzeit: Uhrzeit je Streckenkilometer aus Datum, Startzeit, Tempo und Pausen (Annahme, keine Prognose), Gehzeit nach der Schweizer Wanderzeit; Umkehrung Kilometer zur Uhrzeit |
-| `route_summary.js`, `route_summary_logic.js` | Befund-Zusammenfassung „Was erwartet mich?“: sammelt die Ergebnisse der Blöcke, ohne Bewertung |
+| `finding_logic.js` | Befundmodell (RI16): `Finding` mit Kilometerbereich, Uhrzeit aus der Tourzeit, Quelle, Stand und Grenzen; Adapter für Entlang der Route, Lawinenlage, Wetter, Steigung und Sonne; Prüfung und Wortlistentest |
+| `route_summary.js`, `route_summary_logic.js` | Befund-Zusammenfassung „Was erwartet mich?“: bildet ihre Einträge aus den Befunden (`finding_logic.js`), ohne Bewertung |
 | `planner.js`, `planner_logic.js` | Tourenplaner: Wegpunkte, Abschnitte, Planerblock und mobile Planerleiste; Plan mit Modus je Abschnitt, Bearbeiten, Rückgängig/Wiederholen, Luftlinie, Zusammenbau der Route |
 | `routing_api.js` | Routingdienste BRouter und OSRM (FOSSGIS): Adressen, Antworten, Fehlerarten, Drosselung, Namensnennung |
 

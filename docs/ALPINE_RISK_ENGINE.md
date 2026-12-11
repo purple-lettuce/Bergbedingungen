@@ -47,7 +47,28 @@ Route Analyse
 
 Die Routenansicht zeigt ab 1200 px die Befund-Zusammenfassung „Was erwartet mich?“ (CT-2). Sie sammelt die Ergebnisse, die die Blöcke „Entlang der Route“ (Schutzgebiete, Sperrungen und Hinweise), „Lawinenlage entlang der Route“ und „Wetter entlang der Route“ ohnehin berechnen, und nennt je Eintrag den Abschnitt in Kilometern, die Quelle und den Stand. Quellen, die nicht geladen sind oder nichts liefern konnten, werden genannt. Es gibt keine Bewertung, keine Rangfolge und keine Empfehlung. Steigung sowie Sonne und Schatten entlang der Route stehen als eigene Blöcke daneben.
 
-Als nächster Schritt ist ein Befundmodell (RI16) geplant, jetzt mit Zeitbezug: Befunde tragen neben dem Kilometerbereich auch eine Uhrzeit, die sich aus der Tourzeit des Nutzers ergibt (Startzeit und Tempo-Annahme, E22). Dazu kommen ein gemeinsames Streckenraster, ein Spur-Vertrag für jeden Faktor und beschreibende Zusammentreffen mehrerer Merkmale (E23); Zielbild, Architektur und Darstellung stehen in [TOURVERLAUF.md](TOURVERLAUF.md), Umfang und Stand der Pakete in der [ROADMAP](ROADMAP.md).
+Die Einträge der Zusammenfassung werden aus dem Befundmodell gebildet (siehe unten). Geplant sind ein Spur-Vertrag für jeden Faktor, die Tour-Engine und beschreibende Zusammentreffen mehrerer Merkmale (E23); Zielbild, Architektur und Darstellung stehen in [TOURVERLAUF.md](TOURVERLAUF.md), Umfang und Stand der Pakete in der [ROADMAP](ROADMAP.md).
+
+## Befundmodell (RI16)
+
+`js/finding_logic.js` (reine Logik, Test `scripts/test_finding_logic.html`) beschreibt jede Aussage eines Moduls als `Finding` mit der Schemaversion `mountain-radar/finding/1`. Die Analysemodule bleiben unverändert; Adapter wandeln ihre Ergebnisse um (`contextFindings`, `avalancheFindings`, `weatherFindings`, `terrainFindings`, `sunFindings`, gesammelt in `collectFindings`).
+
+| Feld | Bedeutung |
+|---|---|
+| `schema` | `mountain-radar/finding/1` |
+| `id` | stabile Kennung aus Modul, Schlüssel und Beginn in km |
+| `module` | `protected_area`, `closure`, `avalanche`, `weather`, `terrain`, `sun`, `coincidence` (Zusammentreffen, ab TV-13) |
+| `lane` | Kennung der Spur oder `null` (vorerst immer `null`, Spuren kommen mit TV-8) |
+| `severity` | `info`, `hinweis`, `beachten` (E9); die Adapter vergeben bis zur Gewichtung nur `info` |
+| `fromKm`, `toKm`, `ranges` | Kilometerbereich; `ranges` listet alle Teilstrecken desselben Befunds (ein Schutzgebiet, das die Route mehrfach schneidet), `fromKm`/`toKm` umfassen sie; ein Punkt hat gleiche Werte |
+| `fromTime`, `toTime` | UTC-Millisekunden der Ankunft bei `fromKm` und `toKm` aus `etaAt` der Tourzeit (`createTourTime`, E22), sonst `null`; beide zusammen oder keine. Die Uhrzeit ist eine Annahme aus Startzeit und Tempo, keine Prognose. Ein Befund außerhalb der Strecke der Tourzeit hat keine Zeit |
+| `title`, `explanation` | Titel und kurze Erläuterung |
+| `facts` | Liste `{ label, value, unit, text, line }`; `value` ist Zahl, Text oder `null` (unbekannt, nie 0), `text` die angezeigte Zeile, `line` die Zeilennummer der Zusammenfassung (gleiche Nummer = eine Zeile) |
+| `evidence` | Verweis auf die Herkunft im Modul (Region, Quelle, Klasse, Rolle des Stützpunkts) |
+| `source` | `{ name, url, stand }`; `stand` ist immer ein Text, fehlt die Zeitangabe, steht „keine Zeitangabe in den Daten“ |
+| `limits` | Grenzen der Aussage als Text oder `null` (Lawinenlage: Regionalbericht; Steigung und Sonne: Hinweistexte der Blöcke) |
+
+Regeln: Befunde enthalten keinen Gesamtwert, keine Ampel, keine Rangfolge und keine Empfehlung. `validateFinding` prüft Schema, Modul, Stufe, Kilometer- und Zeitbereich, Quelle mit Stand und eine Wortliste von Bewertungswörtern (`BANNED_WORDS`: unter anderem „sicher“, „gefährlich“, „empfehlen“, „ratsam“, „verboten“, „Freigabe“); der Test läuft über alle Adapter. Nicht bereite Quellen ergeben keine Befunde; ihr Fehlen nennt weiter die Zusammenfassung („nicht geladen“). Steigung erzeugt Befunde ab 30° und für Stücke ohne Wert („unbekannt“), Stücke unter 30° nicht; Sonne erzeugt je Streckenstück gleichen Zustands einen Befund. Die Befund-Zusammenfassung „Was erwartet mich?“ (`buildSummary`, optional mit `opts.tourTime`) bildet ihre Einträge aus Schutzgebiets-, Sperrungs-, Lawinen- und Wetterbefunden; ihre Anzeige ist unverändert, die Uhrzeit wird dort erst mit der Zeitwahl (TV-2) und der Befundliste (RI17) gezeigt.
 
 # Architektur
 
