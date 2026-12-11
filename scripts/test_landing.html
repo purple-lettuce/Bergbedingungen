@@ -128,7 +128,19 @@ async function sources() {
   ok('TP-1: Routing benennt den Dienst und dass nur die gesetzten Punkte übertragen werden', /nur die gesetzten Punkte an den Routingdienst BRouter/.test(ownText));
   ok('LP-1: Route wird nur gezeigt, nicht bewertet', /bewertet Mountain Radar nicht/.test(ownText) && !/befund|risiko|gefahr|empfehl/i.test(ownText));
   ok('LP-1: Datenschutz der Route benannt (Datei nicht hochgeladen, nur gerundete Punkte für das Wetter)', /nicht hochgeladen/.test(ownText) && /wenige gerundete Punkte/.test(ownText));
-  ok('LP-1: GPX-Analyse ist als Ziel Befunde je Abschnitt (noch nicht ausgeliefert)', /Befunden je Abschnitt/.test(sec.querySelector('.mr-vision-grid li p').textContent));
+  ok('LP-1: GPX-Analyse ist als Ziel formuliert: Informationen entlang der Route mit der Uhrzeit verbinden (noch nicht ausgeliefert)', /mit der Uhrzeit verbinden/.test(sec.querySelector('.mr-vision-grid li p').textContent));
+  // RI-L: Steigung, Besonnung, Zusammenfassung und die Schweizer Ebenen sind ausgeliefert und werden genannt, mit ihren Grenzen
+  ['Steigung entlang der Strecke in vier Klassen', 'Höhenmodell', 'Besonnung der Hänge', 'Eigenschatten', 'ohne Berge, Wald und Bewölkung', 'Was erwartet mich?', 'Quelle und Stand', 'Quellen, die nicht geladen wurden'].forEach(function (w) {
+    ok('RI-L: Routenfunktion genannt: ' + w, ownText.indexOf(w) !== -1);
+  });
+  var layersH = Array.prototype.filter.call(sec.querySelectorAll('h3'), function (h) { return h.textContent.trim() === 'Heute verfügbar: Hangneigung und Sonne auf der Karte'; });
+  var layersText = layersH.length === 1 ? layersH[0].nextElementSibling.textContent : '';
+  ok('RI-L: Abschnitt zu den Ebenen steht vor der Vision', layersH.length === 1 && (layersH[0].compareDocumentPosition(sec.querySelector('.mr-badge')) & 4) !== 0);
+  ['Schweiz', 'Hangneigung', 'swissALTI3D', 'Schattenfläche', 'Eigenschatten', 'Modellwerte', 'keine Aussage über die Lawinengefahr', 'Außerhalb der Schweiz gibt es sie nicht'].forEach(function (w) {
+    ok('RI-L: Ebenen genannt: ' + w, layersText.indexOf(w) !== -1);
+  });
+  ok('RI-L: Terrain Intelligence nennt Vorhandenes (Hangneigung Schweiz) nicht mehr als Ziel, sondern nur Ausrichtung und weitere Länder', /Ausrichtung des Geländes anzeigen/.test(sec.querySelectorAll('.mr-vision-grid li p')[2].textContent) && /nur für die Schweiz/.test(sec.querySelectorAll('.mr-vision-grid li p')[2].textContent));
+  ok('RI-L: Ebenen nicht bewertet (keine Risiko- oder Empfehlungswörter)', !/risiko|empfehl|sicher/i.test(layersText + ownText));
   ok('LP-1: Routenfunktion nur im Abschnitt Alpine Risk Intelligence (GPX, Route), nicht in Hero, Erklärung und Quellen', Array.prototype.every.call(d.querySelectorAll('.mr-hero, #lp2-was, #lp2-fuer-wen, #lp3-quellen'), function (e) { var s = e.closest('section') || e; return !/GPX|Route/.test(s.textContent); }));
   ok('LP-1: keine Aussage über Tourenspezifisches, das die Karte nicht liefert', !/wo deine Tour verläuft|auf die du dich verlassen/.test(d.body.textContent));
   ok('LP4: keine Aktion im Abschnitt', sec.querySelectorAll('a, button').length === 0);
