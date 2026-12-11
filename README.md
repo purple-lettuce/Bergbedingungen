@@ -243,6 +243,7 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `route_weather.js`, `route_weather_logic.js`, `route_weather_view.js` | Wetter entlang der Route: Stützpunkte, gerundeter Abruf und Zwischenspeicher; Texte; Anzeige auf Knopfdruck |
 | `route_slope_logic.js`, `route_slope_view_logic.js`, `route_slope_view.js` | Steigung entlang der Route: Hangneigung je Probe aus dem Höhenmodell; Klassen, Abschnitte, Band; Anzeige auf Knopfdruck |
 | `route_aspect_logic.js` | Exposition entlang der Route (Falllinie aus dem Höhenmodell); Grundlage für Sonne und Schatten, ohne eigene Anzeige |
+| `route_grid_logic.js`, `route_grid.js` | Gemeinsames Streckenraster (TV-3): ein Höhenabruf je Route für Steigung, Sonne und das Profil ohne Dateihöhen; Kennung der Route, Spalten, Zwischenspeicher |
 | `route_sun_logic.js`, `route_sun_view_logic.js`, `route_sun_view.js` | Hangbesonnung (nur Eigenschatten) entlang der Route: Besonnung je Abschnitt; Zustände, Liste, Band; Anzeige mit Datum und Uhrzeit |
 | `tour_time_logic.js` | Tourzeit: Uhrzeit je Streckenkilometer aus Datum, Startzeit, Tempo und Pausen (Annahme, keine Prognose), Gehzeit nach der Schweizer Wanderzeit; Umkehrung Kilometer zur Uhrzeit |
 | `route_summary.js`, `route_summary_logic.js` | Befund-Zusammenfassung „Was erwartet mich?“: sammelt die Ergebnisse der Blöcke, ohne Bewertung |

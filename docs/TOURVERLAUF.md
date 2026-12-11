@@ -158,7 +158,7 @@ Grundsatz der Roadmap bleibt: **Parser, Modell, Datenzugriff, Logik und Anzeige 
 
 ### 4.3 Streckenraster
 
-Eine Probe alle 50 m (wie `routeAspect`, `SAMPLE_M`), je Probe Kilometer, Koordinate und Spalten. Das Raster wird **einmal je Route** aufgebaut; Steigung, Sonne, Bewuchs und Horizont lesen daraus. Zwei Arten von Ergebnissen, damit Änderungen billig bleiben:
+Eine Probe alle 50 m (wie `routeAspect`, `SAMPLE_M`), je Probe Kilometer, Koordinate und Spalten. Das Raster wird **einmal je Route** aufgebaut; Steigung, Sonne, Bewuchs und Horizont lesen daraus. **Umgesetzt (TV-3):** `js/route_grid_logic.js` und `js/route_grid.js` (`getGrid(route, elevationsAlong)`, Zwischenspeicher je Routen-Kennung); Spalten heute `km`, `lat`, `lon`, `ele`, `slope`, `aspect`, `flat`, `source`, `known`, weitere Spalten (Bewuchs, Horizont) kommen mit ihren Paketen dazu. Das Raster hält zusätzlich das Ergebnis von `routeAspect` (`aspectResult`), aus dem die Sonnenrechnung liest; der Steigungsblock rechnet daraus über `slopeFromAspect`. Zwei Arten von Ergebnissen, damit Änderungen billig bleiben:
 
 | Art | Beispiele | Neu berechnet bei |
 |---|---|---|

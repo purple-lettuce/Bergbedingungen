@@ -25,6 +25,7 @@ import { initRouteAvalanche, setRouteAvalanche } from './route_avalanche_view.js
 import { initRouteWeather, setRouteWeather } from './route_weather_view.js';
 import { initRouteSlope, setRouteSlope } from './route_slope_view.js';
 import { initRouteSun, setRouteSun } from './route_sun_view.js';
+import { onGrid } from './route_grid.js';
 import { sunStatus } from './route_sun_view_logic.js';
 import { sectionPath } from './route_context_logic.js';
 import { initRouteSummary, setSummaryRoute } from './route_summary.js';
@@ -405,6 +406,7 @@ export function initRoute() {
   info = document.getElementById('route-info');
   initRouteContext(document.getElementById('route-context'));
   initRouteSlope(document.getElementById('route-slope'), { onResult: function (res) { profile.setSlope(res); } });   // Ergebnis geht auch ans Höhenprofil (RI13b)
+  onGrid(function (grid) { profile.setGrid(grid); });   // ohne Höhen in der GPX-Datei zeichnet das Profil die Höhen des Streckenrasters (TV-3)
   initRouteSun(document.getElementById('route-sun'), {   // Band im Höhenprofil, Datenstatus-Leiste und Markierung auf der Karte (RI15j)
     onResult: function (res) { profile.setSun(res); },
     onStatus: function (state, res) { var st = sunStatus(state, res); setSourceStatus('sun', st.state, st.text); },

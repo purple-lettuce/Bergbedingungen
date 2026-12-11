@@ -1,0 +1,177 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Gemeinsames Streckenraster (TV-3)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py. Reine Rechnung; das Höhenmodell ist durch künstliche Gelände ersetzt, kein Netz.
+import * as G from '../js/route_grid_logic.js';
+import { getGrid, onGrid, clearGrid } from '../js/route_grid.js';
+import { routeAspect } from '../js/route_aspect_logic.js';
+import { routeSlope, slopeFromAspect } from '../js/route_slope_logic.js';
+import { sunFromAspect } from '../js/route_sun_logic.js';
+import { profileSeries, seriesEleAt, profileSummary } from '../js/profile_logic.js';
+import { createRoute } from '../js/route_model.js';
+import { initRouteSlope, setRouteSlope } from '../js/route_slope_view.js';
+import { initRouteSun, setRouteSun } from '../js/route_sun_view.js';
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function ok(c, msg) { if (!c) throw new Error(msg || 'Bedingung verletzt'); }
+
+var M = 6371008.8 * Math.PI / 180, LAT0 = 47, LON0 = 11;
+function north(lat) { return (lat - LAT0) * M; }
+function east(lat, lon) { return (lon - LON0) * M * Math.cos(LAT0 * Math.PI / 180); }
+// Gelände (Nord, Ost in Metern) -> Höhe; Ersatz für dem.elevationsAlong, zählt Aufrufe und Stützstellen
+function dem(f, opts) {
+  var o = opts || {};
+  var fn = async function (points) {
+    fn.batches++; fn.calls += points.length;
+    if (o.throws) throw new Error('Abruf gescheitert');
+    return points.map(function (p) {
+      if (o.nodata && o.nodata(p)) return { ele: null, source: 'copernicus', kind: 'surface' };
+      return { ele: f(north(p.lat), east(p.lat, p.lon)), source: 'copernicus', kind: 'surface' };
+    });
+  };
+  fn.calls = 0; fn.batches = 0;
+  return fn;
+}
+function hill(n, e) { return 2000 + 0.5 * n + 0.2 * e + 100 * Math.sin(n / 300); }   // Hang mit wechselnder Neigung und Richtung
+function route(n, stepNorthM, stepEastM, ele) {
+  var pts = [];
+  for (var i = 0; i < n; i++) pts.push({ lat: LAT0 + i * stepNorthM / M, lon: LON0 + i * stepEastM / (M * Math.cos(LAT0 * Math.PI / 180)), ele: ele ? ele(i) : null, time: null });
+  var r = createRoute({ ok: true, tracks: [{ segments: [pts] }] });
+  if (!r.ok) throw new Error(r.error);
+  return r.route;
+}
+var R = route(60, 40, 15);   // etwa 2,5 km, ohne Höhen in der Datei
+
+test('routeSignature: gleiche Linie gleiche Kennung, jede Änderung eine andere, ohne Route null', function () {
+  eq(G.routeSignature(R), G.routeSignature(route(60, 40, 15)));
+  ok(G.routeSignature(R) !== G.routeSignature(route(60, 40, 16)), 'seitliche Änderung nicht erkannt');
+  ok(G.routeSignature(R) !== G.routeSignature(route(61, 40, 15)), 'längere Route nicht erkannt');
+  eq([G.routeSignature(null), G.routeSignature({ points: [] })], [null, null]);
+});
+
+test('Raster: Spalten je Probe, Werte gleich denen von routeAspect', async function () {
+  var a = await routeAspect(R, { elevationsAlong: dem(hill) }), g = G.gridFromAspect(a, 'x');
+  eq(g.samples.length, a.samples.length);
+  eq(Object.keys(g.samples[0]), ['km', 'lat', 'lon', 'ele', 'slope', 'aspect', 'flat', 'source', 'known']);
+  g.samples.forEach(function (s, i) {
+    var t = a.samples[i];
+    eq([s.km, s.lat, s.lon, s.ele, s.slope, s.aspect, s.flat, s.source, s.known], [t.km, t.lat, t.lon, t.ele, t.slope, t.azimuthDeg, t.flat, t.source, true]);
+  });
+  eq([g.signature, g.aspectResult === a, g.sampleM, g.stepM], ['x', true, 50, 30]);
+});
+
+test('Regression: Neigung aus dem Raster ist je Probe, je Abschnitt und in der Zusammenfassung dieselbe wie bei routeSlope', async function () {
+  var routes = [R, route(1, 0, 0), route(30, 40, 0)];
+  // Längen, bei denen len * n / n von len abweicht: die Zielprobe muss im letzten Abschnitt bleiben
+  [12367.295222962139, 46272.283314188506].forEach(function (len) { routes.push({ lengthM: len, points: [{ lat: LAT0, lon: LON0, dist: 0 }, { lat: LAT0 + len / M, lon: LON0, dist: len }] }); });
+  for (var r of routes) {
+    var direct = await routeSlope(r, { elevationsAlong: dem(hill) });
+    var viaGrid = slopeFromAspect(await routeAspect(r, { elevationsAlong: dem(hill) }));
+    eq(viaGrid, direct);
+  }
+});
+
+test('Regression mit Lücken im Gelände: unbekannte Proben bleiben null und sind in beiden Wegen dieselben', async function () {
+  var nd = function (p) { var n = north(p.lat); return n > 800 && n < 1200; };
+  var direct = await routeSlope(R, { elevationsAlong: dem(hill, { nodata: nd }) });
+  var viaGrid = slopeFromAspect(await routeAspect(R, { elevationsAlong: dem(hill, { nodata: nd }) }));
+  ok(direct.unknown > 0, 'Fixture ohne Lücke');
+  eq(viaGrid, direct);
+  var g = G.gridFromAspect(await routeAspect(R, { elevationsAlong: dem(hill, { nodata: nd }) }), 's');
+  g.samples.filter(function (s) { return !s.known; }).forEach(function (s) { eq([s.slope, s.aspect, s.flat], [null, null, false]); });
+});
+
+test('Ein Abruf je Route: Steigung und Sonne zusammen laden das Höhenmodell genau einmal (9 Stützstellen je Probe)', async function () {
+  clearGrid();
+  var d = dem(hill), g1 = await getGrid(R, d);
+  var slope = slopeFromAspect(g1.aspectResult), g2 = await getGrid(R, d);
+  var sun = sunFromAspect(g2.aspectResult, { date: '2026-06-21', time: '12:00' });
+  eq(d.batches, 1); eq(d.calls, g1.samples.length * 9);
+  ok(g1 === g2, 'zweites getGrid liefert ein anderes Raster');
+  ok(slope.samples.length === g1.samples.length && sun.ok, 'Steigung oder Sonne ohne Ergebnis');
+});
+
+test('Gleichzeitige Anforderungen teilen den laufenden Abruf; eine andere Route oder ein anderer Abruf baut neu auf', async function () {
+  clearGrid();
+  var d = dem(hill), a = getGrid(R, d), b = getGrid(R, d);
+  ok(a === b, 'kein gemeinsamer Promise'); await a; eq(d.batches, 1);
+  var other = route(30, 40, 0), c = await getGrid(other, d);
+  eq(d.batches, 2); ok(c.signature !== (await a).signature, 'gleiche Kennung');
+  var d2 = dem(hill); await getGrid(other, d2); eq(d2.batches, 1);
+});
+
+test('Ein gescheiterter Abruf wird nicht gemerkt: der nächste Versuch ruft erneut ab', async function () {
+  clearGrid();
+  var bad = dem(hill, { throws: true }), threw = false;
+  try { await getGrid(R, bad); } catch (e) { threw = true; }
+  eq(threw, true);
+  var good = dem(hill), g = await getGrid(R, good);
+  eq(good.batches, 1); ok(g.samples.length > 0);
+});
+
+test('onGrid meldet jedes neu gebaute Raster einmal, nicht das gemerkte', async function () {
+  clearGrid();
+  var seen = [], d = dem(hill);
+  onGrid(function (g) { seen.push(g.signature); });
+  var g = await getGrid(R, d); await getGrid(R, d);
+  eq(seen, [g.signature]);
+});
+
+test('Profilhöhen aus dem Raster: nur ohne Höhen in der Datei, gekennzeichnet; Höhen der Datei bleiben unverändert', async function () {
+  var g = G.gridFromAspect(await routeAspect(R, { elevationsAlong: dem(hill) }), G.routeSignature(R));
+  eq(profileSeries(R), null);
+  var s = profileSeries(R, g);
+  eq(s.source, 'dem'); eq(s.lengthM, R.lengthM); ok(s.runs.length === 1 && s.runs[0].length === g.samples.length, 'Linienzug');
+  eq(s.runs[0][0].e, g.samples[0].ele);
+  ok(s.minEle <= s.maxEle && s.runs[0].every(function (p) { return p.e >= s.minEle && p.e <= s.maxEle; }), 'Grenzen');
+  var withEle = route(60, 40, 15, function (i) { return 1000 + i; }), own = profileSeries(withEle, g);
+  eq(own.source, undefined); eq(own, profileSeries(withEle));
+  eq(profileSeries(R, { samples: [{ km: 0, ele: null }, { km: 1, ele: 5 }] }), null);   // weniger als zwei bekannte Höhen: keine Reihe, nie 0
+  ok(/Höhenmodell/.test(profileSummary({ lengthM: 2500 }, s)) && !/Anstieg/.test(profileSummary({ lengthM: 2500 }, s)), 'Summary ohne Kennzeichnung oder mit Anstieg');
+});
+
+test('Höhen im Raster: unbekannte Proben fehlen in der Reihe, Lücken der Route trennen Linienzüge', function () {
+  var g = { samples: [0, 1, 2, 3, 4, 5].map(function (i) { return { km: i * 0.1, ele: i === 2 ? null : 1000 + i }; }) };
+  var runs = G.gridElevationRuns(g, { gaps: [], points: [] });
+  eq(runs.n, 5); eq(runs.runs.length, 1); eq(runs.runs[0].map(function (p) { return p.e; }), [1000, 1001, 1003, 1004, 1005]);
+  var gapped = G.gridElevationRuns(g, { gaps: [{ afterIndex: 0 }], points: [{ dist: 250 }, { dist: 350 }] });
+  // Die Probe bei 300 m liegt in der Lücke (250 bis 350 m): sie steht allein, die Linie läuft nicht über die Lücke hinweg
+  eq(gapped.runs.map(function (r) { return r.map(function (p) { return Math.round(p.d); }); }), [[0, 100], [300], [400, 500]]);
+  eq(G.gridElevationRuns({ samples: [{ km: 0, ele: null }] }, null), { runs: [], minEle: null, maxEle: null, n: 0 });
+});
+
+test('seriesEleAt: linear zwischen Nachbarn, null außerhalb und in Lücken', function () {
+  var s = { runs: [[{ d: 0, e: 100 }, { d: 100, e: 200 }], [{ d: 300, e: 50 }, { d: 400, e: 60 }]] };
+  eq([seriesEleAt(s, 0), seriesEleAt(s, 50), seriesEleAt(s, 100), seriesEleAt(s, 200), seriesEleAt(s, 350), seriesEleAt(s, 500)], [100, 150, 200, null, 55, null]);
+});
+
+test('Blöcke: Steigung und Sonne auf derselben Route laden zusammen einmal; der zweite Block zeigt sofort', async function () {
+  clearGrid();
+  var d = dem(hill), slopeBox = document.createElement('div'), sunBox = document.createElement('div'), slopes = [];
+  document.body.append(slopeBox, sunBox);
+  initRouteSlope(slopeBox, { onResult: function (r) { slopes.push(r); }, elevationsAlong: d });
+  initRouteSun(sunBox, { elevationsAlong: d, now: function () { return Date.UTC(2026, 5, 21, 8, 0); } });
+  setRouteSlope(R); setRouteSun(R);
+  function click(box, text) { var b = Array.from(box.querySelectorAll('button')).filter(function (x) { return x.textContent.indexOf(text) === 0; })[0]; if (!b) throw new Error('Knopf fehlt: ' + text); b.click(); }
+  async function until(fn) { for (var i = 0; i < 200 && !fn(); i++) await new Promise(function (r) { setTimeout(r, 10); }); if (!fn()) throw new Error('Ergebnis blieb aus'); }
+  click(sunBox, 'Sonne und Schatten berechnen');
+  await until(function () { return sunBox.querySelector('[data-sun-state]'); });
+  var batches = d.batches;
+  click(slopeBox, 'Steigung berechnen');
+  await until(function () { return slopes.length && slopes[slopes.length - 1]; });
+  eq([batches, d.batches], [1, 1]); eq(d.calls, slopes[slopes.length - 1].samples.length * 9);
+  setRouteSlope(null); setRouteSun(null); slopeBox.remove(); sunBox.remove();
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

@@ -1,10 +1,11 @@
 // "Steigung entlang der Route" (RI13b): Neigung des Geländes je Abschnitt in den Klassen unter 30°, 30° bis 35°, 35° bis 40° und über 40°, mit Quelle, Auflösung,
-// Hinweis zur Genauigkeit und Link zur Methode. Die Berechnung (routeSlope, RI13a) startet erst auf Knopfdruck: sie lädt Kacheln des Höhenmodells (viele Abrufe bei langen
-// Routen). Das Ergebnis geht zusätzlich an das Höhenprofil (onResult), das die Klassen als Band zeigt. Texte und Einteilung: route_slope_view_logic.js.
+// Hinweis zur Genauigkeit und Link zur Methode. Die Berechnung startet erst auf Knopfdruck: sie lädt Kacheln des Höhenmodells (viele Abrufe bei langen
+// Routen) über das gemeinsame Streckenraster (TV-3, route_grid.js); hat der Sonnenblock es schon geladen, steht das Ergebnis sofort da (slopeFromAspect, RI13a). Das Ergebnis geht zusätzlich an das Höhenprofil (onResult), das die Klassen als Band zeigt. Texte und Einteilung: route_slope_view_logic.js.
 // Texte aus Daten gelangen nur über textContent in die Seite.
 
 import { elevationsAlong as demElevationsAlong } from './dem.js';
-import { routeSlope } from './route_slope_logic.js';
+import { getGrid } from './route_grid.js';
+import { slopeFromAspect } from './route_slope_logic.js';
 import { buildView, TITLE, classId } from './route_slope_view_logic.js';
 
 var box = null, route = null, token = 0, state = 'idle', result = null, onResult = null, along = demElevationsAlong;
@@ -74,10 +75,10 @@ function compute() {
   state = 'loading';
   setResult(null);
   render();
-  routeSlope(route, { elevationsAlong: along }).then(function (res) {
+  getGrid(route, along).then(function (grid) {
     if (mine !== token) return;
     state = 'done';
-    setResult(res);
+    setResult(slopeFromAspect(grid.aspectResult));
     render();
   }, function (err) {
     if (mine !== token) return;

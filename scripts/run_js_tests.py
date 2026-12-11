@@ -63,6 +63,7 @@ PAGES = [
     "test_route_slope_logic.html",
     "test_sun_logic.html",
     "test_route_aspect_logic.html",
+    "test_route_grid_logic.html",
     "test_slope_reference_logic.html",
     "test_route_summary_logic.html",
     "test_slope_sun_logic.html",

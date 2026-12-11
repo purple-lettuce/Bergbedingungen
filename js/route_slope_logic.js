@@ -92,6 +92,29 @@ function sampleFromCells(cells, stepM) {
   };
 }
 
+// Neigung entlang der Route aus einem fertigen Ergebnis von routeAspect (dieselben 3×3-Fenster, dieselbe Neigung je Probe; TV-3, gemeinsames Streckenraster),
+// ohne Höhenabruf. Ergebnis wie routeSlope. opts: sections oder sectionM wie dort.
+export function slopeFromAspect(aspect, opts) {
+  var o = opts || {};
+  var lastKm = aspect.samples.length ? aspect.samples[aspect.samples.length - 1].km : 0;
+  var secs = o.sections || fixedSections(lastKm * 1000, o.sectionM);
+  if (!o.sections) secs[secs.length - 1].toKm = lastKm;   // km * 1000 / 1000 kann um ein ulp abweichen; das Ziel muss im letzten Abschnitt bleiben
+  var samples = aspect.samples.map(function (s) {
+    return { km: s.km, lat: s.lat, lon: s.lon, slope: s.slope, ele: s.ele, source: s.source, kind: s.kind, error: s.error };
+  });
+  var sections = sectionSlopes(samples, secs);
+  var known = samples.filter(function (s) { return s.slope != null; });
+  var sources = Array.from(new Set(known.map(function (s) { return s.source; }))), kinds = Array.from(new Set(known.map(function (s) { return s.kind; })));
+  return {
+    samples: samples, sections: sections, summary: summarize(samples),
+    stepM: aspect.stepM, sampleM: aspect.sampleM, windowM: 2 * aspect.stepM,
+    source: sources.length === 0 ? null : sources.length === 1 ? sources[0] : 'mixed',
+    kind: kinds.length === 0 ? null : kinds.length === 1 ? kinds[0] : 'mixed',
+    unknown: samples.length - known.length,
+    method: METHOD_TEXT
+  };
+}
+
 // Neigung des Geländes entlang der Route.
 // route: Routenobjekt (route_model.js). opts.elevationsAlong(points) -> Promise<[{ ele, source, kind, error }]> (Pflicht, wie dem.js).
 // Weitere Optionen: stepM (Stützstellenabstand), sampleM (Probenabstand), sections ([{ fromKm, toKm }]) oder sectionM (Länge gleich langer Abschnitte).

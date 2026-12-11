@@ -7,7 +7,8 @@
 // ergänzt die Positionsanzeige um den Abschnitt und zeigt darunter Legende, Hinweis und den Link zur Methode. Einteilung und Texte: route_sun_view_logic.js.
 
 import { pointAtKm } from './geo.js';
-import { profileSeries, makeScale, profilePaths, stepPosition, positionText, profileSummary } from './profile_logic.js';
+import { profileSeries, seriesEleAt, makeScale, profilePaths, stepPosition, positionText, profileSummary } from './profile_logic.js';
+import { routeSignature } from './route_grid_logic.js';
 import { profileBands, slopeReadout, classId, legendItems, legendText, METHOD_URL, METHOD_LINK_TEXT } from './route_slope_view_logic.js';
 import * as SUN from './route_sun_view_logic.js';
 
@@ -24,7 +25,7 @@ function el(name, attrs, parent) {
 }
 
 export function createProfile(host, onMove) {
-  var route = null, stats = null, series = null, scale = null, pos = null, width = 0;
+  var route = null, stats = null, series = null, scale = null, pos = null, width = 0, grid = null;   // grid: Streckenraster (TV-3), nur bei Höhen aus dem Höhenmodell gesetzt
   var slope = null, bands = null;   // Ergebnis von routeSlope (RI13b) und das Band daraus; null, solange nicht berechnet
   var sun = null, sunBands = null;   // Ergebnis von sunFromAspect (RI15j) und das Band daraus; null, solange nicht berechnet oder ausgeschaltet
   var box, svg, readout, summary, legend, sunLegend, cursor = null, dot = null;
@@ -108,6 +109,14 @@ export function createProfile(host, onMove) {
     sunLegend.append(list, note);
   }
 
+  function showSeries() {
+    box.setAttribute('aria-valuemin', 0);
+    box.setAttribute('aria-valuemax', Math.round(series.lengthM));
+    summary.textContent = profileSummary(Object.assign({}, stats, { minEle: series.minEle, maxEle: series.maxEle }), series);
+    render();
+    updateCursor();
+  }
+
   function emit() {
     if (pos == null) { onMove(null); return; }
     onMove(pointAtKm(route.points, pos / 1000));
@@ -122,9 +131,10 @@ export function createProfile(host, onMove) {
       return;
     }
     var p = pointAtKm(route.points, pos / 1000), x = scale.x(pos);
+    if (series.source === 'dem') p = { dist: p.dist, ele: seriesEleAt(series, pos) };   // Höhe aus dem Höhenmodell, nicht aus der Datei
     cursor = el('line', { class: 'mr-profile__cursor', x1: x, x2: x, y1: scale.plot.y0, y2: scale.plot.y1 }, svg);
     if (p.ele != null) dot = el('circle', { class: 'mr-profile__dot', cx: x, cy: scale.y(p.ele), r: 4 }, svg);
-    var text = positionText(p) + (slope ? slopeReadout(slope, pos / 1000) : '') + (sun ? SUN.sunReadout(sun, pos / 1000) : '');
+    var text = positionText(p) + (series.source === 'dem' && p.ele != null ? ' (Höhenmodell)' : '') + (slope ? slopeReadout(slope, pos / 1000) : '') + (sun ? SUN.sunReadout(sun, pos / 1000) : '');
     readout.textContent = text;
     box.setAttribute('aria-valuenow', Math.round(pos));
     box.setAttribute('aria-valuetext', text);
@@ -215,16 +225,22 @@ export function createProfile(host, onMove) {
   return {
     // Zeigt das Profil für die Route; ohne mindestens zwei Höhenwerte bleibt der Bereich verborgen (keine Fehlermeldung nötig, die Statistik nennt es).
     show: function (r, s) {
-      route = r; stats = s; series = profileSeries(r); pos = null; scale = null; width = 0; slope = null; bands = null; sun = null; sunBands = null;
+      route = r; stats = s; grid = null; series = profileSeries(r); pos = null; scale = null; width = 0; slope = null; bands = null; sun = null; sunBands = null;
       renderLegend();
       renderSunLegend();
       host.hidden = !series;
       if (!series) return;
-      box.setAttribute('aria-valuemin', 0);
-      box.setAttribute('aria-valuemax', Math.round(series.lengthM));
-      summary.textContent = profileSummary(Object.assign({}, s, { minEle: series.minEle, maxEle: series.maxEle }));
-      render();
-      updateCursor();
+      showSeries();
+    },
+    // Streckenraster (TV-3): hat die Datei keine Höhen, zeichnet das Profil die Höhen des Höhenmodells daraus (gekennzeichnet). Ein Raster einer anderen
+    // Route oder bei Höhen aus der Datei bleibt ohne Wirkung.
+    setGrid: function (g) {
+      if (!route || !g || g.signature !== routeSignature(route) || (series && series.source !== 'dem')) return;
+      var next = profileSeries(route, g);
+      if (!next || next.source !== 'dem') return;
+      grid = g; series = next; pos = null; scale = null; width = 0;
+      host.hidden = false;
+      showSeries();
     },
     // Klassen der Geländeneigung (Ergebnis von routeSlope, RI13b) als Band über dem Profil und in der Positionsanzeige; null entfernt sie wieder.
     setSlope: function (res) {
@@ -246,6 +262,6 @@ export function createProfile(host, onMove) {
       render();
       updateCursor();
     },
-    hide: function () { route = null; stats = null; series = null; scale = null; pos = null; slope = null; bands = null; sun = null; sunBands = null; renderLegend(); renderSunLegend(); host.hidden = true; svg.replaceChildren(); onMove(null); }
+    hide: function () { route = null; stats = null; grid = null; series = null; scale = null; pos = null; slope = null; bands = null; sun = null; sunBands = null; renderLegend(); renderSunLegend(); host.hidden = true; svg.replaceChildren(); onMove(null); }
   };
 }
