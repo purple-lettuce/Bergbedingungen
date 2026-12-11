@@ -116,7 +116,7 @@ def main():
         lons = [p[0] for p in pts]
         lats = [p[1] for p in pts]
         # Umriss und Mittelpunkt aus den Originalpunkten, die Linie selbst wird für die Anzeige vereinfacht
-        geom["coordinates"] = simplify_coordinates(geom.get("type"), geom["coordinates"])
+        geom["coordinates"] = simplify_coordinates(geom.get("type"), geom["coordinates"]) or geom["coordinates"]
         rec["geometry"] = geom
         rec["bbox"] = [min(lons), min(lats), max(lons), max(lats)]
         rec["centroid"] = [round((min(lons) + max(lons)) / 2, 5), round((min(lats) + max(lats)) / 2, 5)]

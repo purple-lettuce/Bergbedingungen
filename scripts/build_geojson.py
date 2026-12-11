@@ -222,7 +222,7 @@ def build(areas, lookup, forced_key=None, links=None, types=None, tolerance_m=TO
     wildlife_types = []         # Art je Eintrag der Tabelle wildlife_names (gleicher Index), None = unbekannt
     wildlife_index = {}         # (Name, Art) -> Index
     stats = {"areas": 0, "wildlife_items": 0, "wildlife_resolved": 0, "wildlife_unresolved_samples": [],
-             "wildlife_keys": {}, "rule_items": 0, "rules_kept": 0, "vertices_in": 0, "vertices_out": 0}
+             "wildlife_keys": {}, "rule_items": 0, "rules_kept": 0, "vertices_in": 0, "vertices_out": 0, "areas_dropped": 0}
     features = []
 
     for area in areas:
@@ -272,8 +272,12 @@ def build(areas, lookup, forced_key=None, links=None, types=None, tolerance_m=TO
             props["r"] = [rule_table.add(t) for t in texts]
 
         stats["vertices_in"] += count_positions(geometry.get("coordinates"))
-        geometry = {"type": geometry.get("type"),
-                    "coordinates": simplify_coordinates(geometry.get("type"), geometry.get("coordinates"), tolerance_m)}
+        coordinates = simplify_coordinates(geometry.get("type"), geometry.get("coordinates"), tolerance_m)
+        if not coordinates and geometry.get("coordinates"):
+            stats["areas"] -= 1
+            stats["areas_dropped"] += 1         # alle Polygone des Gebiets sind nach dem Runden entartet
+            continue
+        geometry = {"type": geometry.get("type"), "coordinates": coordinates}
         stats["vertices_out"] += count_positions(geometry["coordinates"])
         features.append({"type": "Feature", "geometry": geometry, "properties": props})
 
@@ -329,6 +333,8 @@ def main():
                   "(und nicht eine Verknüpfung), dann: --wildlife-key id")
     print(f"Regeln: {st['rules_kept']} Texte übernommen aus {st['rule_items']} Regeln "
           f"({len(geojson.get('rule_texts', []))} verschiedene Texte); Regeln ohne Text werden ausgelassen")
+    if st["areas_dropped"]:
+        print(f"Gebiete ohne gültiges Polygon verworfen: {st['areas_dropped']}")
     print(f"Geometrie vereinfacht ({TOLERANCE_M:g} m): {st['vertices_in']} -> {st['vertices_out']} Stützpunkte")
     print(f"Größe:{os.path.getsize(OUTPUT_FILE) / 1e6:.1f} MB")
     print(OUTPUT_FILE)
