@@ -279,7 +279,7 @@ build_geojson.py                    alles zusammenführen -> data/protected_area
 
 ## Lawinenlage
 
-Die Ebene **Lawinenlage** (Bedienfeld „Karten & Layer“, standardmäßig aus; Legende im selben Bedienfeld) zeigt die Warnregionen der Euregio Tirol, Südtirol, Trentino (90), der Schweiz (149) und Kärntens (28) in den offiziellen Farben der Gefahrenskala (Stufe 5 als rot-schwarzes Schachbrett). Jede Region hat ab Zoomstufe 9 ein anklickbares Symbol mit Stufe (Schweiz mit Teilstufe, z. B. 3+). Ein Klick öffnet den Lagebericht: Veröffentlichung und Gültigkeit, Zusammenfassung, Gefahrenstufen nach Höhe, Lawinenprobleme mit Höhenbereich und Expositionen, Bulletintext, Tendenz, mit den offiziellen ALBINA-Symbolen.
+Die Ebene **Lawinenlage** (Bedienfeld „Karten & Layer“, von November bis Mai beim Start eingeblendet, sonst aus; Legende im selben Bedienfeld) zeigt die Warnregionen der Euregio Tirol, Südtirol, Trentino (90), der Schweiz (149) und Kärntens (28) in den offiziellen Farben der Gefahrenskala (Stufe 5 als rot-schwarzes Schachbrett). Jede Region hat ab Zoomstufe 9 ein anklickbares Symbol mit Stufe (Schweiz mit Teilstufe, z. B. 3+). Ein Klick öffnet den Lagebericht: Veröffentlichung und Gültigkeit, Zusammenfassung, Gefahrenstufen nach Höhe, Lawinenprobleme mit Höhenbereich und Expositionen, Bulletintext, Tendenz, mit den offiziellen ALBINA-Symbolen.
 
 ```
 static.avalanche.report (Euregio, Kärnten)   aws.slf.ch (Schweiz)   eaws-regions (Polygone)

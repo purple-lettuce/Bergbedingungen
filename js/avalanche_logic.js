@@ -109,5 +109,12 @@ const TIME_FORMAT = new Intl.DateTimeFormat('de-AT', {
 const DAY_FORMAT = new Intl.DateTimeFormat('de-AT', {
   timeZone: 'Europe/Vienna', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'
 });
+const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Vienna', month: 'numeric' });
+// ENT-1: Winterfenster der Karte, November bis Mai (Monat in Ortszeit Europe/Vienna); nur dann ist die Ebene beim Start eingeblendet.
+export function isWinterSeason(date) {
+  const month = Number(MONTH_FORMAT.format(date));
+  return month >= 11 || month <= 5;
+}
+
 export function formatTime(iso) { return TIME_FORMAT.format(new Date(iso)); }
 export function formatDay(iso) { return DAY_FORMAT.format(new Date(iso)); }

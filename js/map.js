@@ -4,6 +4,7 @@
 // Leaflet (`L`) wird vorher über vendor/leaflet/leaflet.js global geladen.
 
 import { esc } from './html.js';
+import { isWinterSeason } from './avalanche_logic.js';
 export { esc };   // gemeinsame Maskierung, liegt in html.js, damit reine Module sie ohne Karte nutzen können
 
 export var map = L.map('map', { zoomControl: true }).setView([47.2, 11.4], 10);
@@ -92,4 +93,6 @@ export var surfaceAt = L.tileLayer('https://maps.wien.gv.at/basemap/bmapoberflae
 export var layerGroup = L.layerGroup().addTo(map);
 export var protectedAreasLayer = L.layerGroup().addTo(map);
 export var routeLayer = L.layerGroup().addTo(map);   // eigene GPX-Route (js/route.js), erst nach dem Laden einer Datei im Bedienfeld angemeldet
-export var avalancheLayer = L.layerGroup();   // standardmäßig ausgeblendet, lädt beim ersten Einblenden
+// November bis Mai beim Start eingeblendet (ENT-1), sonst ausgeblendet; lädt beim Einblenden bzw. sofort, Wahl gilt nur für die Sitzung (E8)
+export var avalancheLayer = L.layerGroup();
+if (isWinterSeason(new Date())) avalancheLayer.addTo(map);

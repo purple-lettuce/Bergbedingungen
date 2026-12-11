@@ -117,6 +117,19 @@ test('formatTime: Ortszeit Wien', function () {
   eq(/17:00/.test(A.formatTime('2026-07-15T15:00:00Z')), true);   // Sommerzeit
 });
 
+test('isWinterSeason: November bis Mai, Monat in Ortszeit Wien', function () {
+  eq(A.isWinterSeason(new Date('2026-05-31T12:00:00+02:00')), true);    // Mai
+  eq(A.isWinterSeason(new Date('2026-06-01T12:00:00+02:00')), false);   // Juni
+  eq(A.isWinterSeason(new Date('2026-10-31T12:00:00+01:00')), false);   // Oktober
+  eq(A.isWinterSeason(new Date('2026-11-01T12:00:00+01:00')), true);    // November
+  eq(A.isWinterSeason(new Date('2026-12-24T12:00:00+01:00')), true);
+  eq(A.isWinterSeason(new Date('2026-01-15T12:00:00+01:00')), true);
+  eq(A.isWinterSeason(new Date('2026-07-15T12:00:00+02:00')), false);
+  // Monatswechsel nach Ortszeit, nicht nach UTC
+  eq(A.isWinterSeason(new Date('2026-05-31T22:30:00Z')), false);        // 1. Juni 00:30 in Wien
+  eq(A.isWinterSeason(new Date('2026-10-31T23:30:00Z')), true);         // 1. November 00:30 in Wien
+});
+
 var failed = results.filter(function (r) { return !r.ok; });
 document.getElementById('result').textContent = JSON.stringify({ passed: results.length - failed.length, failed: failed.length, results: results });
 </script>
