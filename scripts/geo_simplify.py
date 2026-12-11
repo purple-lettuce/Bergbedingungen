@@ -62,20 +62,42 @@ def _round(points):
 
 
 def simplify_ring(ring, tolerance_m=TOLERANCE_M):
-    """Ring eines Polygons (erste = letzte Position). Wird er zu klein (unter 4 Positionen), bleibt er gerundet erhalten."""
+    """Ring eines Polygons (erste = letzte Position). Wird er durch die Vereinfachung zu klein (unter 4 Positionen),
+    bleibt er gerundet erhalten. Ist er schon nach dem Runden entartet (offen, unter 4 Positionen oder unter 3
+    verschiedenen Ecken), gibt die Funktion None zurück."""
     rounded = _round(ring)
+    if not _is_valid_ring(rounded):
+        return None
     out = _round(simplify_line(rounded, tolerance_m))
-    if len(out) < 4 or out[0] != out[-1]:
+    if not _is_valid_ring(out):
         return rounded
     return out
 
 
+def _is_valid_ring(ring):
+    return len(ring) >= 4 and ring[0] == ring[-1] and len({tuple(p) for p in ring}) >= 3
+
+
+def _simplify_polygon(rings, tolerance_m):
+    """Außenring zuerst. Ein entarteter Außenring lässt das Polygon wegfallen (None), ein entartetes Loch fällt weg."""
+    if not rings:
+        return None
+    outer = simplify_ring(rings[0], tolerance_m)
+    if outer is None:
+        return None
+    holes = [h for h in (simplify_ring(r, tolerance_m) for r in rings[1:]) if h is not None]
+    return [outer] + holes
+
+
 def simplify_coordinates(geom_type, coords, tolerance_m=TOLERANCE_M):
-    """Vereinfacht die Koordinaten von Polygon, MultiPolygon, LineString und MultiLineString; anderes (Punkte) wird nur gerundet."""
+    """Vereinfacht die Koordinaten von Polygon, MultiPolygon, LineString und MultiLineString; anderes (Punkte) wird nur gerundet.
+
+    Entartete Polygone fallen weg: bei Polygon ergibt das [], bei MultiPolygon fehlen sie in der Liste."""
     if geom_type == "Polygon":
-        return [simplify_ring(r, tolerance_m) for r in coords]
+        return _simplify_polygon(coords, tolerance_m) or []
     if geom_type == "MultiPolygon":
-        return [[simplify_ring(r, tolerance_m) for r in poly] for poly in coords]
+        polys = (_simplify_polygon(poly, tolerance_m) for poly in coords)
+        return [poly for poly in polys if poly is not None]
     if geom_type == "LineString":
         return _simplify_open(coords, tolerance_m)
     if geom_type == "MultiLineString":
@@ -83,7 +105,6 @@ def simplify_coordinates(geom_type, coords, tolerance_m=TOLERANCE_M):
     if geom_type == "Point":
         return [round(coords[0], DECIMALS), round(coords[1], DECIMALS)]
     return coords
-
 
 def _simplify_open(line, tolerance_m):
     rounded = _round(line)

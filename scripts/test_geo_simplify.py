@@ -93,6 +93,30 @@ def test_point_queries_agree_away_from_the_border():
     assert checked > 3000
 
 
+def test_degenerate_rings_are_removed():
+    good = [[11, 47], [11.1, 47], [11.1, 47.1], [11, 47]]
+    point = [[11.0, 47.0]]
+    line = [[11.0, 47.0], [11.00001, 47.0], [11.0, 47.0]]               # 3 Positionen, Linie statt Fläche
+    assert s.simplify_ring(point) is None and s.simplify_ring(line) is None
+    assert s.simplify_ring([[11, 47], [11.1, 47], [11.1, 47.1]]) is None  # offen
+    # Loch, das zur Linie oder zum Punkt wird, fällt weg; der Außenring bleibt
+    assert s.simplify_coordinates("Polygon", [good, line, point]) == [good]
+    # entarteter Außenring: Polygon fällt weg, die anderen Polygone bleiben
+    assert s.simplify_coordinates("Polygon", [point, good]) == []
+    assert s.simplify_coordinates("MultiPolygon", [[good], [line], [point, good], [good, point]]) == [[good], [good]]
+    assert s.simplify_coordinates("MultiPolygon", [[line]]) == []
+
+
+def test_no_ring_below_four_positions_after_simplification():
+    rnd = random.Random(11)
+    for _ in range(300):
+        n = rnd.randint(1, 8)
+        ring = [[11 + rnd.uniform(0, 0.00004), 47 + rnd.uniform(0, 0.00004)] for _ in range(n)]
+        ring.append(list(ring[0]))
+        out = s.simplify_coordinates("Polygon", [ring])
+        assert all(len(r) >= 4 and r[0] == r[-1] for r in out)
+
+
 def test_geometry_types():
     poly = [[[11, 47], [11.1, 47], [11.1, 47.1], [11, 47]]]
     assert s.simplify_coordinates("Polygon", poly) == poly
