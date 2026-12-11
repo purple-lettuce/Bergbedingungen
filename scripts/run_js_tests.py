@@ -55,6 +55,7 @@ PAGES = [
     "test_route_avalanche_logic.html",
     "test_route_weather.html",
     "test_route_weather_logic.html",
+    "test_route_weather_hourly_logic.html",
     "test_dem_logic.html",
     "test_point_info_logic.html",
     "test_point_info.html",

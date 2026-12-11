@@ -1,0 +1,185 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests route_weather_hourly_logic.js (Wetter zur Tourzeit, TV-4)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py. Reine Logik, kein Netz.
+import * as H from '../js/route_weather_hourly_logic.js';
+import * as L from '../js/route_weather_logic.js';
+import { createTourTime } from '../js/tour_time_logic.js';
+import { parseGpx } from '../js/gpx.js';
+import { createRoute } from '../js/route_model.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+function near(actual, expected, tol) {
+  if (!(Math.abs(actual - expected) <= tol)) throw new Error('erwartet ' + expected + ' ± ' + tol + ', erhalten ' + actual);
+}
+function makeRoute(lat0, lat1, step, eleFn) {
+  var n = Math.round((lat1 - lat0) / step), pts = [];
+  for (var i = 0; i <= n; i++) {
+    var e = eleFn ? eleFn(i, n) : null;
+    pts.push('<trkpt lat="' + (lat0 + i * step).toFixed(6) + '" lon="11.1234">' + (e == null ? '' : '<ele>' + e + '</ele>') + '</trkpt>');
+  }
+  var made = createRoute(parseGpx('<gpx><trk><trkseg>' + pts.join('') + '</trkseg></trk></gpx>'));
+  if (!made.ok) throw new Error(made.error);
+  return made.route;
+}
+var H0 = Date.UTC(2026, 11, 12, 5);   // 12.12.2026 06:00 Ortszeit (Winterzeit)
+function hours(n, fn) { var t = [], v = []; for (var i = 0; i < n; i++) { t.push(H0 + i * 3600000); v.push(fn(i)); } return { t: t, v: v }; }
+function hourly(series) { var o = { times: hours(24, function () { return 0; }).t, series: series, elevation: 1800, source: 'geosphere', extraSource: 'open-meteo' }; return o; }
+
+test('Datenfenster: 92 Tage zurück bis 15 Tage voraus, sonst „nicht verfügbar“, ungültiges Datum ebenso', function () {
+  var now = Date.UTC(2026, 11, 11, 12);
+  function w(d) { return H.weatherWindow(d, now); }
+  eq([w('2026-12-11').ok, w('2026-12-26').ok, w('2026-12-27').ok, w('2026-09-10').ok, w('2026-09-09').ok, w('2026-09-08').ok], [true, true, false, true, false, false]);
+  eq([w('2026-12-27').text, w('2026-12-27').days, w('2026-09-10').days, w('2026-09-09').days], ['Wetter für diesen Tag nicht verfügbar', 16, -92, -93]);
+  eq([w('2026-12-11').days, w('gestern').ok, w(null).text], [0, false, 'Wetter für diesen Tag nicht verfügbar']);
+});
+
+test('Datenfenster: der Tag zählt in der Ortszeit (kurz nach Mitternacht in Wien ist schon der nächste Tag)', function () {
+  var now = Date.UTC(2026, 11, 11, 23, 30);   // 00:30 am 12.12. in Wien
+  eq([H.localDate(now, 'Europe/Vienna'), H.localDate(now, 'UTC'), H.weatherWindow('2026-12-27', now).ok], ['2026-12-12', '2026-12-11', true]);
+});
+
+test('Quelle je Stunde: bis 60 Stunden voraus das feinere Modell, danach das gröbere', function () {
+  var now = Date.UTC(2026, 11, 11, 12);
+  eq([H.hourSource(now + 59 * 3600000, now), H.hourSource(now + 60 * 3600000, now), H.hourSource(now + 61 * 3600000, now), H.hourSource(now - 86400000, now)], ['fine', 'fine', 'coarse', 'fine']);
+});
+
+test('valueAt instant: linear zwischen den Stunden, auf dem Stundenwert exakt, außerhalb null', function () {
+  var h = hours(3, function (i) { return [0, 10, 14][i]; }), d = { times: h.t, series: { temperature: h.v } };
+  eq([H.valueAt(d, 'temperature', H0), H.valueAt(d, 'temperature', H0 + 1800000), H.valueAt(d, 'temperature', H0 + 3600000), H.valueAt(d, 'temperature', H0 + 5400000)], [0, 5, 10, 12]);
+  eq([H.valueAt(d, 'temperature', H0 - 1), H.valueAt(d, 'temperature', H0 + 2 * 3600000 + 1), H.valueAt(d, 'wind', H0), H.valueAt(null, 'temperature', H0), H.valueAt(d, 'temperature', NaN)], [null, null, null, null, null]);
+});
+
+test('valueAt preceding: Strahlung gilt für die Stunde davor (Mitte der Stunde), dazwischen linear', function () {
+  var h = hours(3, function (i) { return [0, 200, 400][i]; }), d = { times: h.t, series: { shortwave: h.v, gust: h.v } };
+  // Stundenwert 200 (Stempel H0+1h) ist das Mittel von H0 bis H0+1h: gilt für H0+30 min
+  eq(H.valueAt(d, 'shortwave', H0 + 1800000), 200);
+  eq(H.valueAt(d, 'shortwave', H0 + 3600000), 300);          // halbwegs zwischen den Mitten (200 und 400)
+  eq(H.valueAt(d, 'shortwave', H0 + 1799999) === null, false);
+  eq(H.valueAt(d, 'shortwave', H0 + 1800000 - 1) === 0 || H.valueAt(d, 'shortwave', H0 + 1800000 - 1) < 200, true);
+  eq([H.valueAt(d, 'shortwave', H0 - 1800000), H.valueAt(d, 'shortwave', H0 - 1800001)], [0, null]);
+});
+
+test('valueAt step: Wettercode ist der Wert der nächsten Stunde, nie ein Mittelwert; weiter als eine halbe Stunde entfernt null', function () {
+  var h = hours(3, function (i) { return [3, 61, 71][i]; }), d = { times: h.t, series: { code: h.v } };
+  eq([H.valueAt(d, 'code', H0 + 1000), H.valueAt(d, 'code', H0 + 3000000), H.valueAt(d, 'code', H0 + 3600000 + 1000)], [3, 61, 61]);
+  eq(H.valueAt(d, 'code', H0 + 2 * 3600000 + 1800001), null);
+});
+
+test('valueAt: fehlender Nachbarwert ergibt null zwischen den Stunden, den Stundenwert selbst aber noch', function () {
+  var d = { times: hours(3, function () { return 0; }).t, series: { temperature: [1, null, 3] } };
+  eq([H.valueAt(d, 'temperature', H0), H.valueAt(d, 'temperature', H0 + 1800000), H.valueAt(d, 'temperature', H0 + 3600000), H.valueAt(d, 'temperature', H0 + 7200000)], [1, null, null, 3]);
+});
+
+test('Stützpunkte: 20 km flach ergibt Abstände bis 5 km, höchstens 10 Punkte, gerundet auf 2 Nachkommastellen, nach km geordnet', function () {
+  var route = makeRoute(47, 47.18, 0.0005, function () { return 1500; }), pts = H.pickHourlyPoints(route);
+  eq(pts.length >= 5 && pts.length <= 10, true);
+  eq([pts[0].role, pts[pts.length - 1].role], ['start', 'end']);
+  for (var i = 1; i < pts.length; i++) eq(pts[i].km - pts[i - 1].km <= H.MAX_SPACING_KM + 1e-9, true);
+  pts.forEach(function (p) { eq(Math.abs(p.lat * 100 - Math.round(p.lat * 100)) < 1e-9, true); });
+});
+
+test('Stützpunkte: 1200 Höhenmeter auf 8 km führen zu Punkten höchstens 400 Höhenmeter auseinander; höchster Punkt ist dabei', function () {
+  var route = makeRoute(47, 47.072, 0.0005, function (i, n) { return 800 + 1200 * i / n; }), pts = H.pickHourlyPoints(route);
+  eq(pts.some(function (p) { return p.role === 'highest' || p.role === 'end'; }), true);
+  for (var i = 1; i < pts.length; i++) eq(Math.abs(pts[i].ele - pts[i - 1].ele) <= 420, true);
+  eq(pts.length >= 4, true);
+});
+
+test('Stützpunkte: sehr lange Route bleibt bei 10 Punkten (Start, Ziel, höchster Punkt bleiben); kurze Route 2 Punkte; ohne Route keine', function () {
+  var long = H.pickHourlyPoints(makeRoute(47, 47.5, 0.0005, function (i, n) { return 1000 + 1500 * (1 - Math.abs(i - n / 2) / (n / 2)); }));
+  eq(long.length, 10);
+  eq(long.filter(function (p) { return p.role !== 'via'; }).map(function (p) { return p.role; }), ['start', 'highest', 'end']);
+  eq(H.pickHourlyPoints(makeRoute(47, 47.03, 0.0005, function () { return 1500; })).length, 2);
+  eq([H.pickHourlyPoints(null), H.pickHourlyPoints({ points: [], lengthM: 0 })], [[], []]);
+  eq(H.pickHourlyPoints(makeRoute(47, 47.5, 0.0005, null), { maxPoints: 4 }).length <= 4, true);
+});
+
+function okRes(km, series, extra) { return Object.assign({ point: { km: km, role: 'via', ele: 1500 }, state: 'ok', hourly: hourly(series) }, extra || {}); }
+
+test('Wert am Kilometer: Uhrzeit des Kilometers, dazwischen linear nach Kilometer, außerhalb der Stützpunkte deren Wert', function () {
+  var a = okRes(0, { temperature: [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46] });
+  var b = okRes(10, { temperature: [100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122, 124, 126, 128, 130, 132, 134, 136, 138, 140, 142, 144, 146] });
+  var ms = H0 + 2 * 3600000;   // Index 2
+  eq([H.valueAtKm([a, b], 'temperature', 0, ms), H.valueAtKm([a, b], 'temperature', 5, ms), H.valueAtKm([a, b], 'temperature', 10, ms), H.valueAtKm([a, b], 'temperature', 12, ms)], [4, 54, 104, 104]);
+  eq(H.valueAtKm([b, a], 'temperature', 2.5, ms), 29);   // Reihenfolge der Eingabe ist gleichgültig
+  eq([H.valueAtKm([], 'temperature', 1, ms), H.valueAtKm([a], 'temperature', NaN, ms), H.valueAtKm([a], 'temperature', 1, null)], [null, null, null]);
+});
+
+test('Wert am Kilometer: fällt ein umgebender Stützpunkt aus oder fehlt der Wert, ist das Ergebnis null (nie überbrückt)', function () {
+  var s = { temperature: hours(24, function (i) { return i; }).v };
+  var a = okRes(0, s), b = okRes(10, s, { state: 'failed', hourly: null }), c = okRes(20, s), ms = H0 + 3 * 3600000;
+  eq([H.valueAtKm([a, b, c], 'temperature', 5, ms), H.valueAtKm([a, b, c], 'temperature', 15, ms), H.valueAtKm([a, b, c], 'temperature', 10, ms), H.valueAtKm([a, b, c], 'temperature', 0, ms)], [null, null, null, 3]);
+  var nul = okRes(10, { temperature: hours(24, function () { return null; }).v });
+  eq(H.valueAtKm([a, nul], 'temperature', 5, ms), null);
+});
+
+function tour(startTime) {
+  var t = createTourTime({ samples: [{ km: 0, ele: 1000 }, { km: 4, ele: 1000 }, { km: 8, ele: 1000 }], date: '2026-12-12', startTime: startTime || '08:00' });
+  if (!t.ok) throw new Error(t.error);
+  return t;
+}
+
+test('Zeiten der Tour: Tourtag und Ankunft je Stützpunkt, Werte zur Ankunftszeit in der Form des aktuellen Wetters', function () {
+  var t = tour();
+  eq(H.tourDates(t), { startDate: '2026-12-12', endDate: '2026-12-12' });
+  eq(H.tourDates({ ok: false }), null);
+  var temps = hours(24, function (i) { return i; }).v;   // Index 0 = 06:00 Ortszeit
+  var res = [okRes(0, { temperature: temps, code: temps.map(function () { return 3; }), snowfall: temps }), okRes(4, { temperature: temps }), okRes(8, { temperature: temps }),
+    { point: { km: 8, role: 'end', ele: null }, state: 'failed', hourly: null }];
+  H.attachForecasts(res, t);
+  // Start 08:00 = Index 2, bei 4 km/h nach 1 h Index 3, nach 2 h Index 4
+  eq([res[0].forecast.temperature, res[1].forecast.temperature, res[2].forecast.temperature], [2, 3, 4]);
+  eq([res[0].localTime, res[0].forecast.time, res[0].forecast.hourMs, res[0].forecast.elevation, res[0].forecast.source], ['08:00', null, t.etaAt(0).ms, 1800, 'geosphere']);
+  eq([res[0].forecast.wind, res[0].forecast.uv, res[0].forecast.snowfallLevel], [null, null, null]);   // nicht gelieferte Reihen: null, nie 0
+  eq(res[3].forecast, undefined);
+});
+
+test('Anzeige zur Tourzeit: Uhrzeit, Werte, Routenhöhe und Modellhöhe nebeneinander, fehlende Werte „–“, Hinweise ohne Wertung', function () {
+  var t = tour(), n = 24, flat = function (v) { return hours(n, function () { return v; }).v; };
+  var res = [okRes(0, { temperature: flat(-3.4), apparent: flat(-8.2), precipitation: flat(0.4), snowfall: flat(0.6), cloud: flat(80), cloudLow: flat(20), wind: flat(18), gust: flat(33), code: flat(73),
+    shortwave: flat(310), uv: flat(1.2), uvClear: flat(2.4), freezingLevel: flat(2105), snowfallLevel: flat(1560) })];
+  H.attachForecasts(res, t);
+  var item = L.itemOf(res[0]), rows = {};
+  item.rows.forEach(function (r) { rows[r.label] = r.value; });
+  eq(item.stand, null);
+  eq(rows['Uhrzeit (Annahme)'], 'etwa 08:00');
+  eq([rows['Wetter'], rows['Temperatur'], rows['Wind / Böen']], ['Schneefall', '-3 °C (gefühlt -8 °C)', '18 / 33 km/h']);
+  eq([rows['Niederschlag'], rows['Schneefall'], rows['Bewölkung'], rows['Strahlung (Modell)'], rows['UV-Index (Modell)']], ['0,4 mm/h', '0,6 cm/h', '80 % (tief 20 %)', '310 W/m²', '1,2 (wolkenlos 2,4)']);
+  eq([rows['Nullgradgrenze'], rows['Schneefallgrenze'], rows['Höhe der Route hier'], rows['Modellhöhe']], ['2.110 m', '1.560 m', '1.500 m', '1.800 m']);
+  var bare = [okRes(0, { temperature: flat(1) })];
+  H.attachForecasts(bare, t);
+  var br = {}; L.itemOf(bare[0]).rows.forEach(function (r) { br[r.label] = r.value; });
+  eq([br['Niederschlag'], br['Strahlung (Modell)'], br['UV-Index (Modell)'], br['Nullgradgrenze'], br['Bewölkung']], ['–', '–', '–', '–', '–']);
+});
+
+test('Zusammenfassung zur Tourzeit: Fenster, Datenschutzhinweis mit Datum, Annahme, Quelle mit Standardmodell für Nullgradgrenze und UV', function () {
+  var t = tour(), dates = H.tourDates(t), win = H.weatherWindow('2026-12-12', Date.UTC(2026, 11, 11, 12));
+  var idle = L.summarizeWeather('idle', null, { dates: dates, window: win, assumption: t.assumption });
+  eq([idle.headline, idle.canLoad, /2026-12-12/.test(idle.notes[0]), /nicht übertragen/.test(idle.notes[0]), idle.notes[0].indexOf('Startzeit') > 0], ['Wetter zur Tourzeit an den Stützpunkten der Route laden.', true, true, true, true]);
+  eq(L.summarizeWeather('idle', null, null).notes, [L.PRIVACY_NOTE]);   // ohne Tourzeit unverändert
+  var out = L.summarizeWeather('idle', null, { dates: dates, window: H.weatherWindow('2027-03-01', Date.UTC(2026, 11, 11, 12)), assumption: t.assumption });
+  eq([out.headline, out.canLoad, out.items], ['Wetter für diesen Tag nicht verfügbar', false, []]);
+  var res = [okRes(0, { temperature: hours(24, function () { return 1; }).v })];
+  H.attachForecasts(res, t);
+  var done = L.summarizeWeather('done', res, { dates: dates, window: win, assumption: t.assumption });
+  eq(done.headline, 'Wetter zur Tourzeit an 1 Stützpunkt der Route.');
+  eq(done.notes[0], t.assumption);
+  eq(/GeoSphere Austria \(C-LAEF, 1 km\) über Open-Meteo; Nullgradgrenze und UV-Index: Standardmodell Open-Meteo/.test(done.notes.join(' ')) && /nicht auf die Routenhöhe umgerechnet/.test(done.notes.join(' ')), true);
+});
+
+(async function () {
+  for (var t of queue) {
+    try { await t.fn(); results.push({ name: t.name, ok: true }); } catch (e) { results.push({ name: t.name, ok: false, error: String(e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results });
+})();
+</script>
