@@ -295,6 +295,92 @@ test('WX-1 Rückfall und Standardmodell: keine Zusatzabfrage, Nullgradgrenze aus
   eq([g.calls.length, o.source, o.snowfallLevel, W.weatherSourceLine(o)], [1, 'open-meteo', null, 'Open-Meteo']);
 });
 
+// ---------- TV-4: stündliche Reihen zur Tourzeit, gespeicherte Antworten, kein Netz ----------
+// Form der Antworten gemessen am 11.12.2026 (Open-Meteo, 10 Orte, 24 Stunden, `timeformat=unixtime`): GeoSphere-Modell ohne uv_index, uv_index_clear_sky und
+// freezing_level_height (alle null), Standardmodell mit allen Feldern. Werte sind Testwerte.
+var T0 = Date.UTC(2026, 11, 12, 5) / 1000;   // 06:00 Ortszeit am 12.12.2026
+function secs(n) { var a = []; for (var i = 0; i < n; i++) a.push(T0 + i * 3600); return a; }
+function col(n, f) { var a = []; for (var i = 0; i < n; i++) a.push(f(i)); return a; }
+function hourlyGeo(n) {
+  var h = { time: secs(n), temperature_2m: col(n, function (i) { return i; }), shortwave_radiation: col(n, function (i) { return i * 10; }), weather_code: col(n, function () { return 3; }),
+    snowfall_height: col(n, function (i) { return 1500 + i; }), uv_index: col(n, function () { return null; }), uv_index_clear_sky: col(n, function () { return null; }), freezing_level_height: col(n, function () { return null; }) };
+  return { latitude: 47, longitude: 11, elevation: 1748, hourly: h };
+}
+function hourlyStd(n, shift) {
+  return { latitude: 47, longitude: 11, elevation: 1748, hourly: { time: secs(n).map(function (t) { return t + (shift || 0); }), uv_index: col(n, function (i) { return i / 10; }), uv_index_clear_sky: col(n, function (i) { return i / 5; }), freezing_level_height: col(n, function (i) { return 2000 + i * 10; }) } };
+}
+function hourlyFetch(opts) {
+  opts = opts || {};
+  return fakeFetch(function (url) {
+    var n = coordsOf(url).length, geo = /models=geosphere_seamless/.test(url);
+    if (!geo && /current=/.test(url)) return okJson(apiBody(47, 11));
+    var bodies = col(n, function () { return geo ? hourlyGeo(24) : hourlyStd(24, opts.shift); });
+    if (!geo && opts.stdFail) return { ok: false, status: 500 };
+    return okJson(n === 1 ? bodies[0] : bodies);
+  });
+}
+
+test('TV-4 Adressen: Hauptabfrage mit Modell ohne die drei Standardfelder, aber mit Schneefallgrenze; Zusatzabfrage ohne Modell; Tage, Zeitzone, Unix-Zeit', function () {
+  var p = [{ lat: 47.26543, lon: 11.39485 }, { lat: 46.9, lon: 11.4 }];
+  var geo = W.hourlyUrl(p, '2026-12-12', '2026-12-12', 'geosphere_seamless'), std = W.hourlyUrl(p, '2026-12-12', '2026-12-13', null), z = W.hourlyStandardUrl(p, '2026-12-12', '2026-12-12');
+  eq(/hourly=([^&]+)/.exec(geo)[1], 'temperature_2m,apparent_temperature,precipitation,snowfall,cloud_cover,cloud_cover_low,wind_speed_10m,wind_gusts_10m,weather_code,direct_normal_irradiance,diffuse_radiation,shortwave_radiation,is_day,snowfall_height');
+  eq([/uv_index|freezing_level/.test(geo), /models=geosphere_seamless$/.test(geo)], [false, true]);
+  eq([/is_day,freezing_level_height,uv_index,uv_index_clear_sky$/.test(/hourly=([^&]+)/.exec(std)[1]), /freezing_level_height/.test(std), /models=/.test(std), /start_date=2026-12-12&end_date=2026-12-13/.test(std)], [true, true, false, true]);
+  eq(/hourly=freezing_level_height,uv_index,uv_index_clear_sky&start_date=2026-12-12&end_date=2026-12-12&wind_speed_unit=kmh&timezone=Europe\/Vienna&timeformat=unixtime$/.test(z), true);
+  eq(/latitude=47\.2654,46\.9000&longitude=11\.3948,11\.4000/.test(z) && /timezone=Europe\/Vienna&timeformat=unixtime/.test(geo), true);
+});
+
+test('TV-4 parseHourly: Unix-Sekunden werden zu Millisekunden, fehlende Werte null, nie 0; unbrauchbare Antwort null', function () {
+  var p = W.parseHourly(hourlyGeo(3));
+  eq([p.times[0], p.series.temperature, p.series.shortwave, p.series.snowfallLevel, p.series.uv, p.elevation], [T0 * 1000, [0, 1, 2], [0, 10, 20], [1500, 1501, 1502], [null, null, null], 1748]);
+  eq(p.series.wind, undefined);   // nicht angefragte Reihe fehlt
+  eq([W.parseHourly(null), W.parseHourly({}), W.parseHourly({ hourly: { time: [] } }), W.parseHourly({ hourly: { time: ['2026-12-12T06:00'] } })], [null, null, null, null]);
+});
+
+test('TV-4 fetchHourly: C-LAEF für die Hauptreihen, UV-Index und Nullgradgrenze aus dem Standardmodell mit Kennzeichnung, zwei Abfragen für alle Orte', async function () {
+  var f = hourlyFetch(), l = await W.fetchHourly([{ lat: 47, lon: 11 }, { lat: 46.9, lon: 11.2 }], '2026-12-12', '2026-12-12', { fetchFn: f });
+  eq([f.calls.length, /models=geosphere_seamless/.test(f.calls[0]), /models=/.test(f.calls[1]), coordsOf(f.calls[1])], [2, true, false, coordsOf(f.calls[0])]);
+  eq([l.length, l[0].source, l[0].extraSource, l[0].series.temperature[2], l[0].series.uv[5], l[0].series.uvClear[5], l[0].series.freezingLevel[3], l[0].series.snowfallLevel[3]], [2, 'geosphere', 'open-meteo', 2, 0.5, 1, 2030, 1503]);
+});
+
+test('TV-4 fetchHourly: Zusatzabfrage scheitert oder liefert andere Stunden: Hauptreihen bleiben, UV und Nullgradgrenze null, keine Kennzeichnung', async function () {
+  var bad = hourlyFetch({ stdFail: true }), a = (await W.fetchHourly([{ lat: 47, lon: 11 }], '2026-12-12', '2026-12-12', { fetchFn: bad }))[0];
+  eq([a.source, a.extraSource, a.series.temperature[1], a.series.uv[1], a.series.freezingLevel[1]], ['geosphere', null, 1, null, null]);
+  var other = (await W.fetchHourly([{ lat: 47, lon: 11 }], '2026-12-12', '2026-12-12', { fetchFn: hourlyFetch({ shift: 86400 }) }))[0];
+  eq([other.extraSource, other.series.uv[1], other.series.freezingLevel[1]], [null, null, null]);   // Stunden passen nicht zusammen: nie zugeordnet
+});
+
+test('TV-4 fetchHourly: außerhalb des Gebiets oder bei Ablehnung des Modells das Standardmodell mit allen Feldern in einer Abfrage, Grund des Rückfalls bleibt', async function () {
+  var g = hourlyFetch(), o = (await W.fetchHourly([{ lat: 53, lon: 11 }], '2026-12-12', '2026-12-12', { fetchFn: g }))[0];
+  eq([g.calls.length, /models=/.test(g.calls[0]), /uv_index/.test(g.calls[0]), o.source, o.fallback], [1, false, true, 'open-meteo', undefined]);
+  var k = fakeFetch(function (url) { return /models=/.test(url) ? { ok: false, status: 400 } : okJson(hourlyStd(24)); });
+  var d = (await W.fetchHourly([{ lat: 47, lon: 11 }], '2026-12-12', '2026-12-12', { fetchFn: k }))[0];
+  eq([k.calls.length, d.source, d.fallback, d.series.uv[5], d.series.freezingLevel[0]], [2, 'open-meteo', 'HTTP 400', 0.5, 2000]);
+});
+
+test('TV-4 fetchHourly: HTTP-Fehler, falsche Anzahl und Netzfehler der Hauptabfrage werfen; unbrauchbarer Ort ist null', async function () {
+  async function fails(fn) { try { await fn(); } catch (e) { return String(e.message); } throw new Error('kein Fehler'); }
+  eq(await fails(function () { return W.fetchHourly([{ lat: 53, lon: 11 }], '2026-12-12', '2026-12-12', { fetchFn: fakeFetch(function () { return { ok: false, status: 429 }; }) }); }), 'HTTP 429');
+  eq(/Antwort mit 1 statt 2/.test(await fails(function () { return W.fetchHourly([{ lat: 53, lon: 11 }, { lat: 53, lon: 12 }], '2026-12-12', '2026-12-12', { fetchFn: fakeFetch(function () { return okJson(hourlyStd(24)); }) }); })), true);
+  eq(await fails(function () { return W.fetchHourly([{ lat: 53, lon: 11 }], '2026-12-12', '2026-12-12', { fetchFn: function () { return Promise.reject(new Error('offline')); } }); }), 'offline');
+  var part = await W.fetchHourly([{ lat: 53, lon: 11 }, { lat: 53, lon: 12 }], '2026-12-12', '2026-12-12', { fetchFn: fakeFetch(function () { return okJson([hourlyStd(24), { error: true }]); }) });
+  eq([part[0] !== null, part[1]], [true, null]);
+});
+
+test('TV-4 loadRouteWeatherHourly: eine Abfrage für alle Orte, Zwischenspeicher je Punkt, Tage und Stunde, Fehler ohne Wurf', async function () {
+  R.clearHourlyCache();
+  var pts = R.pickPoints(makeRoute(47, 47.18, 0.0005, null)), f = hourlyFetch(), t = Date.UTC(2026, 11, 11, 12, 20);
+  var first = await R.loadRouteWeatherHourly(pts, '2026-12-12', '2026-12-12', { fetchFn: f, now: t });
+  eq([f.calls.length, first.every(function (r) { return r.state === 'ok' && !r.cached && r.hourly.nowMs === t; })], [2, true]);   // Hauptabfrage und Zusatzabfrage
+  var again = await R.loadRouteWeatherHourly(pts, '2026-12-12', '2026-12-12', { fetchFn: f, now: t + 600000 });
+  eq([f.calls.length, again.every(function (r) { return r.cached; })], [2, true]);
+  await R.loadRouteWeatherHourly(pts, '2026-12-13', '2026-12-13', { fetchFn: f, now: t });   // anderer Tag: neuer Abruf
+  eq(f.calls.length, 4);
+  R.clearHourlyCache();
+  var fail = await R.loadRouteWeatherHourly(pts, '2026-12-12', '2026-12-12', { fetchFn: fakeFetch(function () { return { ok: false, status: 429 }; }), now: t });
+  eq([fail.every(function (r) { return r.state === 'failed' && r.hourly === null && r.error === 'HTTP 429'; }), R.hourlyCacheSize()], [true, 0]);
+});
+
 test('Zwischenspeicher: begrenzt auf CACHE_MAX Einträge; leere Punktliste ruft nichts ab', async function () {
   R.clearWeatherCache();
   var f = echoFetch(), t = Date.UTC(2026, 10, 16, 12);

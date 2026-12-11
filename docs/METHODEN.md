@@ -211,6 +211,34 @@ Quellenhinweis (`SOURCE_NOTE`):
 
 > Wetterdaten: Open-Meteo (open-meteo.com). Modellwerte für ein Raster, aktuelle Werte und der heutige Tag, keine Prognose für die Tour; die Modellhöhe kann von der Höhe des Punktes abweichen.
 
+### Wetter zur Tourzeit (TV-4)
+
+Dateien: `js/route_weather_hourly_logic.js` (Stützpunkte, Datenfenster, Wert zur Uhrzeit und am Kilometer), `js/weather_api.js` (`fetchHourly`), `js/route_weather.js` (`loadRouteWeatherHourly`), Anzeige in `js/route_weather_view.js`. Ist eine Tourzeit gesetzt (`setWeatherTourTime`, Ergebnis von `createTourTime`), zeigt der Block „Wetter entlang der Route“ statt „jetzt“ die Werte zur Uhrzeit der Ankunft am Stützpunkt. Es sind Modellwerte zur angenommenen Uhrzeit, keine Prognose für die Tour.
+
+| Konstante | Wert | Bedeutung |
+|---|---|---|
+| `MAX_HOURLY_POINTS` | 10 | höchstens so viele Stützpunkte |
+| `MAX_SPACING_KM` | 5 km | zwischen zwei Stützpunkten höchstens etwa so viel Strecke ... |
+| `MAX_SPACING_ELE_M` | 400 m | ... oder so viel Spanne der Routenhöhen |
+| `WINDOW_PAST_DAYS`, `WINDOW_FUTURE_DAYS` | 92, 15 | Datenfenster: Tourtage von 92 Tagen zurück bis 15 Tage voraus (Messung in DATENQUELLEN) |
+| `FINE_MODEL_HOURS` | 60 | bis etwa 60 Stunden nach jetzt liefert C-LAEF, danach das gröbere Standardmodell |
+
+- **Stützpunkte:** Start, Ziel, höchster Punkt (mit Höhen) und Teilungen: Die Lücke mit dem größten Überschuss gegenüber 5 km oder 400 m wird in der Kilometer-Mitte geteilt, bis keine Lücke mehr überschreitet oder 10 Punkte erreicht sind (dann bleiben Lücken über der Grenze). Koordinaten auf 2 Nachkommastellen gerundet, eine Abfrage für alle Punkte (beim GeoSphere-Modell eine zweite für UV-Index und Nullgradgrenze, siehe DATENQUELLEN). Zwischenspeicher je Punkt, Tage und Stunde (UTC).
+- **Datenfenster (`weatherWindow`):** Der Tag zählt in der Ortszeit der Tourzeit. Liegen Start- oder Endtag außerhalb, steht „Wetter für diesen Tag nicht verfügbar“, es wird nichts abgerufen und nie auf Klimawerte ausgewichen.
+- **Wert zur Uhrzeit (`valueAt`):** Reihen mit Momentanwerten (Temperatur, gefühlte Temperatur, Bewölkung, Wind, UV-Index, Nullgradgrenze, Schneefallgrenze) werden zwischen den Stundenwerten linear zeitlich interpoliert. Open-Meteo stempelt Summen, Mittel und Maxima (Niederschlag, Schneefall, Böen, Strahlung) mit dem **Ende** der Stunde; sie gelten hier für die **Mitte der vorangehenden Stunde** und werden zwischen diesen Mitten linear interpoliert. Wettercode und Tag/Nacht sind Kategorien: Wert der nächsten Stunde, nie interpoliert. Liegt eine Zeit außerhalb der Reihe oder fehlt ein umgebender Wert, ist das Ergebnis `null` („–“), nie 0.
+- **Wert am Kilometer (`valueAtKm`, Annahme):** Die Uhrzeit kommt aus `etaAt` der Tourzeit. Zwischen den beiden Stützpunkten um den Kilometer wird der Wert beider Punkte **zur Uhrzeit des Kilometers** linear nach Kilometer interpoliert; außerhalb der Stützpunkte gilt der Wert des nächsten. Fehlt ein umgebender Stützpunkt, ist das Ergebnis `null`. Die Anzeige im Block nennt je Stützpunkt die Werte zur Ankunft am Stützpunkt.
+- **Höhe (E26):** Die Werte sind **nicht** auf die Routenhöhe umgerechnet. Der Open-Meteo-Parameter `elevation` war in der Messung vom 11.12.2026 gegen Messstationen nicht nachweislich näher an der Messung (Zahlen in DATENQUELLEN). Die Anzeige nennt „Höhe der Route hier“ und „Modellhöhe“ untereinander, ohne Wertung.
+- **Quelle je Stunde:** Beim GeoSphere-Modell stammen Nullgradgrenze und UV-Index aus dem Standardmodell (E29) und stehen in der Quellenzeile („… Nullgradgrenze und UV-Index: Standardmodell Open-Meteo“); die Schneefallgrenze gibt es nur beim C-LAEF und nur in dessen ersten Stunden. Die Quellenzeile nennt, dass ab etwa 60 Stunden voraus ein gröberes Modell liefert.
+- **Anzeige je Stützpunkt:** Uhrzeit (Annahme), Wetter, Temperatur (gefühlt), Wind und Böen, Niederschlag (mm/h), Schneefall (cm/h), Bewölkung (tief), Strahlung (Modell, W/m²), UV-Index (Modell, wolkenlos), Nullgradgrenze, Schneefallgrenze, Höhe der Route, Modellhöhe. Die Strahlung ist die Globalstrahlung auf die Horizontale, noch nicht auf den Hang gerechnet (TV-6).
+
+Datenschutzhinweis vor dem Laden mit Tourzeit (`tourPrivacyNote`):
+
+> Beim Laden gehen bis zu 10 Punkte der Route, auf etwa 1 km gerundet (Start und Ziel eingeschlossen), und das Datum der Tour (JJJJ-MM-TT) an Open-Meteo. Der Streckenverlauf, die Startzeit und die GPX-Datei werden nicht übertragen.
+
+Quellenhinweis mit Tourzeit (`TOUR_TAIL`):
+
+> Wetterdaten: … (open-meteo.com). Modellwerte für ein Raster zur angenommenen Uhrzeit der Tourzeit, keine Prognose für die Tour; die Modellhöhe kann von der Höhe des Punktes abweichen, die Werte sind nicht auf die Routenhöhe umgerechnet; Strahlung, Niederschlag, Schneefall und Böen gelten für die Stunde vor dem Stundenwert; ab etwa 60 Stunden voraus liefert ein gröberes Modell.
+
 ---
 
 ## Höhenmodell (RI12)
