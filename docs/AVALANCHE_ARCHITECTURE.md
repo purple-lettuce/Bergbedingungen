@@ -16,7 +16,7 @@ flowchart TB
     A["ALBINA / Euregio<br/>CAAML v6"]
     B["SLF Schweiz<br/>CAAML v6 (V4) + Warnregion-API"]
     K["Kärnten (avalanche.report)<br/>CAAML v6"]
-    O["Sammeldatei GEOSPHERE (lawinen-warnung.eu)<br/>Salzburg, Steiermark, OÖ, Vorarlberg<br/>(registriert, derzeit ohne Daten)"]
+    O["avalanche.report eaws_bulletins<br/>Niederösterreich, OÖ, Salzburg, Steiermark, Vorarlberg<br/>(je Bundesland eine Datei)"]
     C["weitere Länder<br/>(nicht angebunden)"]
     G["eaws-regions<br/>Polygone aller Länder (CC0)"]
   end
@@ -63,7 +63,7 @@ flowchart TB
   Y --> K2
 ```
 
-Gestrichelt: registriert, aber derzeit ohne Daten (`oesterreich`), bzw. Erweiterungspunkt für weitere Länder.
+Gestrichelt: Erweiterungspunkt für weitere Länder.
 
 Grundsätze:
 
@@ -83,7 +83,7 @@ Grundsätze:
 | Euregio-Lawinenreport (ALBINA): Tirol, Südtirol, Trentino | `AlbinaProvider` (`euregio`) | CAAML v6, eine Datei mit allen Bulletins | Mikroregion `AT-07-14-01`, `IT-32-BZ-08-03` | CC BY 4.0 | im Betrieb, 90 Regionen |
 | SLF Lawinenbulletin Schweiz | `SLFProvider` (`slf`) | CAAML v6, V4 | Warnregion `CH-1111` | CC BY 4.0 | im Betrieb, 149 Regionen, 133 mit Bericht |
 | Lawinenwarndienst Kärnten (avalanche.report) | `KaerntenProvider` (`kaernten`, `FallbackCaamlV6Provider`) | CAAML v6 JSON je Land, mehrere Ausweichadressen (latest, Datum, de/en); Nachbarregionen werden gefiltert | `AT-02-...` | CC BY 4.0 | im Betrieb, 28 Regionen |
-| Lawinenwarndienste Salzburg, Steiermark, Oberösterreich, Vorarlberg (Sammeldatei „GEOSPHERE“ bei lawinen-warnung.eu) | `AustriaProvider` (`oesterreich`, `FallbackCaamlV6Provider`) | CAAML v6 JSON, mehrere Ausweichadressen (latest, Datum, de/en) | `AT-04-01`, `AT-05-01`, `AT-06-01`, `AT-08-01`; `AT-03` optional | nicht bestätigt (Annahme CC BY 4.0, in Klärung) | registriert, liefert derzeit keine Daten (keine Dateien, fehlt in `index.json`) |
+| Lawinenwarndienste Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg (avalanche.report, `eaws_bulletins`) | `AustriaProvider` (`oesterreich`, `CaamlV6Provider`, holt je Bundesland eine Datei und führt sie zusammen) | CAAML v6 JSON je Bundesland und Tag (morgen, heute, gestern) | `AT-03-…`, `AT-04-…`, `AT-05-…`, `AT-06-…`, `AT-08-…` | CC BY 4.0 | im Betrieb, 71 Regionen mit Bericht (11.12.2026) |
 | Polygone aller Länder | in jedem Provider (Standard) | GeoJSON, [eaws-regions](https://gitlab.com/eaws/eaws-regions) | `id` = EAWS-Kennung | CC0 1.0 | |
 
 Adressen, Befunde und Lizenzpflichten je Quelle: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md) Abschnitte 1, 2 und 8 sowie [DATENQUELLEN.md](DATENQUELLEN.md). Namensnennung und Lizenz sind Pflichtangaben jedes Providers (`validate()` prüft das) und erscheinen im Popup, in der Legende und in der Kartenquellenangabe.
@@ -369,7 +369,7 @@ Quellenlage: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE.md) Abschnitt 9. Hier 
 | Italien (außerhalb der Euregio) | AINEVA-Bulletins je Region, Meteomont (`IT-34`, `IT-MeteoMont`) | `ItalyProvider`, je nach Dienst mehrere Adressen: `fetch_bulletins` überschreiben und Rohdokumente zusammenführen. Euregio-Regionen (`IT-32-BZ`, `IT-32-TN`) bleiben beim `AlbinaProvider`. | Lizenz nicht geprüft; ob ein Provider mehrere Regionaldienste abdeckt, ist nicht entschieden |
 | Slowenien | ARSO (Quelle slowenisch); auch in der Sammeldatei „GEOSPHERE“ (`SI`) | `SloveniaProvider` oder Erweiterung des Geltungsbereichs eines Sammeldatei-Providers. Kennungen weichen ab: Polygone `SI4`, `ratings.json` `SI-10`. | Lizenz nicht geprüft |
 | Bayern | Sammeldatei „GEOSPHERE“ (`DE-BY`) | wie Slowenien über die Sammeldatei | Lizenz der Sammeldatei in Klärung |
-| Österreich | `kaernten` (`AT-02`, `KaerntenProvider`) im Betrieb; `oesterreich` (`AT-04`, `AT-05`, `AT-06`, `AT-08`, `AT-03` optional, `AustriaProvider`) registriert, derzeit ohne Daten. Tirol (`AT-07`) kommt über Euregio; dessen Datei enthält teils auch Kärnten (`AT-02`), das der `AlbinaProvider` nicht übernimmt | je ein `FallbackCaamlV6Provider` mit eigenen `region_codes` und `geometry_codes` | Lizenz der Sammeldatei in Klärung; Niederösterreich (`AT-03`) bisher in der Sammeldatei nicht gesehen |
+| Österreich | `kaernten` (`AT-02`, `KaerntenProvider`) und `oesterreich` (`AT-03`, `AT-04`, `AT-05`, `AT-06`, `AT-08`, `AustriaProvider`) im Betrieb. Tirol (`AT-07`) kommt über Euregio; dessen Datei enthält teils auch Kärnten (`AT-02`), das der `AlbinaProvider` nicht übernimmt | `kaernten`: `FallbackCaamlV6Provider`; `oesterreich`: `CaamlV6Provider` mit eigenem Abruf je Bundesland | Burgenland und Wien haben keinen Lawinenwarndienst |
 
 **Nur Gefahrenstufen:** Die ALBINA-Gruppe veröffentlicht `https://static.avalanche.report/eaws_bulletins/{Datum}/{Datum}.ratings.json` (höchste Stufe je EAWS-Region für viele Länder). Daraus ergäbe sich ein Modellbulletin nur mit `danger_ratings` (Stufe, sonst nichts); das Popup zeigte dann nur Stufe und Link, weil alle übrigen Felder leer sind. Vollständige Bulletins brauchen je Land einen eigenen Provider. Die Lizenz von avalanche.report gilt nicht automatisch für Daten Dritter in dieser Datei.
 
@@ -408,7 +408,7 @@ Vollständige Tabelle mit Befunden: [LAWINENLAGE_ANALYSE.md](LAWINENLAGE_ANALYSE
 | `python scripts/test_avalanche_model.py` | 27 | Normalisierung, Höhenableitung, Texte, Index, Geometrie |
 | `python scripts/test_fetch_avalanche.py` | 11 | Pipeline mit simuliertem Netzwerk: Saisonpause, Idempotenz, Ausfall einer Quelle, Heartbeat, Registry |
 | `python scripts/test_avalanche_framework.py` | 11 | Standardmodell (Euregio und SLF identisch), GeoJSON-Schema, Prüfung von Abweichungen, **neuer Provider ohne CAAML durch die ganze Pipeline**, Schemaverstoß bricht die Quelle ab |
-| `python scripts/test_avalanche_austria.py` | 8 | `oesterreich` und `kaernten` ohne Netzwerk: Reihenfolge und Wechsel der Ausweichadressen, Fehler mit allen versuchten Adressen, Geltungsbereich (ohne Tirol, Kärnten, Bayern, Slowenien), Pipeline mit fremden Regionen und fehlender optionaler Polygondatei, leeres Bulletin außerhalb der Saison, Kärnten nur eigene Regionen, Registry mit allen vier Quellen samt Lizenz und Links |
+| `python scripts/test_avalanche_austria.py` | 8 | `oesterreich` und `kaernten` ohne Netzwerk: Adressen je Bundesland (morgen, heute, gestern), Zusammenführen mit Rückgriff auf gestern, Ausfall eines Landes als Warnung und aller Länder als Fehler, Geltungsbereich (ohne Tirol, Kärnten, Bayern, Slowenien), Pipeline mit fremden Regionen und Polygonen ohne Bericht samt Gültigkeit und Tageszeit, leere Bulletins außerhalb der Saison, Kärnten nur eigene Regionen, Registry mit allen vier Quellen samt Lizenz und Links |
 | `python scripts/run_js_tests.py` (Chrome oder Edge) | 12 + 10 | `test_avalanche_logic.html` (12): Logik. `test_avalanche_frontend.html` (10): Regionsdatensatz, dieselbe Popup-Komponente, gemeinsame Symbolik, echte Dateien aller Quellen aus `data/avalanche/`, **kein Verweis auf eine Quelle oder ein Land im Quellcode der Lawinenmodule** |
 | ebenso | 11 + 9 | Lawinenlage entlang der Route: `test_route_avalanche.html` (11), `test_route_avalanche_logic.html` (9) |
 
@@ -438,5 +438,5 @@ Das Framework ist so geschnitten, dass es ohne Umbau ergänzt werden kann. Die S
 - **Schemaversion 2.** `mountain-radar/avalanche/2` löst `/1` ab (Property-Namen der Geometrie-Ebene, `main_date` im Datensatz). Das Frontend prüft die Version nicht, Dateien und Frontend werden gemeinsam ausgeliefert.
 - **Zwei Ebenen im GeoJSON** statt eines vollständigen Features je Region: kleine, selten wechselnde Geometrie-Datei, Berichte getrennt (Abschnitt 6).
 - **Eingabeformat der Items.** `parse_bulletins` liefert Modellbulletins, nicht CAAML. Dadurch braucht ein Dienst ohne CAAML keinen Umweg über ein Zwischenformat.
-- **Grenzen:** Ein Provider je Quelle mit einer Sprache (deutsch). Der Seitenfuß in `app.html` nennt die Quellen von Hand. Neue Begriffe (Lawinenprobleme, Gefahrenmuster) einer neuen Quelle müssen in `avalanche_symbols.js` ergänzt werden. Die Quelle `oesterreich` ist registriert, liefert aber derzeit keine Daten; ihre Lizenz ist in Klärung.
+- **Grenzen:** Ein Provider je Quelle mit einer Sprache (deutsch). Der Seitenfuß in `app.html` nennt die Quellen von Hand. Neue Begriffe (Lawinenprobleme, Gefahrenmuster) einer neuen Quelle müssen in `avalanche_symbols.js` ergänzt werden. Die Quelle `oesterreich` holt mehrere Dateien (je Bundesland eine) und überschreibt dafür `fetch_bulletins`; außerhalb der Saison fehlen die Tagesordner, dann schlägt ihr Abruf fehl.
 - **Teststand mit echten Berichten:** Der Test mit aktuellen Berichten im Browser ist am 04.12.2026 bestanden (Euregio 90 Regionen, SLF 133 Regionen mit Bericht, Kärnten 28 Regionen; Abschnitt 11).

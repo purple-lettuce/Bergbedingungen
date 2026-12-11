@@ -12,7 +12,7 @@
 
 # Ergebnis in Kürze
 
-- Quellen im Betrieb (`scripts/avalanche_sources.py`, Daten in `data/avalanche/`): **Euregio** (`euregio`: Tirol, Südtirol, Trentino, 90 Regionen), **Schweiz** (`slf`: 149 Warnregionen, davon je nach Tag 119 bis 135 mit Bericht, am 06.12.2026 133) und **Kärnten** (`kaernten`: 28 Regionen). Registriert ist zusätzlich **Österreich** (`oesterreich`: Sammeldatei für Salzburg, Steiermark, Oberösterreich und Vorarlberg); diese Quelle liefert derzeit keine Daten (keine Dateien in `data/avalanche/`, fehlt in `index.json`), ihre Lizenz ist in Klärung.
+- Quellen im Betrieb (`scripts/avalanche_sources.py`, Daten in `data/avalanche/`): **Euregio** (`euregio`: Tirol, Südtirol, Trentino, 90 Regionen), **Schweiz** (`slf`: 149 Warnregionen, davon je nach Tag 119 bis 135 mit Bericht, am 06.12.2026 133), **Kärnten** (`kaernten`: 28 Regionen) und **Österreich** (`oesterreich`: Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg, 76 Regionen, davon am 11.12.2026 71 mit Bericht).
 - Alle Dienste liefern CAAML v6 nach dem EAWS-Schema. Alle Quellen werden auf **ein gemeinsames Datenmodell** abgebildet, Frontend und Pipeline kennen nur dieses Modell. Ein neues Land ist eine Provider-Klasse in `scripts/avalanche_providers.py` und eine Zeile in `scripts/avalanche_sources.py`.
 - Die Geometrie kommt für alle Länder aus [eaws-regions](https://gitlab.com/eaws/eaws-regions). Die Polygone der Schweiz dort sind **identisch** mit der Warnregion-API des SLF (149 von 149 Polygonen, gleiche Kennungen `CH-<sector_id>`).
 - **Höhe:** Euregio und Kärnten nennen Höhengrenzen bei den Gefahrenstufen, **SLF nicht** (in 71 von 71 Stufen der Stichprobe keine Höhe). Beim SLF steht die Höhe nur bei den Lawinenproblemen, jedes Problem hat dort eine eigene Gefahrenstufe. Eine echte Teilung der Polygone ist bei keiner Quelle möglich. Die Karte färbt nach der **höchsten Stufe**, das Popup zeigt die höhenabhängigen Stufen (Euregio und Kärnten: aus den Gefahrenstufen, Schweiz: aus den Lawinenproblemen, jeweils mit Herkunftshinweis).
@@ -61,7 +61,7 @@ Beide Quellen nutzen `FallbackCaamlV6Provider`: Er probiert die Adressen der Rei
 | Quelle | Adressen | Regionen | Lizenz | Status |
 |---|---|---|---|---|
 | Kärnten (`kaernten`, `KaerntenProvider`) | `https://static.avalanche.report/bulletins/latest/AT-02_{de\|en}_CAAMLv6.json`, `.../bulletins/{Datum}/{Datum}_AT-02_{de\|en}_CAAMLv6.json` | `AT-02-...` (28); die Datei nennt auch Nachbarregionen (Osttirol, Südtirol), der Provider filtert sie heraus | CC BY 4.0 (wie die übrigen Daten von avalanche.report) | verifiziert (im Betrieb, 28 Regionen mit Bericht am 06.12.2026) |
-| Salzburg, Steiermark, Oberösterreich, Vorarlberg (`oesterreich`, `AustriaProvider`) | EAWS-Sammeldatei „GEOSPHERE“: `https://static.lawinen-warnung.eu/bulletins/latest/GEOSPHERE_{de\|en}_CAAMLv6.json`, `.../bulletins/{Datum}/{Datum}_GEOSPHERE_{de\|en}_CAAMLv6.json` | `AT-04`, `AT-05`, `AT-06`, `AT-08`; `AT-03` (Niederösterreich) optional, bisher in der Sammeldatei nicht gesehen; Bayern (`DE-BY`) und Slowenien (`SI`) aus derselben Datei werden nicht übernommen | nicht bestätigt (Annahme CC BY 4.0, in Klärung) | registriert, liefert derzeit keine Daten (fehlt in `data/avalanche/index.json`); die JSON-Adressen und `latest/` sind Annahmen nach dem Muster von avalanche.report ([DATENQUELLEN.md](DATENQUELLEN.md)) |
+| Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg (`oesterreich`, `AustriaProvider`) | je Bundesland `https://static.avalanche.report/eaws_bulletins/{Datum}/{Datum}-{Land}.de.json` (CAAML v6) | `AT-03`, `AT-04`, `AT-05`, `AT-06`, `AT-08`; Bayern und Slowenien gehören nicht dazu | CC BY 4.0 (avalanche.report) | im Betrieb ([DATENQUELLEN.md](DATENQUELLEN.md)) |
 
 Kärnten erscheint teils auch in der EUREGIO-Datei (`AT-02-...`); der `AlbinaProvider` übernimmt diese Regionen nicht, Kärnten kommt nur aus der eigenen Quelle.
 
@@ -204,7 +204,7 @@ data/avalanche/<id>.json               Bulletins und Regionenindex der Quelle (t
 data/avalanche/<id>_regions.geojson    Polygone der Quelle (ändert sich selten)
 ```
 
-`<id>` ist die Kennung der Quelle: `euregio`, `slf`, `kaernten` (im Betrieb) oder `oesterreich` (registriert, derzeit ohne Dateien). Eine Quelle ist von den anderen unabhängig: Fällt sie aus, bleiben ihre Dateien unverändert. `index.json` führt nur Quellen, deren beide Dateien vorhanden sind.
+`<id>` ist die Kennung der Quelle: `euregio`, `slf`, `kaernten`, `oesterreich` (alle im Betrieb). Eine Quelle ist von den anderen unabhängig: Fällt sie aus, bleiben ihre Dateien unverändert. `index.json` führt nur Quellen, deren beide Dateien vorhanden sind.
 
 ## 6.1 `index.json`
 
@@ -286,7 +286,7 @@ Die Aufteilung in Bulletin und Region (statt alles je Region zu wiederholen) ist
 flowchart LR
   A["static.avalanche.report<br/>CAAML v6 Euregio und Kärnten (AT-02)"] --> P
   B["aws.slf.ch<br/>CAAML v6 (V4) und Warnregion-Namen"] --> P
-  L["static.lawinen-warnung.eu<br/>CAAML v6 Sammeldatei GEOSPHERE<br/>(registriert, derzeit ohne Daten)"] -.-> P
+  L["static.avalanche.report/eaws_bulletins<br/>CAAML v6 je Bundesland"] --> P
   C["gitlab.com/eaws/eaws-regions<br/>Polygone (CC0)"] --> P
   P["GitHub Action 'Lawinenlage aktualisieren'<br/>scripts/fetch_avalanche.py<br/>avalanche_sources.py, avalanche_providers.py,<br/>avalanche_model.py, avalanche_schema.py"] --> D["data/avalanche/<br/>index.json, euregio.json, slf.json, kaernten.json,<br/>euregio_regions.geojson, slf_regions.geojson, kaernten_regions.geojson"]
   D --> F["Browser: js/avalanche.js<br/>Layer, Regionssymbole, Popup, Legende"]
@@ -310,7 +310,7 @@ flowchart LR
 | SLF | CC BY 4.0 | „deutlich sichtbarer Verweis auf die Datenquelle (WSL-Institut für Schnee- und Lawinenforschung SLF)“, bei digitalen Produkten als Link auf www.slf.ch (Wortlaut der Datenservice-Seite, dort englisch). Der Bericht ist eine sicherheitsrelevante Warnung des Bundes: Inhalte korrekt und aktuell halten. Keine Haftung des SLF für Fehler, Verzögerungen oder Ausfälle, kein Bereitschaftsdienst. Schnittstellen nicht überlasten |
 | eaws-regions | CC0 1.0 | keine |
 | Lawinenwarndienst Kärnten (avalanche.report) | CC BY 4.0 | Namensnennung „Lawinenwarndienst Kärnten (bereitgestellt über avalanche.report)“ |
-| Sammeldatei „GEOSPHERE“ (lawinen-warnung.eu) für Salzburg, Steiermark, Oberösterreich, Vorarlberg | nicht bestätigt, die Dateien tragen keine Lizenzangabe; Annahme CC BY 4.0, in Klärung | Namensnennung „Lawinenwarndienste Salzburg, Steiermark, Oberösterreich und Vorarlberg (bereitgestellt über lawinen-warnung.eu)“; im Provider und in der Fußzeile als „Lizenz in Klärung“ gekennzeichnet |
+| Länderdateien `eaws_bulletins` (avalanche.report) für Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg | CC BY 4.0 wie die übrigen Daten von avalanche.report | Namensnennung „Lawinenwarndienste Niederösterreich, Oberösterreich, Salzburg, Steiermark und Vorarlberg (bereitgestellt über avalanche.report)“ im Provider und in der Fußzeile |
 
 Die Namensnennung steht in der Legende, im Popup, in der Kartenquellenangabe und im Seitenfuß. Das SLF empfiehlt außerdem die Aufnahme in seine Mailingliste „Avalanche Bulletin“ (Hinweise zu Änderungen und Unterbrüchen, Anmeldung per Nachricht an data@slf.ch) und optional einen Link auf sein Feedback-Tool (https://pro.slf.ch/reply/public/#/); beides ist nicht umgesetzt.
 
@@ -324,7 +324,7 @@ Die Namensnennung steht in der Legende, im Popup, in der Kartenquellenangabe und
 - [pyAvaCore](https://gitlab.com/albina-euregio/pyAvaCore) (GPL-3.0) wandelt Bulletins vieler Dienste in CAAML v6 und `ratings.json` um. Laut README unterstützt: Frankreich (Météo-France, meteofrance.com/meteo-montagne), Italien (AINEVA: Piemonte, Valle d'Aosta, Lombardia, Veneto, Friuli-Venezia Giulia, Marche; Bozen und Trentino über avalanche.report), Slowenien (ARSO, meteo.arso.gov.si).
 - eaws-regions enthält Polygone für diese Länder (verifiziert: FR 35, SI 19, IT-34 8).
 - Nicht gelungen: vollständiges CAAML für Italien und Slowenien über ALBINAs Zusatzregionen-Pfade. Die erratenen Pfade lieferten 404, die Konfiguration der ALBINA-Website nennt das Muster `/eaws_bulletins/{date}/{date}{region}{lang}.json`; wie die Platzhalter aufzulösen sind, ist nicht bekannt.
-- Die Sammeldatei „GEOSPHERE“ (Abschnitt 1.3) enthält zusätzlich Bayern (`DE-BY`) und Slowenien (`SI`); der `AustriaProvider` übernimmt sie nicht.
+- Die frühere Sammeldatei „GEOSPHERE“ bei lawinen-warnung.eu (Bayern `DE-BY`, Slowenien `SI`) liefert nur noch Vorarlberg; Bayern und Slowenien werden nicht übernommen.
 
 ## 9.2 Einordnung
 
@@ -352,7 +352,7 @@ Die Schritte für ein neues Land stehen in [AVALANCHE_ARCHITECTURE.md](AVALANCHE
 |---|---|
 | Lizenz der Grafiken in `vendor/albina/` (Pictos, Problem-Icons): Daten CC BY 4.0, das ALBINA-Repository AGPL-3.0, eine eigene Grafiklizenz nennt es nicht (Kontakt laut ALBINA: lawine@tirol.gv.at). Ob das SLF eigene Icons bereitstellt, ist nicht bekannt (Kontakt: data@slf.ch) | nicht geklärt |
 | Verlinkung: Euregio `https://lawinen.report/{Datum}` ist aus dem Routing der ALBINA-Website abgeleitet; SLF `https://www.slf.ch/de/lawinenbulletin-und-schneesituation/` (Seite erreichbar); Kärnten und Österreich verlinken auf die Startseite des Warndienstes | Deep Links nicht geprüft |
-| Lizenz der Sammeldatei „GEOSPHERE“ (Quelle `oesterreich`) | Annahme CC BY 4.0, in Klärung |
+| Lizenz der Länderdateien (Quelle `oesterreich`) | CC BY 4.0 wie avalanche.report, geklärt (LA-2) |
 | Veröffentlichungszeiten sind beobachtet bzw. vom SLF genannt, nicht zugesichert | Annahme |
 | Grenzen der Höhenbereiche gelten beidseitig als eingeschlossen | Annahme |
 | Frist von 6 Stunden für „abgelaufen, neuer folgt“ | Annahme |
@@ -360,7 +360,7 @@ Die Schritte für ein neues Land stehen in [AVALANCHE_ARCHITECTURE.md](AVALANCHE
 | SLF-Texte mit anderen Tags als `h1`, `h2`, `p`, `ul`, `li`, `span`, `br` (laut Schema auch `b`, `h3` bis `h6`) | nur über den Parser und seine Tests abgedeckt, nicht an echten Daten |
 | Waldgrenze ohne Zahlenwert: Eine Näherung wäre erfunden | bewusst keine Näherung |
 | SLF-Sprachen fr, it, en | nicht abgerufen, nur deutsch |
-| Abdeckung Österreich: Tirol (Euregio) und Kärnten im Betrieb; Salzburg, Steiermark, Oberösterreich, Vorarlberg registriert, derzeit ohne Daten; Niederösterreich (`AT-03`) optional, bisher in der Sammeldatei nicht gesehen | Stand 06.12.2026 |
+| Abdeckung Österreich: alle Bundesländer mit Lawinenwarndienst im Betrieb (Tirol über Euregio, Kärnten, Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg); Burgenland und Wien haben keinen Dienst | Stand 11.12.2026 |
 | Liechtenstein, Bayern, Frankreich, Italien außerhalb der Euregio, Slowenien | nicht abgedeckt (Quellenlage: Abschnitt 9) |
 | Archiv (frühere Berichte) | nicht umgesetzt; lokal über `AVALANCHE_URL_<ID>` und `AVALANCHE_DATA_DIR` möglich (Abschnitt 7) |
 
@@ -373,7 +373,7 @@ Die Schritte für ein neues Land stehen in [AVALANCHE_ARCHITECTURE.md](AVALANCHE
 | `scripts/test_avalanche_model.py` | 27 | u. a. echte SLF-Struktur, HTML-Parser, Höhenableitung, Pol der Unzugänglichkeit |
 | `scripts/test_fetch_avalanche.py` | 11 | simuliertes Netzwerk: Saisonpause, Idempotenz, Ausfall einer Quelle, Heartbeat |
 | `scripts/test_avalanche_framework.py` | 11 | Standardmodell und GeoJSON-Schema für Euregio und SLF identisch, Prüfung von Abweichungen, neuer Provider ohne CAAML durch die Pipeline |
-| `scripts/test_avalanche_austria.py` | 8 | Quellen `oesterreich` und `kaernten` ohne Netzwerk: Reihenfolge der Ausweichadressen, Wechsel zur nächsten Adresse, Fehler mit Nennung aller Adressen, Geltungsbereich (ohne Tirol, Kärnten, Bayern, Slowenien), Pipeline mit fremden Regionen und fehlenden optionalen Polygonen, leeres Bulletin außerhalb der Saison, Kärnten nur eigene Regionen, Registry mit allen vier Quellen samt Lizenz und Links |
+| `scripts/test_avalanche_austria.py` | 8 | Quellen `oesterreich` und `kaernten` ohne Netzwerk: Adressen je Bundesland, Zusammenführen mit Rückgriff auf gestern, Ausfall eines und aller Länder, Geltungsbereich (ohne Tirol, Kärnten, Bayern, Slowenien), Pipeline mit fremden Regionen und Polygonen ohne Bericht, leere Bulletins außerhalb der Saison, Kärnten nur eigene Regionen, Registry mit allen vier Quellen samt Lizenz und Links |
 | `scripts/test_avalanche_logic.html` | 12 | Logik |
 | `scripts/test_avalanche_frontend.html` | 10 | Regionsdatensatz, Popup, Symbolik, echte Dateien aus `data/avalanche/`, kein Quellenbezug im Quellcode |
 
@@ -381,4 +381,4 @@ Die Python-Tests laufen in der GitHub Action vor jedem Abruf. Die Browsertests l
 
 - **Archivierte Berichte (15.03.2026):** Pipeline-Lauf mit dem archivierten SLF-Bericht vom 15.03.2026 erfolgreich (134 Regionen im Standardschema gültig). Im Browser (Headless-Edge, Browseruhr auf 15.03.2026): 224 Regionssymbole (90 Euregio, 134 Schweiz), Farben je Stufe, Popups beider Quellen ohne JavaScript-Fehler und ohne Skript-Elemente im Popup, Höhenwahl, die Zustände „gültig“, „abgelaufen, neuer folgt“, „abgelaufen“ und „Quelle ohne aktives Bulletin“. Nach dem Framework-Umbau wiederholt: Popups beider Quellen über dieselbe Komponente ohne Fehler und ohne defekte Bilder, Legende mit den Hinweisen aus den Metadaten. Die Screenshots `docs/screenshots/lawinenlage_*.jpg` stammen aus diesen Berichten.
 - **Aktuelle Berichte (04.12.2026, bestanden):** Im Browser mit den gültigen Berichten geprüft: Euregio 90 Regionen, SLF 133 Regionen mit Bericht (16 ohne), Kärnten 28 Regionen; Regionen, Popups und Datenstatus-Leiste ohne Fehler.
-- **Nicht geprüft:** echte Mobilgeräte; Stufen 4 und 5 an echten Berichten (bisher nicht veröffentlicht, siehe Abschnitt 10); die Quelle `oesterreich` mit echten Daten.
+- **Nicht geprüft:** echte Mobilgeräte; Stufen 4 und 5 an echten Berichten (bisher nicht veröffentlicht, siehe Abschnitt 10); die Quelle `oesterreich` im Browser (Daten am 11.12.2026 geprüft, Anzeige nicht).

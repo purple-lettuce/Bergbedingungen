@@ -103,7 +103,7 @@ Mountain Radar ist eine statische Webanwendung (HTML, CSS, JavaScript als ES-Mod
 - **Sperrungen und Hinweise:** [Digitize the Planet e.V.](https://platform.digitizetheplanet.org/en/api/docs/) (CC0)
 - **Schutzgebiete:** Digitize the Planet, mit Regeltexten und aufgelösten Schutzgütern (Wildlife)
 - **Wetter und Ortssuche:** [Open-Meteo](https://open-meteo.com/) ohne Schlüssel (Ortssuche: Open-Meteo Geocoding, GeoNames), in Österreich mit dem GeoSphere-Modell C-LAEF; Nowcast direkt vom GeoSphere Data Hub (CC BY 4.0)
-- **Lawinenlage:** Euregio-Lawinenreport ([avalanche.report](https://lawinen.report/more/open-data), CC BY 4.0), Lawinenbulletin des [WSL-Instituts für Schnee- und Lawinenforschung SLF](https://www.slf.ch) (CC BY 4.0) und Lawinenwarndienst Kärnten (über avalanche.report, CC BY 4.0); Polygone aus [EAWS Regions](https://gitlab.com/eaws/eaws-regions) (CC0). Die Sammeldatei für Salzburg, Steiermark, Oberösterreich und Vorarlberg (lawinen-warnung.eu) ist als Quelle registriert, liefert derzeit aber keine Daten; ihre Lizenz ist nicht bestätigt.
+- **Lawinenlage:** Euregio-Lawinenreport ([avalanche.report](https://lawinen.report/more/open-data), CC BY 4.0), Lawinenbulletin des [WSL-Instituts für Schnee- und Lawinenforschung SLF](https://www.slf.ch) (CC BY 4.0) und Lawinenwarndienst Kärnten (über avalanche.report, CC BY 4.0); Polygone aus [EAWS Regions](https://gitlab.com/eaws/eaws-regions) (CC0). Die Lawinenwarndienste Niederösterreich, Oberösterreich, Salzburg, Steiermark und Vorarlberg kommen über avalanche.report (CC BY 4.0); Burgenland und Wien haben keinen Lawinenwarndienst.
 - **Höhenmodell:** Copernicus GLO-30 über OpenTopography, Terrain Tiles als Ersatz; für die Schweizer Layer swisstopo swissALTI3D (2 m)
 - **Routing (Tourenplaner):** [BRouter](https://brouter.de/) (Profil hiking-mountain) und als Ersatz das OSRM-Fußgängerrouting der [FOSSGIS e.V.](https://www.fossgis.de/) (routing.openstreetmap.de), jeweils mit OpenStreetMap-Daten (ODbL); nur die gesetzten Wegpunkte gehen an den Dienst
 
@@ -118,7 +118,6 @@ Der Browser darf die Digitize API nicht direkt abfragen, das SLF verlangt dassel
 | Sperrungen aktualisieren (`.github/workflows/update-data.yml`) | alle drei Stunden | `data/closures.json` |
 | Schutzgebiete aktualisieren (`.github/workflows/update-protected-areas.yml`) | von Hand | `data/protected_areas_alps.geojson`, `data/wildlife_entities.json`, `data/wildlife_probe.json` |
 | Lawinenlage aktualisieren (`.github/workflows/update-avalanche.yml`) | 07:20 und 16:20 UTC | `data/avalanche/` |
-| Lawinen-Adressen messen (`.github/workflows/probe-avalanche-urls.yml`) | von Hand | nur Ausgabe im Protokoll (Diagnose der österreichischen Lawinenquellen) |
 
 Sofort aktualisieren: Reiter **Actions** → Workflow wählen → **Run workflow**.
 
@@ -162,7 +161,6 @@ Sofort aktualisieren: Reiter **Actions** → Workflow wählen → **Run workflow
 | `messung_tourenplaner.py` | Echtlauf des Tourenplaners mit echtem Routing, Höhenmodell und echten Maus- und Touch-Ereignissen; erzeugt die Tourenplaner-Screenshots |
 | `spike_sonne_schatten_laufzeit.html`, `messung_sonne_schatten.py` | Messung der Rechenzeit des Layers Sonne und Schatten bei gedrosselter CPU |
 | `spike_hangneigung_at.html`, `spike_hangneigung_ref.html` | Messseiten der Hangneigung: österreichische Höhendaten (BEV) und Prüfung gegen Referenzwerte (swissALTI3D) |
-| `probe_austria.py` | Diagnose: welche Adressen der österreichischen Lawinen-Sammeldatei liefern etwas (nur Ausgabe) |
 | `build_icons.py` | erzeugt `js/icon_set.js` aus den SVG-Dateien von Lucide und Tabler Icons |
 
 Mess- und Spike-Seiten sind nicht Teil der Anwendung.
@@ -290,7 +288,7 @@ static.avalanche.report (Euregio, Kärnten)   aws.slf.ch (Schweiz)   eaws-region
   -> js/avalanche.js
 ```
 
-**Ein System für mehrere Länder:** Jede Quelle ist ein Provider (eine Klasse in `scripts/avalanche_providers.py`) und wird auf dasselbe Standardmodell und GeoJSON-Schema abgebildet. Das Frontend kennt keine Quelle: ein Regionsdatensatz, ein Popup, ein Symbolmodell. Ein neues Land ist eine Provider-Klasse und eine Zeile in `scripts/avalanche_sources.py`. Registriert sind `euregio`, `slf`, `oesterreich` und `kaernten`. Die Quelle `oesterreich` (Sammeldatei für Salzburg, Steiermark, Oberösterreich und Vorarlberg bei lawinen-warnung.eu) liefert derzeit keine Daten und steht deshalb nicht im Datenstand; ihre Lizenz ist nicht bestätigt. Zur Diagnose dienen `scripts/probe_austria.py` und der Workflow „Lawinen-Adressen messen“. Architektur und Anleitung für neue Länder: [docs/AVALANCHE_ARCHITECTURE.md](docs/AVALANCHE_ARCHITECTURE.md); Befunde zu den Daten: [docs/LAWINENLAGE_ANALYSE.md](docs/LAWINENLAGE_ANALYSE.md).
+**Ein System für mehrere Länder:** Jede Quelle ist ein Provider (eine Klasse in `scripts/avalanche_providers.py`) und wird auf dasselbe Standardmodell und GeoJSON-Schema abgebildet. Das Frontend kennt keine Quelle: ein Regionsdatensatz, ein Popup, ein Symbolmodell. Ein neues Land ist eine Provider-Klasse und eine Zeile in `scripts/avalanche_sources.py`. Registriert sind `euregio`, `slf`, `oesterreich` und `kaernten`. Die Quelle `oesterreich` holt Niederösterreich, Oberösterreich, Salzburg, Steiermark und Vorarlberg je Bundesland und Tag von avalanche.report (`eaws_bulletins`). Architektur und Anleitung für neue Länder: [docs/AVALANCHE_ARCHITECTURE.md](docs/AVALANCHE_ARCHITECTURE.md); Befunde zu den Daten: [docs/LAWINENLAGE_ANALYSE.md](docs/LAWINENLAGE_ANALYSE.md).
 
 **Höhenabhängige Gefahrenstufen:** Eine echte Teilung der Polygone ist mit den offenen Daten nicht möglich. Die Karte färbt wie die offiziellen Karten nach der **höchsten** Stufe. Das Popup zeigt die Höhenaufteilung: bei Euregio aus den Gefahrenstufen, bei der Schweiz aus den Lawinenproblemen, weil der SLF seine Gefahrenstufen ohne Höhengrenze angibt. Die Höhenwahl in der Legende wirkt nur bei Quellen mit Höhe in den Gefahrenstufen.
 

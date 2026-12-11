@@ -198,34 +198,64 @@ class SLFProvider(CaamlV6Provider):
         return names
 
 
-class AustriaProvider(FallbackCaamlV6Provider):
-    """Lawinenwarndienste Österreichs außer Tirol: Salzburg, Steiermark, Oberösterreich, Vorarlberg (Niederösterreich, falls vorhanden).
+class AustriaProvider(CaamlV6Provider):
+    """Lawinenwarndienste Österreichs außer Tirol und Kärnten: Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg.
 
-    Die Berichte liegen als CAAML v6 in der EAWS-Sammeldatei "GEOSPHERE" bei lawinen-warnung.eu (zusätzlich Bayern und Slowenien,
-    hier nicht übernommen). Die Lizenz der Sammeldatei ist nicht bestätigt: Annahme CC BY 4.0 wie bei avalanche.report.
+    avalanche.report führt die Berichte aller Länder als CAAML v6 je Land und Tag unter eaws_bulletins/<Datum>/<Datum>-<Land>.de.json.
+    Der Provider holt je Bundesland eine Datei (heute, sonst gestern; nach der Abendausgabe schon morgen) und führt die Bulletins
+    zu einem Dokument zusammen. Fällt ein Bundesland aus, erscheint es ohne Bericht; fallen alle aus, ist das ein Fehler.
+    (Die frühere Sammeldatei GEOSPHERE bei lawinen-warnung.eu liefert seit 2026 nur noch Vorarlberg.)
     """
 
     id = "oesterreich"
     name = "Lawinenlagebericht Österreich (ohne Tirol und Kärnten)"
-    provider = "Lawinenwarndienste Salzburg, Steiermark, Oberösterreich und Vorarlberg"
+    provider = "Lawinenwarndienste Niederösterreich, Oberösterreich, Salzburg, Steiermark und Vorarlberg"
     countries = ["AT"]
-    attribution = "Lawinenwarndienste Salzburg, Steiermark, Oberösterreich und Vorarlberg (bereitgestellt über lawinen-warnung.eu)"
-    attribution_url = "https://lawinen.at/"
-    license = "CC BY 4.0 (Annahme, Lizenz der Sammeldatei nicht bestätigt)"
+    attribution = ("Lawinenwarndienste Niederösterreich, Oberösterreich, Salzburg, Steiermark und Vorarlberg "
+                   "(bereitgestellt über avalanche.report)")
+    attribution_url = "https://lawinen.report/more/open-data"
+    license = "CC BY 4.0"
     license_url = "https://creativecommons.org/licenses/by/4.0/"
     report_url = "https://lawinen.at/"
     report_url_fallback = "https://lawinen.at/"
-    bulletin_urls = (
-        "https://static.lawinen-warnung.eu/bulletins/latest/GEOSPHERE_de_CAAMLv6.json",
-        "https://static.lawinen-warnung.eu/bulletins/{date}/{date}_GEOSPHERE_de_CAAMLv6.json",
-        "https://static.lawinen-warnung.eu/bulletins/latest/GEOSPHERE_en_CAAMLv6.json",
-        "https://static.lawinen-warnung.eu/bulletins/{date}/{date}_GEOSPHERE_en_CAAMLv6.json",
-    )
-    bulletin_url = bulletin_urls[0]
+    bulletin_url = "https://static.avalanche.report/eaws_bulletins/"
+    state_url = "https://static.avalanche.report/eaws_bulletins/{date}/{date}-{code}.de.json"
     region_codes = ("AT-03", "AT-04", "AT-05", "AT-06", "AT-08")
     geometry_codes = ("AT-03", "AT-04", "AT-05", "AT-06", "AT-08")
-    optional_geometry_codes = ("AT-03",)   # Niederösterreich: im GEOSPHERE-Bulletin bisher keine Region gesehen
     empty_ok = True                        # außerhalb der Saison kann das Bulletin leer sein
+
+    def candidate_urls(self, code, today=None):
+        """Adressen eines Bundeslandes: morgen (Abendausgabe), heute, gestern (UTC)."""
+        today = today or datetime.datetime.now(datetime.timezone.utc).date()
+        return [self.state_url.format(date=(today + datetime.timedelta(days=d)).isoformat(), code=code) for d in (1, 0, -1)]
+
+    def fetch_bulletins(self, get_json, url=None):
+        if url:
+            return super().fetch_bulletins(get_json, url)
+        bulletins, errors, answered = [], [], 0
+        for code in self.region_codes:
+            found, tried = None, []
+            for u in self.candidate_urls(code):
+                try:
+                    doc = super().fetch_bulletins(get_json, u)
+                except Exception as e:
+                    tried.append("%s (%s)" % (u, e))
+                    continue
+                answered += 1
+                if doc["bulletins"]:
+                    found = doc["bulletins"]
+                    print("[%s] %s: %s" % (self.id, code, u))
+                    break
+                tried.append("%s (leer)" % u)
+            if found is None:
+                errors.append("%s: %s" % (code, "; ".join(tried)))
+            else:
+                bulletins.extend(found)
+        if not answered:
+            raise RuntimeError("Keine Adresse lieferte ein Bulletin: " + " | ".join(errors))
+        for e in errors:
+            print("[%s] WARNUNG: kein Bulletin für %s" % (self.id, e))
+        return {"bulletins": bulletins}
 
 
 class KaerntenProvider(FallbackCaamlV6Provider):

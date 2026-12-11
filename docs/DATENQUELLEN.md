@@ -47,7 +47,7 @@ Stand 06.12.2026. ✅ produktiv · 🟡 eingebaut mit Einschränkung · ⏸ zur�
 | Euregio-Lawinenreport (ALBINA) | ✅ Produktiv; mit aktuellen Berichten im Browser geprüft 04.12.2026 (90 Regionen) | Lawinenlage | 🔴 Sehr hoch |
 | SLF Schweiz | ✅ Produktiv; geprüft 04.12.2026 (133 Regionen mit Bericht) | Lawinenlage | 🔴 Sehr hoch |
 | Lawinenwarndienst Kärnten (über avalanche.report) | ✅ Produktiv; geprüft 04.12.2026 (28 Regionen) | Lawinenlage | 🔴 Sehr hoch |
-| Sammeldatei lawinen-warnung.eu (Salzburg, Steiermark, Oberösterreich, Vorarlberg), Provider `oesterreich` | 🟡 Registriert, liefert derzeit keine Daten (fehlt in `data/avalanche/index.json`); Lizenz in Klärung | Lawinenlage | 🔴 Sehr hoch |
+| Lawinenwarndienste Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg (avalanche.report, `eaws_bulletins`), Provider `oesterreich` | ✅ Produktiv seit 11.12.2026 (LA-2); CC BY 4.0 | Lawinenlage | 🔴 Sehr hoch |
 | Copernicus HR-S&I (Satellitenschnee: FSC, GFSC, SWS) | 🔬 Recherche 10.12.2026: Katalog mit CORS, Download nur mit Token (Paket SNOW-1) | Schneebedeckung entlang der Route | 🟡 Mittel |
 | Météo-France (Lawinen) | 🔬 Recherche | Lawinenlage FR | 🟠 Mittel |
 | AINEVA (Italien) | 🔬 Recherche | Lawinenlage IT | 🟠 Mittel |
@@ -558,15 +558,31 @@ Nicht vorhanden: Zusammenfassung, Lawinengröße, Stabilität, Häufigkeit, Tour
 | **Status** | ✅ Produktiv; geprüft 04.12.2026 (28 Regionen) |
 | **Lokale Dateien** | `data/avalanche/kaernten.json`, `data/avalanche/kaernten_regions.geojson` |
 
-### Sammeldatei lawinen-warnung.eu — Salzburg, Steiermark, Oberösterreich, Vorarlberg (🇦🇹, Provider `oesterreich`)
+### Lawinenwarndienste Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg (🇦🇹 operativ, über avalanche.report, Provider `oesterreich`)
 
-| Punkt | Stand |
+| Eigenschaft | Wert |
 |---|---|
-| Quelle | EAWS-Sammeldatei „GEOSPHERE“ bei lawinen-warnung.eu, CAAML v6. Adressen im Provider: `https://static.lawinen-warnung.eu/bulletins/latest/GEOSPHERE_de_CAAMLv6.json`, `https://static.lawinen-warnung.eu/bulletins/{Datum}/{Datum}_GEOSPHERE_de_CAAMLv6.json` sowie dieselben mit `en`. Belegt ist nur die XML-Fassung desselben Namens (über Suchtreffer); die JSON-Adressen und `latest/` folgen dem Muster von avalanche.report und sind nicht belegt. GeoSphere Austria betreibt im Auftrag der Länder die Dienste für Salzburg, Steiermark und Niederösterreich (laut geosphere.at); Oberösterreich und Vorarlberg haben eigene Dienste |
-| Regionen | `AT-04-01…08`, `AT-05-01…21`, `AT-06-01…18`, `AT-08-01…07`; die Datei enthält auch Bayern (`DE-BY-11…60`) und Slowenien (`SI-1…10`), die nicht übernommen werden. Niederösterreich (`AT-03`) ist im Provider vorgesehen, Polygone dürfen fehlen; in der Sammeldatei wurde bisher keine `AT-03`-Region gesehen |
-| Lizenz | **In Klärung.** Die Dateien tragen keine Lizenzangabe. Provider und Fußzeile nennen „CC BY 4.0 (Annahme, Lizenz der Sammeldatei nicht bestätigt)“ bzw. „Lizenz in Klärung“; Namensnennung über lawinen.at |
-| Technik | `AustriaProvider` (Kennung `oesterreich`, Basis `FallbackCaamlV6Provider`, darf leer sein). Tests: `scripts/test_avalanche_austria.py`. Messwerkzeug für die Adressen: Workflow „Lawinen-Adressen messen“ (`.github/workflows/probe-avalanche-urls.yml`, manuell, schreibt nichts) mit `scripts/probe_austria.py` |
-| Status | 🟡 Registriert in `scripts/avalanche_sources.py`, liefert derzeit **keine Daten**: Die Quelle fehlt in `data/avalanche/index.json`, es gibt keine Dateien `oesterreich*.json` |
+| **URL** | je Bundesland und Tag: `https://static.avalanche.report/eaws_bulletins/{Datum}/{Datum}-{Land}.de.json` mit `{Land}` = `AT-03` (Niederösterreich), `AT-04` (Oberösterreich), `AT-05` (Salzburg), `AT-06` (Steiermark), `AT-08` (Vorarlberg); Verzeichnis: `https://static.avalanche.report/eaws_bulletins/{Datum}/`. Ein `latest/` gibt es dort nicht |
+| **Quelle** | die Warndienste der Länder (je Bulletin im Feld `source.provider`: LWD Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg), aufbereitet und bereitgestellt von avalanche.report (CAAML v6, Hauptdatum in `customData.ALBINA.mainDate`) |
+| **Lizenzsituation** | wie die übrigen Daten von avalanche.report CC BY 4.0 ([Open Data](https://lawinen.report/more/open-data)); die einzelnen Dateien tragen keine eigene Angabe. Für die private Nutzung ohnehin kein Blocker (E27). Namensnennung „Lawinenwarndienste Niederösterreich, Oberösterreich, Salzburg, Steiermark und Vorarlberg (bereitgestellt über avalanche.report)“ |
+| **Technik** | `AustriaProvider` (Kennung `oesterreich`, Basis `CaamlV6Provider`, darf leer sein): holt je Bundesland die Datei von morgen (nach der Abendausgabe), sonst heute, sonst gestern (UTC), und führt die Bulletins zu einem Dokument zusammen; die Protokollzeilen „AT-xx: Adresse“ nennen die gewählte Datei. Fällt ein Bundesland aus, erscheint es ohne Bericht (Protokollzeile „WARNUNG“); antwortet kein Bundesland, ist es ein Fehler. Tests: `scripts/test_avalanche_austria.py` |
+| **Status** | ✅ Produktiv; geprüft 11.12.2026: 15 Bulletins, 71 Regionen mit Bericht (NÖ 9, OÖ 9, Salzburg 21, Steiermark 23 von 28, Vorarlberg 9); fünf steirische Polygone (`AT-06-13-02`, `AT-06-13-03`, `AT-06-14-01`, `AT-06-14-02`, `AT-06-15-02`) erscheinen als „kein Bericht“, weil der Warndienst sie in den Bulletins nicht nennt. Gültigkeit je Bulletin `2026-12-10T16:00Z` bis `2026-12-11T16:00Z`, Tageszeit je Gefahrenstufe (`all_day` oder Vormittag/Nachmittag) im Datenmodell |
+| **Lokale Dateien** | `data/avalanche/oesterreich.json`, `data/avalanche/oesterreich_regions.geojson` |
+
+**Befund zur Ursache (11.12.2026):** Die frühere Annahme, die Sammeldatei `GEOSPHERE` bei lawinen-warnung.eu liefere Salzburg, Steiermark, Oberösterreich und Vorarlberg, trifft nicht zu: `static.lawinen-warnung.eu/bulletins/latest/` enthält nur `AT-08` (Vorarlberg), alle Adressen `GEOSPHERE_*` antworten mit 404. Die Länderdateien aller österreichischen Dienste liegen bei avalanche.report unter `eaws_bulletins/`. Grenze: Außerhalb der Saison, wenn die Tagesordner fehlen, schlägt der Abruf fehl; die vorhandenen Dateien bleiben dann unverändert, der Lauf meldet den Fehler.
+
+#### Abdeckung der Bundesländer (Stand 11.12.2026)
+
+| Bundesland | Warndienst | Quelle im Projekt | Stand |
+|---|---|---|---|
+| Vorarlberg (`AT-08`) | LWD Vorarlberg | `oesterreich` (avalanche.report) | ✅ 9 Regionen |
+| Tirol (`AT-07`) | Lawinenwarndienst Tirol | `euregio` (avalanche.report, Euregio-Lawinenreport) | ✅ |
+| Salzburg (`AT-05`) | LWD Salzburg | `oesterreich` | ✅ 21 Regionen |
+| Oberösterreich (`AT-04`) | LWD Oberösterreich | `oesterreich` | ✅ 9 Regionen |
+| Niederösterreich (`AT-03`) | LWD Niederösterreich | `oesterreich` | ✅ 9 Regionen |
+| Steiermark (`AT-06`) | LWD Steiermark | `oesterreich` | ✅ 23 von 28 Regionen mit Bericht |
+| Kärnten (`AT-02`) | Lawinenwarndienst Kärnten | `kaernten` (avalanche.report) | ✅ |
+| Burgenland (`AT-01`), Wien (`AT-09`) | kein Lawinenwarndienst | – | Lücke benannt: keine Quelle vorhanden |
 
 ### Gemeinsame Lawinen-Pipeline
 
@@ -574,7 +590,7 @@ Alle Lawinenquellen laufen durch dieselbe Pipeline und dasselbe Datenmodell (Sch
 
 ```text
 scripts/avalanche_providers.py    Provider je Quelle: AvalancheProvider (Basis), CaamlV6Provider, FallbackCaamlV6Provider (mehrere Adressen),
-                                  AlbinaProvider (euregio), SLFProvider (slf), AustriaProvider (oesterreich), KaerntenProvider (kaernten)
+                                  AlbinaProvider (euregio), SLFProvider (slf), AustriaProvider (oesterreich, je Bundesland eine Datei), KaerntenProvider (kaernten)
 scripts/avalanche_sources.py      Registry der Provider (neues Land = eine Klasse + eine Zeile)
 scripts/avalanche_model.py        Normalisierung CAAML v6 -> gemeinsames Modell, Geometrie, Symbolposition
 scripts/avalanche_schema.py       Standardmodell je Region, GeoJSON-Schema, Prüfung
@@ -948,7 +964,7 @@ Zielbild: Wetter, Sperrungen, Schutzgebiete, Wildlife, Regeln, Lawinenlage, Unfa
 | OpenSlopeMap | CC BY-SA | Verwendung in Webangeboten nur mit Zustimmung; zurückgestellt |
 | Freizeitkarte OSM | frei, ODbL | abgelehnt (keine Kacheln) |
 | Euregio, SLF, Kärnten | CC BY 4.0 ✅ | geklärt |
-| Sammeldatei lawinen-warnung.eu | keine Angabe in den Dateien | in Klärung |
+| Länderdateien `eaws_bulletins` (avalanche.report) für Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg | CC BY 4.0 wie die übrigen Daten von avalanche.report | geklärt (LA-2) |
 | EAWS-Regionen (Polygone) | CC0 1.0 ✅ | geklärt |
 | ALBINA-Symbole | AGPL-3.0 (Website-Code) | Grafiklizenz nicht geklärt |
 | Digitize the Planet, Sperrungen | CC0 1.0 ✅ | geklärt (Skript, Datei, README, Fußzeile) |
@@ -978,6 +994,7 @@ Zielbild: Wetter, Sperrungen, Schutzgebiete, Wildlife, Regeln, Lawinenlage, Unfa
 
 | Version | Datum | Änderung |
 |---------|-------|----------|
+| 4.9 | 2026-12-11 | LA-2: Lawinenlage Österreich: Quelle `oesterreich` auf die Länderdateien von avalanche.report (`eaws_bulletins`) umgestellt (Niederösterreich, Oberösterreich, Salzburg, Steiermark, Vorarlberg), Ursache des Ausfalls (Sammeldatei GEOSPHERE bei lawinen-warnung.eu liefert nur noch Vorarlberg), Lizenz CC BY 4.0, Tabelle der Bundesländer
 | 4.8 | 2026-12-10 | SUN-1: PVGIS (Horizontprofil) als Messreferenz eingetragen: erreichbar, kein CORS, Lizenz nicht abschließend geprüft, keine Anbindung |
 | 4.7 | 2026-12-10 | Recherche Mapterhorn (Höhenquellen: Kacheln, CORS, Größen je Zoomstufe, Quellen und Lizenzen für den Alpenraum) und Copernicus HR-S&I (neuer Abschnitt „Satellitenschnee“: Produkte, Katalog mit CORS, Download nur mit Token); Statusübersicht ergänzt; nichts angebunden (Pakete AT-1, SNOW-1) |
 | 4.6 | 2026-12-06 | Aufräumen: doppelte zweite Hälfte zusammengeführt, Aufgabenlisten entfernt (Aufgaben jetzt nur in der ROADMAP), Status aller Quellen auf den Stand vom 06.12.2026, Wetterdienste-Tabelle aus der IDEENSAMMLUNG übernommen. Ältere Einträge nennen teils gelöschte Messseiten und Pläne; sie dokumentieren nur den Verlauf |
