@@ -51,6 +51,7 @@ async function check(w, h, label) {
 
   // Bedienung unverändert
   var M = await win.eval("import(" + JSON.stringify(new URL('../js/map.js', location.href).href) + ")"), map = M.map;
+  var Lg = await win.eval("import(" + JSON.stringify(new URL('../js/avalanche_logic.js', location.href).href) + ")");
   var radios = d.querySelectorAll('.kl-segment input[type=radio]');
   radios[1].click(); radios[1].dispatchEvent(new win.Event('change', { bubbles: true }));
   ok(t + 'Topokarte wählen: nur sie ist aktiv', map.hasLayer(M.topo) && !map.hasLayer(M.osm) && radios[1].checked && !radios[0].checked);
@@ -61,11 +62,14 @@ async function check(w, h, label) {
   radios[0].click(); radios[0].dispatchEvent(new win.Event('change', { bubbles: true }));
   ok(t + 'Straßenkarte wählen: wieder nur sie aktiv', map.hasLayer(M.osm) && !map.hasLayer(M.topo));
   var sw = d.querySelectorAll('.kl-layer input')[2], before = txt(d.querySelector('.kl-summary'));
+  var winter = Lg.isWinterSeason(new Date());   // ENT-1: November bis Mai beim Start eingeblendet
+  ok(t + 'Lawinenlage beim Start: im Winterfenster (Nov–Mai) eingeblendet, sonst aus; Schalter zeigt den Zustand', map.hasLayer(M.avalancheLayer) === winter && sw.checked === winter, 'Winter ' + winter);
+  var base = winter ? 'Winter' : 'Sommer';
   sw.click(); await wait(200);
   var after = txt(d.querySelector('.kl-summary'));
-  ok(t + 'Lawinenlage einschalten: Zähler steigt, Karte zeigt den Layer', before !== after && map.hasLayer(M.avalancheLayer) && /AKTIV/i.test(txt(d.querySelectorAll('.kl-layer')[2])), before + ' -> ' + after);
+  ok(t + 'Lawinenlage umschalten (' + base + '): Zähler ändert sich, Karte folgt dem Schalter', before !== after && map.hasLayer(M.avalancheLayer) === !winter && sw.checked === !winter, before + ' -> ' + after);
   sw.click(); await wait(200);
-  ok(t + 'Lawinenlage ausschalten: Zustand wie vorher', txt(d.querySelector('.kl-summary')) === before && !map.hasLayer(M.avalancheLayer));
+  ok(t + 'Lawinenlage zurückschalten: Zustand wie vorher', txt(d.querySelector('.kl-summary')) === before && map.hasLayer(M.avalancheLayer) === winter);
   // Schummerung Österreich (UX7a)
   ok(t + 'Fußzeile nennt „Datenquelle: basemap.at“ (CC BY 4.0) mit Link', /Datenquelle: basemap\.at/.test(foot) && !!d.querySelector('footer a[href="https://basemap.at"]'), foot.slice(0, 160));
   ok(t + 'Schummerung: Kachelvorlage basemap.at Gelände, Zoom 17 nativ, nur Österreich, Namensnennung in der Kartenquelle', /bmapgelaende\/grau\/google3857\/\{z\}\/\{y\}\/\{x\}\.jpeg$/.test(Mp.reliefAt._url) && Mp.reliefAt.options.maxNativeZoom === 17 && !!Mp.reliefAt.options.bounds && /basemap\.at/.test(Mp.reliefAt.getAttribution()));
