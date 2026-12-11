@@ -1,0 +1,173 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests finding_logic.js (Befundmodell mit Zeitbezug, RI16)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python scripts/run_js_tests.py (oder diese Seite über einen Webserver im Repo-Stamm öffnen).
+// Prüft das Schema, jeden Adapter (Entlang der Route, Lawinenlage, Wetter, Steigung, Sonne), den Zeitbezug aus der Tourzeit, fehlende Werte als null
+// und das Fehlen von Bewertungswörtern.
+import * as F from '../js/finding_logic.js';
+import { createTourTime } from '../js/tour_time_logic.js';
+import { sunFromAspect } from '../js/route_sun_logic.js';
+import { buildSummary } from '../js/route_summary_logic.js';
+
+var results = [];
+function test(name, fn) {
+  try { fn(); results.push({ name: name, ok: true }); } catch (e) { results.push({ name: name, ok: false, error: String(e.message || e) }); }
+}
+function eq(actual, expected) {
+  var a = JSON.stringify(actual), b = JSON.stringify(expected);
+  if (a !== b) throw new Error('erwartet ' + b + ', erhalten ' + a);
+}
+function yes(cond, info) { if (!cond) throw new Error('nicht erfüllt' + (info ? ': ' + info : '')); }
+
+var SOURCE = { id: 'euregio', name: 'Euregio-Lawinenreport', attribution: 'Euregio', attribution_url: 'https://lawinen.report/more/open-data', report_url: 'https://lawinen.report/{main_date}', report_url_fallback: 'https://lawinen.report/' };
+function seg(over) {
+  return Object.assign({ regionId: 'R1', regionName: 'Testregion', sourceId: 'euregio', source: SOURCE, status: 'valid', fromKm: 1, toKm: 3.5, validFrom: '2026-12-05T06:00:00Z', validUntil: '2026-12-06T06:00:00Z',
+    publishedAt: '2026-12-05T06:00:00Z', mainDate: '2026-12-06', problemTypes: ['wind_slab'], eleMin: 2100, eleMax: 2589.6, level: 2, subdivision: null, uncertain: false, basis: 'route', reason: null, nearBoundary: false }, over || {});
+}
+function entry(title, meta, ranges) { return { key: title, title: title, meta: meta, ranges: ranges, firstKm: ranges[0][0], totalKm: 1, popupHtml: '<p>x</p>' }; }
+var CONTEXT = {
+  protectedAreas: { state: 'ready', entries: [entry('Naturschutzgebiet Karwendel', 'Naturschutzgebiet', [[2.4, 4.0], [6, 8.5]])], info: { count: 2551, stand: '' } },
+  closures: { state: 'ready', entries: [entry('Weg gesperrt', 'Sperrung · Aktuell · bis 31.12.', [[5, 5.02]])], info: { count: 1243, stand: '05.12.2026, 06:51' } }
+};
+var WX = [{ point: { role: 'start', km: 0, lat: 47, lon: 11, ele: 1000 }, state: 'ok',
+  forecast: { time: '2026-12-05T10:15', code: 3, temperature: 4.4, apparent: 1.2, wind: 12, gust: 30, precipitation: 0, freezingLevel: 2604, elevation: 1700, days: [] } },
+  { point: { role: 'end', km: 10, lat: 47, lon: 11, ele: null }, state: 'failed', forecast: null }];
+var SLOPE = {
+  source: 'copernicus', windowM: 60, stepM: 30, sampleM: 50,
+  sections: [{ fromKm: 0, toKm: 4, n: 80, total: 80, meanDeg: 20, maxDeg: 28, maxKm: 2 }, { fromKm: 4, toKm: 6, n: 40, total: 40, meanDeg: 36, maxDeg: 38.4, maxKm: 5 },
+    { fromKm: 6, toKm: 8, n: 0, total: 40, meanDeg: null, maxDeg: null, maxKm: null }, { fromKm: 8, toKm: 10, n: 40, total: 40, meanDeg: 10, maxDeg: 15, maxKm: 9 }],
+  samples: [{ km: 1, slope: 20 }, { km: 5, slope: 36 }, { km: 7, slope: null }, { km: 9, slope: 10 }]
+};
+var ASPECT = { samples: [], sections: [{ fromKm: 0, toKm: 5 }, { fromKm: 5, toKm: 10 }] };
+for (var k = 0; k <= 20; k++) ASPECT.samples.push({ km: k / 2, lat: 47, lon: 11, slope: 30, azimuthDeg: k < 10 ? 180 : 0, flat: false });
+var SUN = sunFromAspect(ASPECT, { date: '2026-12-12', time: '12:00' });
+var TT = createTourTime({ samples: [{ km: 0, ele: 1000 }, { km: 5, ele: 1500 }, { km: 10, ele: 1000 }], date: '2026-12-12', startTime: '08:00' });
+
+function all(opts) {
+  return F.collectFindings({ context: CONTEXT, avalanche: { state: 'ready', result: { segments: [seg()], uncovered: [] } }, weather: { state: 'done', results: WX }, slope: SLOPE, sun: SUN }, opts);
+}
+
+test('Vorbedingung: Tourzeit und Sonne sind gültig', function () { yes(TT.ok, TT.error); yes(SUN.ok, SUN.error); });
+
+test('jeder Adapter liefert gültige Befunde (Schema, Modul, Stufe, Quelle mit Stand)', function () {
+  var list = all({ tourTime: TT }), modules = {};
+  yes(list.length >= 7, String(list.length));
+  list.forEach(function (f) { eq(F.validateFinding(f), []); eq(f.schema, 'mountain-radar/finding/1'); eq(f.severity, 'info'); modules[f.module] = true; });
+  eq(Object.keys(modules).sort(), ['avalanche', 'closure', 'protected_area', 'sun', 'terrain', 'weather']);
+  var ids = list.map(function (f) { return f.id; });
+  eq(new Set(ids).size, ids.length);
+});
+
+test('Schutzgebiet über mehrere Teilstrecken: ein Befund mit Teilstrecken, Rahmen von der ersten bis zur letzten', function () {
+  var f = F.contextFindings(CONTEXT, {}).filter(function (x) { return x.module === 'protected_area'; })[0];
+  eq(f.ranges, [[2.4, 4], [6, 8.5]]); eq(f.fromKm, 2.4); eq(f.toKm, 8.5);
+  eq(f.source.name, 'Digitize the Planet e.V.'); eq(f.source.stand, F.NO_STAND);
+  eq(F.contextFindings(CONTEXT, {}).filter(function (x) { return x.module === 'closure'; })[0].source.stand, '05.12.2026, 06:51');
+});
+
+test('nicht bereite Quellen ergeben keine Befunde', function () {
+  eq(F.contextFindings({ protectedAreas: { state: 'pending', entries: [] }, closures: { state: 'failed', entries: [] } }, {}), []);
+  eq(F.collectFindings(null, {}), []);
+  eq(F.collectFindings({ avalanche: { state: 'loading', result: null }, weather: { state: 'idle', results: null } }, {}), []);
+  eq(F.weatherFindings(WX, {}).length, 1);
+});
+
+test('Zeitbezug: Uhrzeit aus der Tourzeit bei fromKm und toKm, ohne Tourzeit null', function () {
+  var f = F.avalancheFindings({ segments: [seg()] }, { tourTime: TT })[0];
+  eq(f.fromTime, TT.etaAt(1).ms); eq(f.toTime, TT.etaAt(3.5).ms);
+  yes(f.toTime > f.fromTime && f.fromTime > TT.startMs);
+  var g = F.avalancheFindings({ segments: [seg()] }, {})[0];
+  eq([g.fromTime, g.toTime], [null, null]);
+  eq(F.validateFinding(g), []);
+  var w = F.weatherFindings(WX, { tourTime: TT })[0];
+  eq(w.fromTime, w.toTime); eq(w.fromTime, TT.startMs);
+});
+
+test('Befund außerhalb der Strecke der Tourzeit: Zeiten null', function () {
+  var f = F.avalancheFindings({ segments: [seg({ fromKm: 11, toKm: 12 })] }, { tourTime: TT })[0];
+  eq([f.fromTime, f.toTime], [null, null]);
+  eq(F.timeAt(null, 3), null); eq(F.timeAt(TT, null), null); eq(F.timeAt(TT, NaN), null);
+});
+
+test('Zeittext in der Ortszeit', function () {
+  var f = F.avalancheFindings({ segments: [seg()] }, { tourTime: TT })[0];
+  var t = F.timeText(f, TT.localTime);
+  yes(/^etwa \d\d:\d\d bis \d\d:\d\d$/.test(t), t);
+  eq(F.timeText(F.avalancheFindings({ segments: [seg()] }, {})[0], TT.localTime), '');
+});
+
+test('Lawinenlage: Stufe, Grundlage, Probleme, Stand und Regionalhinweis; ohne Bericht keine Stufe', function () {
+  var f = F.avalancheFindings({ segments: [seg()] }, {})[0];
+  eq(f.facts[0].value, 2); yes(/Stufe 2/.test(f.facts[0].text));
+  yes(f.facts.some(function (x) { return /Lawinenprobleme/.test(x.text); }));
+  yes(/^\p{L}+\., 05\.12\.2026, \d\d:\d\d Uhr$/u.test(f.source.stand), f.source.stand);
+  yes(/Regionalbericht/.test(f.limits));
+  var none = F.avalancheFindings({ segments: [seg({ level: null, reason: 'none', publishedAt: null })] }, {})[0];
+  eq(none.facts[0].value, null); eq(none.source.stand, 'kein aktueller Bericht');
+  yes(/Kein aktueller Lagebericht/.test(none.facts[0].text));
+});
+
+test('Wetter: nur Stützpunkte mit Wetter, Werte mit Einheit, fehlende Höhe ist null', function () {
+  var list = F.weatherFindings(WX, {});
+  eq(list.length, 1);
+  var f = list[0], t = f.facts.filter(function (x) { return x.label === 'Temperatur'; })[0];
+  eq([t.value, t.unit], [4.4, '°C']);
+  eq(f.facts.filter(function (x) { return x.label === 'Nullgradgrenze'; })[0].value, 2600);
+  var noEle = F.weatherFindings([Object.assign({}, WX[0], { point: Object.assign({}, WX[0].point, { ele: null }) })], {})[0];
+  eq(noEle.facts.filter(function (x) { return x.label === 'Höhe der Route hier'; })[0].value, null);
+});
+
+test('Steigung: nur Stücke ab 30° und unbekannte Stücke; unter 30° kein Befund, unbekannt nie als flach', function () {
+  var list = F.terrainFindings(SLOPE, {});
+  eq(list.map(function (f) { return [f.fromKm, f.toKm]; }), [[4, 6], [6, 8]]);
+  eq(list[0].facts[0].value, 38);
+  eq(list[1].facts[0].value, null); yes(/Kein Wert/.test(list[1].facts[0].text));
+  yes(/Höhenmodell/.test(list[0].source.name) || /Copernicus/.test(list[0].source.name));
+});
+
+test('Sonne: je Streckenstück gleichen Zustands ein Befund mit Quelle und Grenzen', function () {
+  var list = F.sunFindings(SUN, {});
+  yes(list.length >= 2, String(list.length));
+  list.forEach(function (f) { yes(f.facts.length > 0); yes(/Eigenschatten/.test(f.limits)); yes(/2026/.test(f.source.stand)); });
+  eq(F.sunFindings({ ok: false }, {}), []);
+});
+
+test('Spuren: lane ist null, bis es Spuren gibt; Stufen nur info', function () {
+  all({}).forEach(function (f) { eq(f.lane, null); eq(f.severity, 'info'); });
+});
+
+test('validateFinding erkennt Verstöße', function () {
+  var f = F.avalancheFindings({ segments: [seg()] }, { tourTime: TT })[0];
+  yes(F.validateFinding(Object.assign({}, f, { module: 'x' })).indexOf('module') >= 0);
+  yes(F.validateFinding(Object.assign({}, f, { severity: 3 })).indexOf('severity') >= 0);
+  yes(F.validateFinding(Object.assign({}, f, { toKm: 0 })).indexOf('Kilometerbereich') >= 0);
+  yes(F.validateFinding(Object.assign({}, f, { toTime: null })).indexOf('Zeiten nur zusammen') >= 0);
+  yes(F.validateFinding(Object.assign({}, f, { fromTime: f.toTime + 1 })).indexOf('Zeitbereich') >= 0);
+  yes(F.validateFinding(Object.assign({}, f, { title: 'Hier ist es sicher' })).some(function (x) { return /Bewertungswort/.test(x); }));
+  yes(F.validateFinding(Object.assign({}, f, { source: { name: 'x', url: null, stand: '' } })).indexOf('source') >= 0);
+  eq(F.validateFinding(null), ['kein Objekt']);
+});
+
+test('Bewertungswörter: Wortlistentest über alle Adapter, ganze Wörter', function () {
+  all({ tourTime: TT }).forEach(function (f) { eq(F.bannedWords([f.title, f.explanation, f.limits].concat(f.facts.map(function (x) { return x.text; })).join(' ')), []); });
+  eq(F.bannedWords('Unsicher ist kein Treffer, sicher schon'), ['sicher']);
+  eq(F.bannedWords('Wir empfehlen das'), ['empfehlen']);
+});
+
+test('Befund-Zusammenfassung wird aus den Befunden gespeist und bleibt gleich', function () {
+  var s = buildSummary({ context: CONTEXT, avalanche: { state: 'ready', result: { segments: [seg()], uncovered: [] } }, weather: { state: 'done', results: WX } });
+  eq(s.groups.map(function (g) { return g.id; }), ['protectedAreas', 'closures', 'avalanche', 'weather']);
+  var area = s.groups[0].entries[0];
+  eq(area.range, 'km 2,4–4,0; km 6,0–8,5'); eq(area.stand, 'Stand: keine Zeitangabe in den Daten'); eq(area.facts, ['Naturschutzgebiet']);
+  var wx = s.groups[3].entries[0];
+  eq(wx.range, 'bei km 0,0'); eq(wx.facts.length, 2); yes(/^Bedeckt · 4 °C/.test(wx.facts[0]) && /Wind \/ Böen 12 \/ 30 km\/h$/.test(wx.facts[0]), wx.facts[0]);
+  yes(/^Nullgradgrenze 2\.600 m · Höhe der Route hier 1\.000 m$/.test(wx.facts[1]), wx.facts[1]);
+  yes(/^Stand: \p{L}+\., 05\.12\.2026, \d\d:\d\d Uhr$/u.test(s.groups[2].entries[0].stand), s.groups[2].entries[0].stand);
+  eq(s.count, 4);
+});
+
+var passed = results.filter(function (r) { return r.ok; }).length;
+document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+</script>
