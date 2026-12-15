@@ -6,10 +6,10 @@
 // (rund 1 km); nur diese gerundeten Punkte gehen an Open-Meteo, nie der Streckenverlauf, und alle Punkte einer Route in einer Abfrage
 // (beim GeoSphere-Modell folgt eine zweite Abfrage derselben Punkte nur für die Nullgradgrenze, siehe weather_api.js).
 // Zwischenspeicher: je gerundetem Punkt und Stunde (UTC), höchstens CACHE_MAX Einträge, nur für diese Sitzung (kein Speichern im Browser).
-// Es gibt nur "jetzt" und die Tageswerte; Prognosen für eine Startzeit sind ein späteres Paket.
+// "Jetzt" und die Tageswerte (loadRouteWeather); mit Tourzeit stündliche Reihen für den Tourtag (loadRouteWeatherHourly, TV-4).
 
 import { pointAtKm } from './geo.js';
-import { fetchForecasts } from './weather_api.js';
+import { fetchForecasts, fetchHourly } from './weather_api.js';
 
 export const MAX_POINTS = 6;
 export const TARGET_SPACING_KM = 6;
@@ -87,6 +87,42 @@ export async function loadRouteWeather(points, deps) {
         while (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
       } else {
         r.error = 'Antwort ohne aktuelle Werte';
+      }
+    });
+  } catch (err) {
+    missing.forEach(function (r) { r.error = String(err && err.message || err); });
+  }
+  return result;
+}
+
+// ---------- Stündliche Reihen zur Tourzeit (TV-4) ----------
+// Ein Abruf je Tour: dieselben gerundeten Stützpunkte, Tage der Tour (start_date bis end_date). Zwischenspeicher je Punkt, Tage und Stunde (UTC), eigener Speicher
+// neben dem für „jetzt“. Ergebnis je Stützpunkt: { point, state: 'ok' | 'failed', hourly | null, cached, error | null }. Wirft nie.
+// deps: { fetchFn, now (Millisekunden) }.
+var hourlyCache = new Map();
+export function clearHourlyCache() { hourlyCache.clear(); }
+export function hourlyCacheSize() { return hourlyCache.size; }
+
+export async function loadRouteWeatherHourly(points, startDate, endDate, deps) {
+  deps = deps || {};
+  var now = deps.now != null ? deps.now : Date.now();
+  function hkey(p) { return cacheKey(p, now) + '|' + startDate + '..' + endDate; }
+  var result = points.map(function (p) {
+    var hit = hourlyCache.get(hkey(p));
+    return { point: p, state: hit ? 'ok' : 'failed', hourly: hit || null, cached: !!hit, error: hit ? null : 'pending' };
+  });
+  var missing = result.filter(function (r) { return r.error === 'pending'; });
+  if (!missing.length) return result;
+  try {
+    var list = await fetchHourly(missing.map(function (r) { return r.point; }), startDate, endDate, { fetchFn: deps.fetchFn });
+    missing.forEach(function (r, i) {
+      if (list[i]) {
+        list[i].nowMs = now;
+        r.state = 'ok'; r.hourly = list[i]; r.error = null;
+        hourlyCache.set(hkey(r.point), list[i]);
+        while (hourlyCache.size > CACHE_MAX) hourlyCache.delete(hourlyCache.keys().next().value);
+      } else {
+        r.error = 'Antwort ohne Stundenwerte';
       }
     });
   } catch (err) {

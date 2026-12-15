@@ -158,11 +158,12 @@ export function weatherFindings(results, opts) {
     if (rows['Wind / Böen']) facts.push(fact('Wind / Böen', null, 'km/h', 'Wind / Böen ' + rows['Wind / Böen'], 0));
     if (rows['Nullgradgrenze']) facts.push(fact('Nullgradgrenze', num(f.freezingLevel) ? Math.round(f.freezingLevel / 10) * 10 : null, 'm', 'Nullgradgrenze ' + rows['Nullgradgrenze'], 1));
     if (rows['Höhe der Route hier']) facts.push(fact('Höhe der Route hier', num(p.ele) ? Math.round(p.ele) : null, 'm', 'Höhe der Route hier ' + rows['Höhe der Route hier'], 1));
-    var st = weatherStatus(f.time);
+    var hourly = f.hourMs != null, st = weatherStatus(f.time);
     out.push(makeFinding({
       id: 'weather:' + p.role + ':' + km3(p.km), module: 'weather', fromKm: p.km, toKm: p.km, title: ROLE_LABELS[p.role] || 'Punkt',
-      explanation: 'Wetterwerte des Modells am Stützpunkt der Route.', facts: facts, evidence: { role: p.role, lat: p.lat, lon: p.lon, modelTime: f.time || null },
-      source: { name: SOURCE_NAMES.weather, url: SOURCE_URLS.weather, stand: st.text.indexOf('Stand') === 0 ? st.text.slice(6) + ' (Ortszeit)' : 'nicht angegeben' }
+      explanation: hourly ? 'Wetterwerte des Modells am Stützpunkt der Route zur angenommenen Uhrzeit der Tourzeit.' : 'Wetterwerte des Modells am Stützpunkt der Route.',
+      facts: facts, evidence: { role: p.role, lat: p.lat, lon: p.lon, modelTime: f.time || null },
+      source: { name: SOURCE_NAMES.weather, url: SOURCE_URLS.weather, stand: hourly ? 'Modellwerte zur Uhrzeit der Tourzeit (Annahme)' : st.text.indexOf('Stand') === 0 ? st.text.slice(6) + ' (Ortszeit)' : 'nicht angegeben' }
     }, opts));
   });
   return out;

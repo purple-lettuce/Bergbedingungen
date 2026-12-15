@@ -240,7 +240,7 @@ Mess- und Spike-Seiten sind nicht Teil der Anwendung.
 | `route_overlay.js` | Schnitt Route × Geometrien: Abschnitte von km bis km für Polygone, Linien und Punkte |
 | `route_context.js`, `route_context_logic.js`, `route_sources.js` | „Entlang der Route“: Liste, Popup-Sprung, Hervorhebung; neutrale Texte; Anmeldestelle der geladenen Daten |
 | `route_avalanche.js`, `route_avalanche_logic.js`, `route_avalanche_view.js` | Lawinenlage entlang der Route: Region und Stufe je Abschnitt in der Höhe der Route; Texte und Zusammenfassung; Anzeige |
-| `route_weather.js`, `route_weather_logic.js`, `route_weather_view.js` | Wetter entlang der Route: Stützpunkte, gerundeter Abruf und Zwischenspeicher; Texte; Anzeige auf Knopfdruck |
+| `route_weather.js`, `route_weather_logic.js`, `route_weather_hourly_logic.js`, `route_weather_view.js` | Wetter entlang der Route: Stützpunkte, gerundeter Abruf und Zwischenspeicher; Texte; stündliches Wetter zur Tourzeit (Stützpunkte, Datenfenster, Wert zur Uhrzeit und am Kilometer); Anzeige auf Knopfdruck |
 | `route_slope_logic.js`, `route_slope_view_logic.js`, `route_slope_view.js` | Steigung entlang der Route: Hangneigung je Probe aus dem Höhenmodell; Klassen, Abschnitte, Band; Anzeige auf Knopfdruck |
 | `route_aspect_logic.js` | Exposition entlang der Route (Falllinie aus dem Höhenmodell); Grundlage für Sonne und Schatten, ohne eigene Anzeige |
 | `route_grid_logic.js`, `route_grid.js` | Gemeinsames Streckenraster (TV-3): ein Höhenabruf je Route für Steigung, Sonne und das Profil ohne Dateihöhen; Kennung der Route, Spalten, Zwischenspeicher |

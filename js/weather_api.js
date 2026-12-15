@@ -122,6 +122,94 @@ export async function fetchForecasts(points, opts) {
   return list.map(function (d) { if (d) { d.source = 'open-meteo'; d.freezingSource = d.freezingLevel == null ? null : 'open-meteo'; if (why) d.fallback = why; } return d; });
 }
 
+// ---------- Stündliche Reihen für den Tourtag (TV-4) ----------
+// Zeiten als Unix-Sekunden (`timeformat=unixtime`), damit keine Ortszeit geparst werden muss; `timezone=Europe/Vienna` bestimmt nur die Tagesgrenzen von start_date und end_date.
+// Gemessen am 11.12.2026: Das GeoSphere-Modell liefert die Felder bis auf `uv_index`, `uv_index_clear_sky` und `freezing_level_height` (leer); diese drei kommen deshalb in
+// einer zweiten Abfrage vom Standardmodell (dieselben gerundeten Punkte). `snowfall_height` gibt es nur beim GeoSphere-Modell und nur in den ersten Stunden (C-LAEF).
+export const HOURLY_TIME_ZONE = 'Europe/Vienna';
+// Schlüssel der Antwort -> Name im Ergebnis; kind: 'instant' (Momentanwert zur Stunde), 'preceding' (Summe, Mittel oder Maximum der vorangehenden Stunde), 'step' (Kategorie, nicht interpolierbar)
+export const HOURLY_FIELDS = {
+  temperature_2m: { key: 'temperature', kind: 'instant' }, apparent_temperature: { key: 'apparent', kind: 'instant' },
+  precipitation: { key: 'precipitation', kind: 'preceding' }, snowfall: { key: 'snowfall', kind: 'preceding' },
+  cloud_cover: { key: 'cloud', kind: 'instant' }, cloud_cover_low: { key: 'cloudLow', kind: 'instant' },
+  wind_speed_10m: { key: 'wind', kind: 'instant' }, wind_gusts_10m: { key: 'gust', kind: 'preceding' },
+  weather_code: { key: 'code', kind: 'step' },
+  direct_normal_irradiance: { key: 'directNormal', kind: 'preceding' }, diffuse_radiation: { key: 'diffuse', kind: 'preceding' }, shortwave_radiation: { key: 'shortwave', kind: 'preceding' },
+  uv_index: { key: 'uv', kind: 'instant' }, uv_index_clear_sky: { key: 'uvClear', kind: 'instant' }, is_day: { key: 'isDay', kind: 'step' },
+  freezing_level_height: { key: 'freezingLevel', kind: 'instant' }, snowfall_height: { key: 'snowfallLevel', kind: 'instant' }
+};
+var MAIN_FIELDS = ['temperature_2m', 'apparent_temperature', 'precipitation', 'snowfall', 'cloud_cover', 'cloud_cover_low', 'wind_speed_10m', 'wind_gusts_10m', 'weather_code',
+  'direct_normal_irradiance', 'diffuse_radiation', 'shortwave_radiation', 'is_day'];
+var STANDARD_ONLY = ['freezing_level_height', 'uv_index', 'uv_index_clear_sky'];
+function hourlyQuery(points, startDate, endDate, fields, model) {
+  return FORECAST_URL + coordsQuery(points) + '&hourly=' + fields.join(',') + '&start_date=' + startDate + '&end_date=' + endDate +
+    '&wind_speed_unit=kmh&timezone=' + HOURLY_TIME_ZONE + '&timeformat=unixtime' + (model ? '&models=' + model : '');
+}
+// Hauptabfrage: mit Modell ohne die drei Felder des Standardmodells, aber mit Schneefallgrenze; ohne Modell alle Felder des Standardmodells.
+export function hourlyUrl(points, startDate, endDate, model) {
+  return hourlyQuery(points, startDate, endDate, model ? MAIN_FIELDS.concat(['snowfall_height']) : MAIN_FIELDS.concat(STANDARD_ONLY), model);
+}
+export function hourlyStandardUrl(points, startDate, endDate) { return hourlyQuery(points, startDate, endDate, STANDARD_ONLY, null); }
+
+// Antwort eines Orts -> { times: [UTC-ms], series: { temperature: [..], ... }, elevation } oder null. Fehlende Werte sind null, nie 0.
+export function parseHourly(d) {
+  var h = d && d.hourly;
+  if (!h || !Array.isArray(h.time) || !h.time.length) return null;
+  var times = h.time.map(function (t) { return typeof t === 'number' && isFinite(t) ? t * 1000 : null; });
+  if (times.some(function (t) { return t == null; })) return null;
+  var series = {};
+  Object.keys(HOURLY_FIELDS).forEach(function (k) {
+    if (Array.isArray(h[k])) series[HOURLY_FIELDS[k].key] = times.map(function (_, i) { return num(h[k][i]); });
+  });
+  return { times: times, series: series, elevation: num(d.elevation) };
+}
+async function hourlyRequest(url, count, doFetch) {
+  var res = await doFetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  var body = await res.json();
+  var list = Array.isArray(body) ? body : [body];
+  if (list.length !== count) throw new Error('Antwort mit ' + list.length + ' statt ' + count + ' Orten');
+  return list.map(parseHourly);
+}
+// Stündliche Reihen für alle Orte und die Tage startDate bis endDate ('JJJJ-MM-TT'), eine Hauptabfrage (beim GeoSphere-Modell eine zweite für UV-Index und Nullgradgrenze
+// vom Standardmodell). Ergebnis je Ort in derselben Reihenfolge: Parse-Ergebnis plus `source` ('geosphere' | 'open-meteo'), `extraSource` ('open-meteo' | null) und `fallback`;
+// ein unbrauchbarer Ort ist null. Wirft bei Netz-, HTTP-Fehler oder falscher Anzahl der Hauptabfrage (nach einem Versuch ohne Modell). Die Zusatzabfrage wirft nie.
+// opts: { fetchFn, model (Standard automatisch nach Gebiet; null = Standardmodell) }.
+export async function fetchHourly(points, startDate, endDate, opts) {
+  opts = opts || {};
+  var doFetch = opts.fetchFn || fetch;
+  var model = opts.model === undefined ? modelFor(points) : opts.model;
+  var list = null, why = '';
+  if (model) {
+    try { list = await hourlyRequest(hourlyUrl(points, startDate, endDate, model), points.length, doFetch); } catch (e) { why = String(e && e.message || e); }
+    if (list && !list.some(Boolean)) { list = null; why = 'Antwort ohne Stundenwerte'; }
+  }
+  if (!list) {
+    list = await hourlyRequest(hourlyUrl(points, startDate, endDate, null), points.length, doFetch);
+    return list.map(function (d) {
+      if (d) { d.source = 'open-meteo'; d.extraSource = 'open-meteo'; if (why) d.fallback = why; }
+      return d;
+    });
+  }
+  var extra = null;
+  try { extra = await hourlyRequest(hourlyStandardUrl(points, startDate, endDate), points.length, doFetch); } catch (e) { extra = null; }
+  return list.map(function (d, i) {
+    if (!d) return d;
+    d.source = 'geosphere'; d.extraSource = null;
+    var x = extra && extra[i];
+    if (x) {
+      // nur Stunden übernehmen, die in beiden Antworten stehen (gleicher Tag, gleiche Reihenfolge); sonst bleibt der Wert null
+      STANDARD_ONLY.forEach(function (k) {
+        var key = HOURLY_FIELDS[k].key;
+        if (!x.series[key]) return;
+        d.series[key] = d.times.map(function (t) { var j = x.times.indexOf(t); return j >= 0 ? x.series[key][j] : null; });
+        if (d.series[key].some(function (v) { return v != null; })) d.extraSource = 'open-meteo';
+      });
+    }
+    return d;
+  });
+}
+
 // Quellenzeile für Karte und Popup. source: 'geosphere' | 'open-meteo'
 export function weatherSourceText(source, fallback) {
   if (source === 'geosphere') return 'GeoSphere Austria (C-LAEF, 1 km) über Open-Meteo';
