@@ -61,6 +61,14 @@ async function check(w, h, label, floating) {
   ok(t + 'mit Route: „Andere GPX laden“, „Route entfernen“, „Auf diesem Gerät speichern“ im Menü', load.textContent === 'Andere GPX laden' && !clear.hidden && !save.hidden && bar.contains(clear) && bar.contains(save), load.textContent);
   ok(t + 'mit Route: Routendetails stehen im Routenmenü, sichtbar mit Name, Statistik und Höhenprofil', bar.contains(details) && win.getComputedStyle(details).display !== 'none' && /Testroute/.test(d.getElementById('route-info').textContent) && !d.getElementById('route-profile').hidden && d.getElementById('route-profile').querySelector('svg'));
   var h1 = bar.getBoundingClientRect().height;
+  var tour = d.getElementById('route-tour'), tourFields = tour && tour.querySelectorAll('input');
+  ok(t + 'mit Route: Block „Wann gehst du?“ (TV-2) steht sichtbar mit Datum, Startzeit und Tempo in den Routendetails', tour && bar.contains(tour) && !tour.hidden && /Wann gehst du\?/.test(tour.textContent) && tourFields.length === 6 && tour.querySelector('details') && tour.getBoundingClientRect().height > 40);
+  ok(t + 'Block „Wann gehst du?“ liegt unter dem Höhenprofil und über dem Block „Entlang der Route“', d.getElementById('route-profile').getBoundingClientRect().bottom <= tour.getBoundingClientRect().top + 1 && tour.getBoundingClientRect().bottom <= d.getElementById('route-context').getBoundingClientRect().top + 1);
+  var st = tour.querySelector('input[data-field="startTime"]');
+  st.value = '08:30'; st.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(300);
+  ok(t + 'Startzeit setzt die Tourzeit: abgeleitete Zeiten erscheinen, der Sonnenblock rechnet mit der Uhrzeit je Kilometer (feste Zeitwahl entfällt)', tour.querySelector('[data-row="end"]') && /\d\d:\d\d/.test(tour.querySelector('[data-row="end"]').textContent) && d.getElementById('route-sun').querySelector('[data-role="tour-note"]') && !d.getElementById('route-sun').querySelector('[data-role="tour-note"]').hidden && d.getElementById('route-sun').querySelector('.mr-sun__fields').hidden);
+  st.value = ''; st.dispatchEvent(new win.Event('change', { bubbles: true })); await wait(200);
+  ok(t + 'Startzeit löschen: Sonnenblock zeigt wieder die feste Zeitwahl', d.getElementById('route-sun').querySelector('[data-role="tour-note"]').hidden && !d.getElementById('route-sun').querySelector('.mr-sun__fields').hidden);
   // Vollbreiten-Panel (UX11): Größenwahl Minimieren und Halbe Höhe statt des Einzelknopfs; darunter blendet der Einzelknopf die Details aus und ein
   var hideBtn = floating ? d.querySelector('#route-size [data-size="min"]') : toggle, showBtn = floating ? d.querySelector('#route-size [data-size="half"]') : toggle;
   ok(t + 'Knopf blendet die Details aus und ein (aria-expanded, aria-controls, Beschriftung)', win.getComputedStyle(hideBtn).display !== 'none' && toggle.getAttribute('aria-controls') === 'route-details' && toggle.getAttribute('aria-expanded') === 'true');

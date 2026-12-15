@@ -7,8 +7,9 @@
 // - Nur der Eigenschatten: Pflichtfelder horizon: 'none' (ohne Fernschatten) und clouds: 'none' (ohne Bewölkung). "Sonnig" heißt hier: Die Sonne steht über dem
 //   Horizont und nicht hinter der Hangfläche. Es ist keine Aussage über Sonnenschein, Wetter, Wald oder Gebäude. Im Tal, im Winter und an Nordhängen ist die
 //   tatsächliche Besonnung oft kürzer.
-// - Zeitbezug (Entscheidung E17): Der Nutzer wählt Datum und eine Uhrzeit (time) oder ein Zeitfenster (from, to) in der Ortszeit der Zeitzone timeZone. Kein Gehzeitmodell:
-//   dieselbe Uhrzeit gilt für alle Abschnitte. Alternativ at (Date oder ms) für einen Zeitpunkt. Die Zeitzone ist Pflichtbestandteil des Ergebnisses (timeZone: Kennung,
+// - Zeitbezug (Entscheidung E17, ab TV-2 nur noch für die feste Uhrzeit): Der Nutzer wählt Datum und eine Uhrzeit (time) oder ein Zeitfenster (from, to) in der Ortszeit der Zeitzone timeZone. Ohne Tourzeit gibt es kein Gehzeitmodell:
+//   dieselbe Uhrzeit gilt für alle Abschnitte. Mit opts.etaAt (Tourzeit, E22, tour_time_logic.js) gilt je Probe die Uhrzeit ihres Kilometers; query nennt dann nur den Starttag (Datum, Startzeit; kind 'tour'),
+//   ein Zeitfenster gibt es dort nicht, und der Sonnentag für Besonnungszeiträume und Tageslänge ist der des Starttags. Alternativ at (Date oder ms) für einen Zeitpunkt. Die Zeitzone ist Pflichtbestandteil des Ergebnisses (timeZone: Kennung,
 //   Abstand zu UTC zum gewählten Zeitpunkt, Sommerzeit, ob sie angegeben oder die Voreinstellung ist). Ohne Angabe gilt DEFAULT_TIME_ZONE (Europe/Vienna): Aus Koordinaten
 //   lässt sich die Zeitzone ohne Zeitzonendatenbank nicht ableiten, die Anzeige muss sie deshalb neben der Zeitwahl nennen. Gerechnet wird in UTC; die Umrechnung
 //   der Ortszeit (Sommerzeit, Zeitumstellung) steht in localToUtc. Eine Ortszeit, die es bei der Umstellung nicht gibt (Lücke im Frühjahr), gilt mit dem Abstand vor
@@ -211,10 +212,11 @@ function analyzeSection(sec, last, samples, ctx) {
   inside.forEach(function (s) {
     var hang = { slope: s.slope, azimuthDeg: s.azimuthDeg, flat: s.flat };
     var day = validCoord(s.lat, s.lon) ? slopeSunDay(ctx.noonMs, s.lat, s.lon, hang) : null;
-    if (!day) { counts.unknown++; return; }
+    var eta = ctx.etaAt ? ctx.etaAt(s.km) : null;   // Tourzeit: je Probe die Uhrzeit des Kilometers
+    if (!day || (ctx.etaAt && !eta)) { counts.unknown++; return; }
     days.push(day);
-    if (ctx.q.kind === 'instant') {
-      var at = slopeSunAt(ctx.q.instantMs, s.lat, s.lon, hang);
+    if (ctx.q.kind !== 'window') {
+      var at = slopeSunAt(ctx.etaAt ? eta.ms : ctx.q.instantMs, s.lat, s.lon, hang);
       counts[at.reason === 'lit' ? 'sun' : at.reason === 'night' ? 'night' : 'shade']++;
     }
   });
@@ -230,7 +232,7 @@ function analyzeSection(sec, last, samples, ctx) {
   var shareOfDay = dayLen > 0 ? Math.min(1, duration / dayLen) : null;
 
   var state, window = null;
-  if (ctx.q.kind === 'instant') {
+  if (ctx.q.kind !== 'window') {
     var up = counts.sun + counts.shade;
     if (!enough) state = 'unknown';
     else if (counts.night * 2 >= known) state = 'night';
@@ -246,14 +248,23 @@ function analyzeSection(sec, last, samples, ctx) {
   return {
     fromKm: sec.fromKm, toKm: sec.toKm, lengthKm: sec.toKm - sec.fromKm,
     n: total, known: known, unknown: total - known, counts: counts, state: state,
-    sunShare: ctx.q.kind === 'instant' && counts.sun + counts.shade > 0 ? counts.sun / (counts.sun + counts.shade) : null,
+    sunShare: ctx.q.kind !== 'window' && counts.sun + counts.shade > 0 ? counts.sun / (counts.sun + counts.shade) : null,
     intervals: ivs.map(function (iv) { return { start: new Date(iv[0]), end: new Date(iv[1]), minutes: (iv[1] - iv[0]) / MIN_MS }; }),
     durationMinutes: enough ? duration : null, meanMinutes: meanMinutes, dayLengthMinutes: dayLen, shareOfDay: enough ? shareOfDay : null,
     dayClass: enough ? dayClassOf(duration, shareOfDay) : null,
     firstLight: first === null ? null : new Date(first), lastLight: lastMs === null ? null : new Date(lastMs),
     firstLightLocal: first === null ? null : localTimeText(first, ctx.q.tz), lastLightLocal: lastMs === null ? null : localTimeText(lastMs, ctx.q.tz),
-    window: window
+    window: window,
+    arrival: arrivalOf(sec, ctx)
   };
+}
+
+// Uhrzeiten (Annahme der Tourzeit) am Anfang und am Ende des Abschnitts; null ohne Tourzeit.
+function arrivalOf(sec, ctx) {
+  if (!ctx.etaAt) return null;
+  var a = ctx.etaAt(sec.fromKm), b = ctx.etaAt(sec.toKm);
+  if (!a || !b) return null;
+  return { fromMs: a.ms, toMs: b.ms, fromLocal: localTimeText(a.ms, ctx.q.tz), toLocal: localTimeText(b.ms, ctx.q.tz) };
 }
 
 // Aufeinanderfolgende Abschnitte mit gleichem Zustand zu Streckenstücken { state, fromKm, toKm, lengthKm, sections } zusammenfassen.
@@ -287,9 +298,12 @@ function referencePoint(samples) {
 //   runs [{ state, fromKm, toKm, lengthKm, sections }],
 //   summary { lengthKm, km { sun, shade, mixed, night, unknown }, samples, unknownSamples }
 // }
-export function sunFromAspect(aspect, query) {
+export function sunFromAspect(aspect, query, opts) {
   var q = parseQuery(query);
   if (!q.ok) return q;
+  var etaAt = opts && typeof opts.etaAt === 'function' ? opts.etaAt : null;
+  if (etaAt && q.kind !== 'instant') return error('Mit der Tourzeit gibt es kein Zeitfenster.');
+  if (etaAt) q.kind = 'tour';
   var samples = aspect && Array.isArray(aspect.samples) ? aspect.samples : [], secs = aspect && Array.isArray(aspect.sections) ? aspect.sections : [];
   var ref = referencePoint(samples), times = ref && sunTimes(q.noonMs, ref.lat, ref.lon);
   var day = null, sunUp = 0;
@@ -302,12 +316,12 @@ export function sunFromAspect(aspect, query) {
       sunriseLocal: rise === null ? null : localTimeText(rise, q.tz), sunsetLocal: set === null ? null : localTimeText(set, q.tz)
     };
   }
-  var ctx = { q: q, noonMs: q.noonMs, sunUpMinutes: sunUp };
+  var ctx = { q: q, noonMs: q.noonMs, sunUpMinutes: sunUp, etaAt: etaAt };
   var sections = secs.map(function (sec, i) { return analyzeSection(sec, i === secs.length - 1, samples, ctx); });
   var km = { sun: 0, shade: 0, mixed: 0, night: 0, unknown: 0 }, length = 0, unknownSamples = 0;
   sections.forEach(function (s) { km[s.state] += s.lengthKm; length += s.lengthKm; unknownSamples += s.unknown; });
   var qOut = { kind: q.kind, date: q.date, localStatus: q.localStatus };
-  if (q.kind === 'instant') { qOut.time = q.time; qOut.instant = new Date(q.instantMs); }
+  if (q.kind !== 'window') { qOut.time = q.time; qOut.instant = new Date(q.instantMs); }
   else { qOut.from = q.from; qOut.to = q.to; qOut.fromAt = new Date(q.fromMs); qOut.toAt = new Date(q.toMs); }
   return {
     ok: true, error: null, horizon: HORIZON, clouds: 'none', label: LABEL, method: METHOD_TEXT, thresholds: THRESHOLDS,
@@ -324,7 +338,7 @@ export async function routeSun(route, opts) {
   var o = opts || {}, q = parseQuery(o);
   if (!q.ok) return q;
   var aspect = o.aspect || await routeAspect(route, o);
-  var res = sunFromAspect(aspect, o);
+  var res = sunFromAspect(aspect, o, o);
   if (res.ok) res.aspect = aspect;
   return res;
 }

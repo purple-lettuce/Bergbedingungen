@@ -507,10 +507,17 @@ Je Probe aus `routeAspect` (Neigung, Azimut, flach; Proben alle 50 m, Fenster 60
 
 ### Zeitbezug (E17)
 
-- Der Nutzer wählt ein Datum und eine Uhrzeit oder ein Zeitfenster in der Ortszeit der Zeitzone. **Ein Zeitpunkt gilt für die ganze Route**; es gibt kein Gehzeitmodell. Zeiten aus der GPX-Datei werden nicht verwendet.
+- Der Nutzer wählt ein Datum und eine Uhrzeit oder ein Zeitfenster in der Ortszeit der Zeitzone. **Ohne Startzeit gilt ein Zeitpunkt für die ganze Route** (E17); es gibt dann kein Gehzeitmodell. Zeiten aus der GPX-Datei werden nicht verwendet. **Mit Startzeit** in „Wann gehst du?“ (TV-2, E22) gilt der Abschnitt „Sonne zur Tourzeit“ unten; E17 gilt dann nur noch für die feste Uhrzeit und den Kartenlayer Sonne und Schatten Schweiz.
 - Ohne Angabe gilt `DEFAULT_TIME_ZONE` = Europe/Vienna und wird im Ergebnis als Voreinstellung gekennzeichnet (`timeZone.source: 'default'`). Aus Koordinaten lässt sich die Zeitzone ohne Zeitzonendatenbank nicht ableiten; deshalb steht die Zeitzone mit Abstand zu UTC und Sommer- oder Standardzeit neben der Zeitwahl.
 - Gerechnet wird in UTC (`localToUtc`). Eine Ortszeit, die es bei der Umstellung auf Sommerzeit nicht gibt, gilt mit dem Abstand vor der Umstellung (02:30 wird zu 03:30, `localStatus: 'gap'`); eine doppelte Ortszeit im Herbst gilt als die frühere (`'ambiguous'`). Die Anzeige nennt das.
 - Tag ist der Sonnentag, der den lokalen Mittag (12:00 Ortszeit) des gewählten Datums enthält. Voreinstellung der Zeitwahl: heutiges Datum, 12:00 Uhr bzw. Fenster 09:00 bis 15:00.
+
+### Sonne zur Tourzeit (TV-2)
+
+- Mit Startzeit rechnet `sunFromAspect(aspect, query, { etaAt })` den Zustand **je Probe zur Uhrzeit ihres Kilometers** (`etaAt` der Tourzeit, siehe „Tourzeit (TV-1)“) statt zu einem Zeitpunkt für die ganze Route. Der Abschnitt ist sonnig, gemischt, schattig oder Nacht nach denselben Schwellen wie bei der festen Uhrzeit (Anteil der besonnten Proben im Abschnitt). Ergebnis: `query.kind` ist `tour` mit Starttag und Startzeit, je Abschnitt `arrival` (Uhrzeit am Anfang und am Ende, Ortszeit, Annahme der Tourzeit).
+- Besonnungszeiträume, Tageslänge und Tagesklasse bleiben die des **Starttags** (Sonnentag um 12:00 Ortszeit des Datums). Eine Tour, die über Mitternacht läuft, rechnet den Zustand zur Uhrzeit des Kilometers, aber die Tageswerte weiter für den Starttag.
+- Ein Zeitfenster gibt es mit Tourzeit nicht. Hat ein Kilometer keine Uhrzeit (`etaAt` liefert `null`), ist die Probe unbekannt, nie schattig.
+- Eine Änderung von Datum, Startzeit oder Tempo rechnet aus dem vorhandenen Ergebnis der Exposition neu (`sunFromAspect`), ohne Abruf des Höhenmodells.
 
 ### Anzeige (RI15j)
 
@@ -528,6 +535,9 @@ Weitere feste Texte:
 
 > Die gewählte Uhrzeit gilt für die ganze Route, es gibt keine Gehzeitprognose. Zeiten aus der GPX-Datei werden nicht verwendet.
 
+> Je Abschnitt gilt die Uhrzeit, zu der die Tourzeit („Wann gehst du?“, Annahme des Nutzers, keine Prognose) den Kilometer erreicht. Wetter und Schneelage fließen nicht ein.
+
+> Die Uhrzeit je Kilometer kommt aus „Wann gehst du?“. Ohne Startzeit dort gilt die feste Uhrzeit oder das Zeitfenster.
 > Das heißt nicht, dass dort Sonne oder Schatten herrscht.
 
 Methodentext (`METHOD_TEXT` in `js/route_sun_logic.js`):
@@ -600,7 +610,7 @@ Die Anzeige der Besonnung galt dem Nutzer als unplausibel (07.12.2026). Gemessen
 
 ---
 
-## Tourzeit (TV-1)
+## Tourzeit (TV-1, TV-2)
 
 Die Tourzeit ordnet jedem Streckenkilometer eine Uhrzeit zu (`etaAt`) und jeder Uhrzeit einen Kilometer (`kmAt`). Modul `js/tour_time_logic.js`, reine Logik; die Höhenreihe kommt vom Aufrufer. **Es ist eine Annahme des Nutzers, keine Prognose** (E22): Persönliche Leistung, Wetter und Schneelage fließen nicht ein.
 
@@ -621,11 +631,18 @@ Die Tourzeit ordnet jedem Streckenkilometer eine Uhrzeit zu (`etaAt`) und jeder 
 
 Die Werte 4 km/h, 300 m/h im Aufstieg, 500 m/h im Abstieg und die Regel „größerer Anteil plus die Hälfte des kleineren“ entsprechen den üblichen Angaben der Wanderwege-Verbände (Schweizer Wanderwege, Alpenverein). **Ungeprüft:** Der Wortlaut von DIN 33466 wurde nicht eingesehen (Norm nicht frei zugänglich); die Werte sind Startwerte und im Feldtest (TV-18) zu prüfen. Sie sind einstellbar.
 
+### Eingabe „Wann gehst du?“ (TV-2)
+
+- Zustand in `js/tour_state.js`, nur für die Sitzung (nichts im Browserspeicher, E8): Datum (leer = heute in Ortszeit Wien), Startzeit, Tempo (die vier Werte von `DEFAULT_PACE`), Route. **Ohne Startzeit gibt es keine Tourzeit**; Sonne rechnet dann mit der festen Uhrzeit (E17), das Wetter mit „jetzt“. Datum, Startzeit und Tempo bleiben beim Wechsel der Route erhalten.
+- Tempo aufklappbar: horizontal (km/h), Aufstieg (m/h), Abstieg (m/h) und ein Gesamtfaktor; Zahlen mit Komma oder Punkt, nur Werte größer als 0 gelten, ein ungültiger Wert wird nicht übernommen und benannt. „Zurücksetzen“ stellt die Voreinstellung wieder her (Alpenverein: 4 km/h, 300 m/h, 500 m/h, Faktor 1).
+- Abgeleitete Zeiten (Ortszeit): Start, Ankunft am höchsten Punkt der Route (aus den Höhen der Routenpunkte, `etaAt` an dessen Kilometer; ohne Höhen entfällt die Zeile), Ende und Dauer. Die Höhen kommen aus den Punkten der Route (GPX oder Planung); ohne Höhen zählt für die Gehzeit nur der horizontale Anteil, der Hinweis steht im Block. Endet die Tour am Folgetag, nennt der Block das.
+
 ### Feste Texte
 
 - Annahme: „Annahme des Nutzers (Start 11:00, Tempo 4 km/h, 300 m/h Aufstieg, 500 m/h Abstieg), keine Prognose.“ (bei einem Faktor ungleich 1 und bei Pausen ergänzt: „, Faktor 1,5, 2 Pausen“).
 - Zeiten aus der Datei: „Zeiten aus der Datei (Aufzeichnung), keine Prognose.“
 - Ohne Höhen: „Ohne vollständige Höhen zählt für die Gehzeit nur der horizontale Anteil.“
+- Block „Wann gehst du?“: „Annahme, keine Prognose: Die Zeiten folgen aus Startzeit und Tempo. Persönliche Leistung, Wetter und Schneelage fließen nicht ein.“ (`NOTE`); ohne Startzeit: „Ohne Startzeit rechnen Sonne und Wetter mit ihrer festen Uhrzeit. Mit Startzeit gilt je Kilometer die Uhrzeit, zu der du ihn nach dieser Annahme erreichst.“ (`NO_START_TEXT`).
 
 ## Kartenlayer Hangneigung und Sonne und Schatten Schweiz (CT-3a, CT-3b)
 

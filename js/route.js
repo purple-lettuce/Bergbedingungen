@@ -22,9 +22,11 @@ import { canSave, makeMeta, storeErrorText, exportFileName } from './route_store
 import { createSaved } from './route_saved.js';
 import { initRouteContext, setRouteContext } from './route_context.js';
 import { initRouteAvalanche, setRouteAvalanche } from './route_avalanche_view.js';
-import { initRouteWeather, setRouteWeather } from './route_weather_view.js';
+import { initRouteWeather, setRouteWeather, setWeatherTourTime } from './route_weather_view.js';
 import { initRouteSlope, setRouteSlope } from './route_slope_view.js';
-import { initRouteSun, setRouteSun } from './route_sun_view.js';
+import { initRouteSun, setRouteSun, setSunTourTime } from './route_sun_view.js';
+import { tourState, setTourRoute } from './tour_state.js';
+import { initTourInput, setTourInputRoute } from './tour_input_view.js';
 import { onGrid } from './route_grid.js';
 import { sunStatus } from './route_sun_view_logic.js';
 import { sectionPath } from './route_context_logic.js';
@@ -166,6 +168,8 @@ function frame() { return new Promise(function (r) { requestAnimationFrame(funct
 // Blöcke der Routenansicht auf die aktuelle Route setzen (oder leeren).
 function applyBlocks(r) {
   setSummaryRoute(r);   // zuerst: die Blöcke melden ihre Ergebnisse an die Befund-Zusammenfassung (CT-2)
+  setTourRoute(r);      // Tourzeit vor den Blöcken, die sie lesen (Sonne, Wetter); das Ereignis 'change' reicht sie weiter
+  setTourInputRoute(r);
   setRouteContext(r);   // nach draw(): clearLayers entfernt die Hervorhebung der Abschnitte
   setRouteSlope(r);
   setRouteSun(r);
@@ -415,6 +419,11 @@ export function initRoute() {
   initRouteSummary(document.getElementById('route-summary'));
   initRouteAvalanche(document.getElementById('route-avalanche'));
   initRouteWeather(document.getElementById('route-weather'));
+  initTourInput(document.getElementById('route-tour'));
+  tourState.addEventListener('change', function (ev) {   // Tourzeit (TV-2): Sonne und Wetter rechnen mit der Uhrzeit je Kilometer
+    setSunTourTime(ev.detail.tourTime);
+    setWeatherTourTime(ev.detail.tourTime);
+  });
   profile = createProfile(document.getElementById('route-profile'), showPosition);
   initPlanner(document.getElementById('route-planner'), { onChange: onPlanChange, onFinish: onPlanFinish, onCancel: onPlanCancel });
   btnLoad.addEventListener('click', function () { fileInput.click(); });

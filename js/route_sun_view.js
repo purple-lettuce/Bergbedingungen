@@ -1,15 +1,16 @@
 // "Sonne und Schatten" (RI15j): Block in der Routenansicht mit Datum, Uhrzeit oder Zeitfenster, Zeitzone, Abschnittsliste (sonnig, gemischt, schattig, Nacht) und dem
 // dauerhaften Hinweis. Die Berechnung (RI15i) startet erst auf Knopfdruck: das gemeinsame Streckenraster (TV-3, route_grid.js) lädt Kacheln des Höhenmodells (viele Abrufe bei langen Routen). Danach ändern
-// Datum und Uhrzeit das Ergebnis sofort, ohne neuen Abruf (sunFromAspect). Das Ergebnis geht zusätzlich an das Höhenprofil (onResult), das es als schaltbares Band
+// Datum und Uhrzeit das Ergebnis sofort, ohne neuen Abruf (sunFromAspect). Mit gesetzter Tourzeit (TV-2, setSunTourTime) entfällt die eigene Zeitwahl: je Probe gilt die Uhrzeit des Kilometers (opts.etaAt). Das Ergebnis geht zusätzlich an das Höhenprofil (onResult), das es als schaltbares Band
 // zeigt. Zustand und Fehler gehen an die Datenstatus-Leiste (onStatus). Texte und Einteilung: route_sun_view_logic.js. Texte aus Daten gelangen nur über textContent in die Seite.
 
 import { elevationsAlong as demElevationsAlong } from './dem.js';
 import { getGrid } from './route_grid.js';
 import { sunFromAspect, parseQuery } from './route_sun_logic.js';
-import { TITLE, HINT, MODES, buildView, defaultInput, toQuery, timeZoneFor, timeZoneText } from './route_sun_view_logic.js';
+import { TITLE, HINT, MODES, TOUR_FIELDS_NOTE, buildView, defaultInput, toQuery, tourQuery, tourOptions, timeZoneFor, timeZoneText } from './route_sun_view_logic.js';
 
 var box = null, form = null, out = null, tzNote = null, route = null, token = 0, state = 'idle', aspect = null, result = null, input = null, bandOn = true, inputError = '';
 var onResult = null, onStatus = null, onSection = null, along = demElevationsAlong, clock = Date.now, uid = 0;
+var tourTime = null, seg = null, row = null, tourNote = null;
 var fields = {};
 
 function el(tag, cls, text) {
@@ -37,13 +38,22 @@ function readInput() {
 }
 
 function showFields() {
-  var w = input.mode === 'window';
+  var w = input.mode === 'window', tour = !!tourQuery(tourTime);
   fields.time.wrap.hidden = w;
   fields.from.wrap.hidden = !w;
   fields.to.wrap.hidden = !w;
+  seg.hidden = tour;
+  row.hidden = tour;
+  tourNote.hidden = !tour;
 }
 
-function updateZone() { tzNote.textContent = timeZoneText(timeZoneFor(input)); }
+// Anfrage und Optionen für sunFromAspect: mit gültiger Tourzeit Startzeitpunkt und Uhrzeit je Kilometer, sonst die Eingabe des Formulars.
+function request() {
+  var tq = tourQuery(tourTime);
+  return tq ? { query: tq, opts: tourOptions(tourTime) } : { query: toQuery(input), opts: null };
+}
+
+function updateZone() { tzNote.textContent = timeZoneText(tourTime && tourTime.ok ? tourTime.timeZone : timeZoneFor(input)); }
 
 function publish() {
   var shown = state === 'done' && result && result.ok && bandOn ? result : null;
@@ -58,7 +68,7 @@ function buildForm() {
   fields = {};
   form = el('div', 'mr-stack mr-gap-xs mr-sun__form');
   form.dataset.mode = 'sun-mode-' + (++uid);
-  var seg = el('div', 'mr-segment');
+  seg = el('div', 'mr-segment');
   seg.setAttribute('role', 'radiogroup');
   seg.setAttribute('aria-label', 'Uhrzeit oder Zeitfenster');
   MODES.forEach(function (m) {
@@ -67,13 +77,15 @@ function buildForm() {
     lab.append(r, t);
     seg.append(lab);
   });
-  var row = el('div', 'mr-sun__fields');
+  row = el('div', 'mr-sun__fields');
   row.append(field('Datum', 'date', input.date, 'date'), field('Uhrzeit', 'time', input.time, 'time'), field('Von', 'time', input.from, 'from'), field('Bis', 'time', input.to, 'to'));
+  tourNote = el('p', 'mr-text-sm mr-m-0', TOUR_FIELDS_NOTE);
+  tourNote.dataset.role = 'tour-note';
   tzNote = el('p', 'mr-text-muted mr-text-sm mr-m-0');
   tzNote.dataset.role = 'timezone';
   var hint = el('p', 'mr-text-sm mr-m-0 mr-sun__hint', HINT);
   hint.dataset.role = 'hint';
-  form.append(seg, row, tzNote, hint);
+  form.append(seg, row, tourNote, tzNote, hint);
   form.addEventListener('change', function () {
     readInput();
     showFields();
@@ -151,7 +163,8 @@ function render() {
 
 // Rechnet aus dem vorhandenen Ergebnis der Exposition (kein Abruf) für die aktuelle Eingabe.
 function recalc() {
-  result = sunFromAspect(aspect, toQuery(input));
+  var req = request();
+  result = sunFromAspect(aspect, req.query, req.opts);
   publish();
   status();
   render();
@@ -159,7 +172,7 @@ function recalc() {
 
 function compute() {
   if (!route || state === 'loading') return;
-  var q = parseQuery(toQuery(input));
+  var q = parseQuery(request().query);
   if (!q.ok) { inputError = q.error; render(); return; }   // ungültige Eingabe: kein Abruf
   inputError = '';
   var mine = ++token;
@@ -196,6 +209,16 @@ export function initRouteSun(container, opts) {
   onSection = o.onSection || null;
   if (typeof o.elevationsAlong === 'function') along = o.elevationsAlong;
   if (typeof o.now === 'function') clock = o.now;
+}
+
+// Tourzeit gesetzt (Ergebnis von createTourTime) oder null: ersetzt die feste Uhrzeit durch die Uhrzeit je Kilometer. Ein vorhandenes Ergebnis wird ohne Abruf neu gerechnet.
+export function setSunTourTime(t) {
+  tourTime = t && t.ok ? t : null;
+  if (!box || !route || !form) return;
+  showFields();
+  updateZone();
+  inputError = '';
+  if (state === 'done' && aspect) recalc(); else render();
 }
 
 // Neue Route (oder null ohne Route): verwirft das Ergebnis der vorigen Route und zeigt Zeitwahl und das Angebot zur Berechnung, es wird noch nichts abgerufen.
