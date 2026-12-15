@@ -369,6 +369,45 @@ test('Zeitzone im Ergebnis auch bei Zeitfenster; Fenster für die Route am Vormi
   eq([e.sections[0].window.share, w.sections[0].window.litMinutes], [1, 0]);
 });
 
+// ---- Tourzeit (TV-2): die Uhrzeit gilt je Kilometer (opts.etaAt) ----
+// Stand-in für tourTime.etaAt: lineare Uhrzeit, perHour Stunden je Kilometer ab startUtc.
+function etaLinear(startUtc, hoursPerKm) { return function (km) { return { ms: startUtc + km * hoursPerKm * 3600000, local: '' }; }; }
+var WALLS = function () { return aspectOf([EAST_WALL, WEST_WALL]); };   // Abschnitt 0: Ostwand (vormittags sonnig), Abschnitt 1: Westwand (nachmittags sonnig)
+function states(res) { return res.sections.map(function (s) { return s.state; }); }
+
+test('Tourzeit: der Zustand folgt der Uhrzeit des Kilometers (Ostwand am Vormittag, Westwand am Nachmittag), die feste Uhrzeit gibt dasselbe Bild für alle', function () {
+  var a = WALLS(), q = { date: WINTER, time: '09:00' };
+  eq(states(ok(R.sunFromAspect(a, { date: WINTER, time: '12:00' }))), ['sun', 'shade']);   // feste Uhrzeit 12:00: Ostwand noch sonnig, Westwand noch nicht
+  var tour = ok(R.sunFromAspect(a, q, { etaAt: etaLinear(utc(2026, 12, 21, 8, 0), 6) }));   // 09:00 am km 0, 6 h je km: Ostwand 09:00 bis 12:00, Westwand 12:00 bis 15:00
+  eq(states(tour), ['sun', 'sun']);
+  var late = ok(R.sunFromAspect(a, { date: WINTER, time: '14:00' }, { etaAt: etaLinear(utc(2026, 12, 21, 13, 0), 2) }));   // 14:00 am km 0, 2 h je km: Ostwand 14:00 bis 15:00, Westwand 15:00 bis 16:00
+  eq(states(late), ['shade', 'sun']);
+});
+
+test('Tourzeit: Ergebnis nennt kind tour, Starttag und Startzeit, je Abschnitt die Uhrzeiten (arrival) in Ortszeit; ohne Tourzeit ist arrival null', function () {
+  var a = WALLS(), tour = ok(R.sunFromAspect(a, { date: WINTER, time: '09:00' }, { etaAt: etaLinear(utc(2026, 12, 21, 8, 0), 6) }));
+  eq([tour.query.kind, tour.query.date, tour.query.time, tour.timeZone.offsetText], ['tour', WINTER, '09:00', 'UTC+01:00']);
+  eq([tour.sections[0].arrival.fromLocal, tour.sections[0].arrival.toLocal, tour.sections[1].arrival.fromLocal, tour.sections[1].arrival.toLocal], ['09:00', '12:00', '12:00', '15:00']);
+  eq(ok(R.sunFromAspect(a, { date: WINTER, time: '09:00' })).sections[0].arrival, null);
+});
+
+test('Tourzeit: Besonnungszeiträume und Tagesklasse bleiben die des Tages, nur der Zustand zur Uhrzeit ändert sich', function () {
+  var a = WALLS(), fixed = ok(R.sunFromAspect(a, { date: WINTER, time: '09:00' })), tour = ok(R.sunFromAspect(a, { date: WINTER, time: '09:00' }, { etaAt: etaLinear(utc(2026, 12, 21, 8, 0), 6) }));
+  eq(tour.sections.map(function (s) { return [s.durationMinutes, s.dayClass]; }), fixed.sections.map(function (s) { return [s.durationMinutes, s.dayClass]; }));
+});
+
+test('Tourzeit: ohne Uhrzeit für einen Kilometer (etaAt liefert null) ist der Abschnitt unbekannt, nie schattig; ein Zeitfenster gibt es mit Tourzeit nicht', function () {
+  var a = WALLS(), eta = function (km) { return km < 0.5 ? { ms: utc(2026, 12, 21, 8, 0), local: '' } : null; };
+  eq(states(ok(R.sunFromAspect(a, { date: WINTER, time: '09:00' }, { etaAt: eta }))), ['sun', 'unknown']);
+  eq(R.sunFromAspect(a, { date: WINTER, from: '09:00', to: '12:00' }, { etaAt: eta }).ok, false);
+});
+
+test('Tourzeit: routeSun reicht etaAt durch (ohne Höhenabruf mit aspect)', async function () {
+  var r = route2km(), first = await R.routeSun(r, { elevationsAlong: dem(tilt(30, 0)), date: WINTER, time: '12:00' });
+  var again = await R.routeSun(r, { aspect: first.aspect, date: WINTER, time: '09:00', etaAt: etaLinear(utc(2026, 12, 21, 8, 0), 1) });
+  eq([again.ok, again.query.kind, again.sections[0].arrival.fromLocal, again.sections[3].arrival.toLocal], [true, 'tour', '09:00', '11:00']);
+});
+
 test('Rechenzeit: eine 100-km-Route (2000 Proben, 200 Abschnitte, das Höchstmaß von routeAspect) rechnet aus fertigen Proben in wenigen Sekunden (großzügig geprüft: unter 10 Sekunden)', async function () {
   var r = route(201, LAT0, LON0, 500, 0), a = await routeAspectOnce(r);
   var t0 = Date.now(), res = ok(R.sunFromAspect(a, { date: SUMMER, time: '10:00' })), ms = Date.now() - t0;

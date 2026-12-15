@@ -571,6 +571,7 @@ footer { position: relative; display: flex; flex-wrap: wrap; align-items: center
   .mr-floating .mr-routebar--wide .mr-routebar__details > * { order: 3; min-width: 0; }
   .mr-floating .mr-routebar--wide .mr-routebar__details > div:not(.mr-routeprofile) { padding-top: var(--mr-space-md); border-top: 1px solid var(--mr-line); }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routeprofile { order: 1; grid-column: 1 / -1; }
+  .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-tour:not([hidden]) { order: 1; grid-column: 1 / -1; }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-routesummary:not([hidden]) { display: flex; order: 2; grid-column: 1 / -1; }
   .mr-floating .mr-routebar--wide .mr-routebar__details > .mr-planner:not([hidden]) { display: block; column-width: 320px; column-gap: var(--mr-space-xl); order: 0; grid-column: 1 / -1; padding-top: 0; border-top: 0; }   /* Tourenplaner (TP-1) zuoberst über die ganze Breite, Bedienelemente in Spalten nebeneinander (UX11) */
   .mr-floating .mr-planner > * { break-inside: avoid; margin: 0 0 var(--mr-space-sm); }
@@ -814,6 +815,13 @@ path.mr-route-sunmark { stroke: var(--mr-sunshade-mixed); stroke-width: 14px; st
 .mr-sun__fields { display: flex; flex-wrap: wrap; gap: var(--mr-space-sm) var(--mr-space-md); }
 .mr-sun__field { display: flex; flex-direction: column; gap: var(--mr-space-2xs); min-width: 0; }
 .mr-sun__field[hidden] { display: none; }
+.mr-sun__fields[hidden], .mr-segment[hidden] { display: none; }
+.mr-tour__pace > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--mr-link); }
+.mr-tour__pace > summary:focus-visible { outline: 2px solid var(--mr-link); outline-offset: 2px; }
+.mr-tour__pace[open] > summary { margin-bottom: var(--mr-space-xs); }
+.mr-tour__pace .mr-sun__field { flex: 1 1 8rem; }
+.mr-tour__pace input { width: 100%; box-sizing: border-box; }
+.mr-tour .mr-sun__field input, .mr-tour button { min-height: 44px; }
 .mr-sun__field input { min-height: calc(var(--mr-space-xl) + var(--mr-space-sm)); padding: var(--mr-space-xs) var(--mr-space-sm); border: 1px solid var(--mr-line); border-radius: var(--mr-radius-sm); background: var(--mr-surface); color: var(--mr-text); font: inherit; font-variant-numeric: tabular-nums; }
 .mr-sun__hint { padding-left: var(--mr-space-sm); border-left: 3px solid var(--mr-sunshade-mixed); }
 @media (pointer: coarse) { .mr-sun__field input { min-height: 44px; } }

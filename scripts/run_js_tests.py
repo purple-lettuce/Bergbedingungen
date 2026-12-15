@@ -71,6 +71,8 @@ PAGES = [
     "test_route_slope_view.html",
     "test_route_sun_logic.html",
     "test_route_sun_view.html",
+    "test_tour_state.html",
+    "test_tour_input_view.html",
     "test_slope_layer.html",
     "test_sun_layer.html",
     "test_gpx_write.html",

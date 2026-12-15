@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Zustand der Tourzeit (TV-2)</title>
+<pre id="result">läuft …</pre>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py --require-browser test_tour_state.html. Kein Netz. Geprüft werden Zustand, Ereignis 'change', Ableitung der Tourzeit,
+// Erhalt der Eingabe beim Routenwechsel, Zurücksetzen des Tempos und dass nichts im Browserspeicher landet (E8).
+import { tourState, getTourInput, getTourTime, setTourInput, resetPace, setTourRoute, todayText } from '../js/tour_state.js';
+import { DEFAULT_PACE } from '../js/tour_time_logic.js';
+import { createRoute } from '../js/route_model.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function ok(cond, msg) { if (!cond) throw new Error(msg || 'nicht erfüllt'); }
+
+var M = 6371008.8 * Math.PI / 180;
+// 4 km nach Norden, 100 Punkte, steigt um 600 m (ebene Gehzeit 1 h, Aufstieg 2 h: es zählt das Größere plus die Hälfte des Kleineren = 2,5 h)
+function route(withEle) {
+  var pts = [];
+  for (var i = 0; i < 101; i++) pts.push({ lat: 47 + i * 40 / M, lon: 11, ele: withEle ? 2000 + i * 6 : null, time: null });
+  var r = createRoute({ ok: true, tracks: [{ segments: [pts] }] });
+  if (!r.ok) throw new Error(r.error);
+  return r.route;
+}
+function events() { var log = []; tourState.addEventListener('change', function (ev) { log.push(ev.detail.tourTime); }); return log; }
+function reset() { setTourRoute(null); setTourInput({ date: null, startTime: '' }); resetPace(); }
+
+test('Ohne Route oder ohne Startzeit gibt es keine Tourzeit (null)', function () {
+  reset();
+  eq(getTourTime(), null);
+  setTourRoute(route(true)); eq(getTourTime(), null);
+  setTourInput({ date: '2026-12-21' }); eq(getTourTime(), null);
+});
+
+test('Mit Route, Datum und Startzeit entsteht die Tourzeit: etaAt, Ende und Hinweis „keine Prognose“', function () {
+  reset(); setTourRoute(route(true)); setTourInput({ date: '2026-12-21', startTime: '08:00' });
+  var t = getTourTime();
+  ok(t && t.ok, t && t.error);
+  eq(t.localTime(t.startMs), '08:00'); eq(t.localTime(t.etaAt(0).ms), '08:00');
+  eq(t.localTime(t.endMs), '10:30');
+  ok(/keine Prognose/.test(t.assumption));
+});
+
+test('Ereignis change bei jeder Änderung, mit der Tourzeit im Detail; Start löschen ergibt wieder null', function () {
+  reset(); setTourRoute(route(true));
+  var log = events(), n = log.length;
+  setTourInput({ date: '2026-12-21', startTime: '08:00' });
+  setTourInput({ pace: { paceFactor: 2 } });
+  ok(log.length === n + 2, 'Ereignisse: ' + (log.length - n));
+  eq(log[log.length - 1].pace.paceFactor, 2);
+  setTourInput({ startTime: '' });
+  eq(log[log.length - 1], null);
+});
+
+test('Tempo: eingestellte Werte wirken sofort (doppeltes Tempo: halbe Dauer), Zurücksetzen stellt die Voreinstellung wieder her', function () {
+  reset(); setTourRoute(route(true)); setTourInput({ date: '2026-12-21', startTime: '08:00' });
+  var base = getTourTime().durationMs;
+  setTourInput({ pace: { paceFactor: 2 } });
+  eq(Math.round(getTourTime().durationMs), Math.round(base / 2));
+  setTourInput({ pace: { horizontalKmh: 5, ascentMh: 400, descentMh: 600 } });
+  eq(getTourInput().pace, { horizontalKmh: 5, ascentMh: 400, descentMh: 600, paceFactor: 2 });
+  resetPace();
+  eq(getTourInput().pace, DEFAULT_PACE);
+  eq(getTourTime().durationMs, base);
+});
+
+test('Ungültiges Tempo ergibt { ok: false, error }, kein Absturz und keine erfundene Zeit', function () {
+  reset(); setTourRoute(route(true)); setTourInput({ date: '2026-12-21', startTime: '08:00' });
+  setTourInput({ pace: { ascentMh: 0 } });
+  var t = getTourTime(); eq(t.ok, false); ok(/Tempo ungültig/.test(t.error), t.error);
+  resetPace(); ok(getTourTime().ok);
+});
+
+test('Ungültige Startzeit oder ungültiges Datum ergibt { ok: false, error }', function () {
+  reset(); setTourRoute(route(true));
+  setTourInput({ date: '2026-12-21', startTime: '25:99' }); eq(getTourTime().ok, false);
+  setTourInput({ date: 'morgen', startTime: '08:00' }); eq(getTourTime().ok, false);
+});
+
+test('Routenwechsel behält Datum, Startzeit und Tempo und rechnet für die neue Route neu; ohne Route wieder null', function () {
+  reset(); setTourRoute(route(true)); setTourInput({ date: '2026-12-21', startTime: '08:00', pace: { paceFactor: 2 } });
+  var before = getTourTime().durationMs;
+  setTourRoute(route(false));   // ohne Höhen zählt nur der horizontale Anteil
+  var t = getTourTime();
+  ok(t.ok && t.verticalKnown === false && t.verticalNote, 'ohne Höhen keine Höhenmeter erfunden');
+  ok(t.durationMs !== before);
+  eq(getTourInput().startTime, '08:00'); eq(getTourInput().pace.paceFactor, 2);
+  setTourRoute(null); eq(getTourTime(), null);
+});
+
+test('Ohne Datum gilt heute (Ortszeit Wien); todayText formt JJJJ-MM-TT', function () {
+  eq(todayText(Date.UTC(2026, 11, 21, 23, 30)), '2026-12-22');   // 00:30 am nächsten Tag in Wien
+  eq(todayText(Date.UTC(2026, 6, 1, 10, 0)), '2026-07-01');
+  reset(); setTourRoute(route(true)); setTourInput({ date: null, startTime: '08:00' });
+  var t = getTourTime(); ok(t.ok); eq(t.localTime(t.startMs), '08:00');
+});
+
+test('Der Zustand schreibt nichts in den Browserspeicher (E8: nur Sitzung)', function () {
+  localStorage.clear(); sessionStorage.clear();
+  reset(); setTourRoute(route(true)); setTourInput({ date: '2026-12-21', startTime: '08:00', pace: { paceFactor: 2 } });
+  eq([localStorage.length, sessionStorage.length], [0, 0]);
+});
+
+test('getTourInput liefert eine Kopie: Änderungen daran wirken nicht auf den Zustand', function () {
+  reset(); var i = getTourInput(); i.pace.paceFactor = 9; i.startTime = 'x';
+  eq([getTourInput().pace.paceFactor, getTourInput().startTime], [1, '']);
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

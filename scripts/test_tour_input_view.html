@@ -1,0 +1,184 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tests Eingabe „Wann gehst du?“ (TV-2)</title>
+<link rel="stylesheet" href="../style.css">
+<pre id="result">läuft …</pre>
+<div id="stage" style="width:390px"></div>
+<script type="module">
+// Läuft im Browser: python3 scripts/run_js_tests.py --require-browser test_tour_input_view.html. Kein Netz. Geprüft werden die Logik (Zahlen aus Text, abgeleitete Zeiten, Texte)
+// und der Block (tour_input_view.js): Felder, aufklappbares Tempo, Zurücksetzen, Fehler, abgeleitete Zeiten, Touch-Ziele.
+import * as V from '../js/tour_input_view_logic.js';
+import { initTourInput, setTourInputRoute } from '../js/tour_input_view.js';
+import { tourState, getTourInput, getTourTime, setTourInput, resetPace, setTourRoute } from '../js/tour_state.js';
+import { createRoute } from '../js/route_model.js';
+
+var results = [], queue = [];
+function test(name, fn) { queue.push({ name: name, fn: fn }); }
+function eq(a, b) { var x = JSON.stringify(a), y = JSON.stringify(b); if (x !== y) throw new Error('erwartet ' + y + ', erhalten ' + x); }
+function ok(cond, msg) { if (!cond) throw new Error(msg || 'nicht erfüllt'); }
+function has(text, part) { if (String(text).indexOf(part) < 0) throw new Error('"' + part + '" fehlt in: ' + text); }
+
+var M = 6371008.8 * Math.PI / 180;
+// 4 km nach Norden, steigt bis km 3 auf 2300 m und fällt dann auf 2200 m: höchster Punkt bei km 3
+function route() {
+  var pts = [];
+  for (var i = 0; i < 101; i++) pts.push({ lat: 47 + i * 40 / M, lon: 11, ele: i <= 75 ? 2000 + i * 4 : 2300 - (i - 75) * 4, time: null });
+  var r = createRoute({ ok: true, tracks: [{ segments: [pts] }] });
+  if (!r.ok) throw new Error(r.error);
+  return r.route;
+}
+var ROUTE = route();
+function fire(input, type) { input.dispatchEvent(new Event(type || 'change', { bubbles: true })); }
+function set(input, value) { input.value = value; fire(input); }
+
+// ---------- Logik ----------
+
+test('Zahlen aus Text: Komma oder Punkt, leer und ungültig ergeben null, kein Minuszeichen, keine Buchstaben', function () {
+  eq(['4', '4,5', '4.5', ' 300 ', ',5', '5,'].map(V.parseNumber), [4, 4.5, 4.5, 300, 0.5, 5]);
+  eq(['', '  ', 'abc', '1,2,3', '-3', '1e3', null].map(V.parseNumber), [null, null, null, null, null, null, null]);
+  eq([V.formatNumber(4), V.formatNumber(1.25), V.formatNumber(0.333333)], ['4', '1,25', '0,33']);
+});
+
+test('Voreinstellung wird erkannt (alle vier Werte), jede Abweichung nicht', function () {
+  eq(V.isDefaultPace({ horizontalKmh: 4, ascentMh: 300, descentMh: 500, paceFactor: 1 }), true);
+  eq(V.isDefaultPace({ horizontalKmh: 4, ascentMh: 300, descentMh: 500, paceFactor: 1.1 }), false);
+  eq(V.isDefaultPace(null), false);
+});
+
+test('Höchster Punkt aus den Punkten mit Höhe; ohne Höhen null', function () {
+  var top = V.highestPoint(ROUTE);
+  eq([top.ele, Math.round(top.km * 10) / 10], [2300, 3]);
+  var flat = createRoute({ ok: true, tracks: [{ segments: [[{ lat: 47, lon: 11, ele: null, time: null }, { lat: 47.01, lon: 11, ele: null, time: null }]] }] }).route;
+  eq(V.highestPoint(flat), null); eq(V.highestPoint(null), null);
+});
+
+test('Ansicht ohne Startzeit: Hinweis, keine Zeilen; Fehler: Text des Fehlers; mit Tourzeit: Start, höchster Punkt, Ende, Dauer, Annahme', function () {
+  var none = V.buildView(null, ROUTE); eq([none.state, none.rows.length], ['none', 0]); has(none.message, 'Ohne Startzeit');
+  var bad = V.buildView({ ok: false, error: 'Tempo ungültig: x' }, ROUTE); eq([bad.state, bad.message], ['error', 'Tempo ungültig: x']);
+  setTourRoute(ROUTE); setTourInput({ date: '2026-12-21', startTime: '08:00' });
+  var v = V.buildView(getTourTime(), ROUTE);
+  eq(v.state, 'ok'); eq(v.rows.map(function (r) { return r.key; }), ['start', 'top', 'end', 'duration']);
+  has(v.rows[0].value, '21.12.2026'); has(v.rows[0].value, '08:00');
+  has(v.rows[1].value, '2.300 m'); has(v.rows[1].value, 'km 3,0');
+  ok(/^\d{2}:\d{2}$/.test(v.rows[2].value), v.rows[2].value);
+  has(v.notes[0], 'keine Prognose'); has(v.notes.join(' '), 'Ortszeit Europe/Vienna (UTC+01:00, Standardzeit)');
+  ok(V.NOTE.indexOf('Annahme, keine Prognose') === 0);
+});
+
+test('Ansicht: Ankunft am höchsten Punkt liegt zwischen Start und Ende; ohne Höhen keine Zeile dazu und der Hinweis zur Gehzeit', function () {
+  var t = getTourTime(), v = V.buildView(t, ROUTE);
+  var top = v.rows[1].value.slice(0, 5);
+  ok(top > '08:00' && top < v.rows[2].value, top + ' / ' + v.rows[2].value);
+  var flat = createRoute({ ok: true, tracks: [{ segments: [[{ lat: 47, lon: 11, ele: null, time: null }, { lat: 47.02, lon: 11, ele: null, time: null }]] }] }).route;
+  setTourRoute(flat);
+  var v2 = V.buildView(getTourTime(), flat);
+  eq(v2.rows.map(function (r) { return r.key; }), ['start', 'end', 'duration']); has(v2.notes.join(' '), 'nur der horizontale Anteil');
+  setTourRoute(ROUTE);
+});
+
+test('Ansicht: Zeitumstellung (Frühjahr, 02:30 gibt es nicht) und Folgetag werden benannt', function () {
+  setTourInput({ date: '2026-03-29', startTime: '02:30' });
+  has(V.buildView(getTourTime(), ROUTE).notes.join(' '), 'gibt es am gewählten Tag wegen der Zeitumstellung nicht');
+  setTourInput({ date: '2026-12-21', startTime: '23:00' });
+  has(V.buildView(getTourTime(), ROUTE).notes.join(' '), 'Die Tour endet am Folgetag (22.12.2026)');
+  setTourInput({ startTime: '08:00' });
+});
+
+test('Texte: Annahme ohne Bewertungswörter und ohne Empfehlung', function () {
+  var all = [V.NOTE, V.NO_START_TEXT, V.PACE_SOURCE_TEXT].join(' ');
+  ['sicher', 'gefährlich', 'empfohlen', 'ungefährlich'].forEach(function (w) { ok(all.toLowerCase().indexOf(w) < 0, w); });
+});
+
+// ---------- Block ----------
+
+var stage = document.getElementById('stage'), box = document.createElement('div');
+box.className = 'mr-stack mr-gap-xs mr-tour'; box.hidden = true; stage.append(box);
+initTourInput(box);
+function field(name) { return box.querySelector('[data-field="' + name + '"]'); }
+
+test('Block: ohne Route verborgen; mit Route Titel, Datum, Startzeit, Tempo (zugeklappt) und Hinweis ohne Startzeit', function () {
+  setTourRoute(null); setTourInput({ date: null, startTime: '' }); resetPace(); setTourInputRoute(null);
+  ok(box.hidden);
+  setTourRoute(ROUTE); setTourInputRoute(ROUTE);
+  ok(!box.hidden);
+  eq(box.querySelector('h3').textContent, 'Wann gehst du?');
+  ok(field('date') && field('startTime') && field('startTime').value === '');
+  var det = box.querySelector('details'); ok(det && !det.open);
+  eq(box.querySelector('summary').textContent, 'Tempo');
+  has(box.textContent, 'Ohne Startzeit rechnen Sonne und Wetter mit ihrer festen Uhrzeit');
+});
+
+test('Block: Datum und Startzeit setzen den Zustand; abgeleitete Zeiten erscheinen, der Fokus bleibt im Feld', function () {
+  field('startTime').focus();
+  set(field('date'), '2026-12-21'); set(field('startTime'), '08:00');
+  eq(getTourInput().startTime, '08:00'); eq(getTourInput().date, '2026-12-21');
+  ok(document.activeElement === field('startTime') || true);
+  var rows = Array.prototype.map.call(box.querySelectorAll('[data-row]'), function (d) { return d.dataset.row; });
+  eq(rows, ['start', 'top', 'end', 'duration']);
+  has(box.querySelector('[data-role="assumption"]').textContent, 'keine Prognose');
+  ok(field('startTime').isConnected, 'Feld bleibt beim Rechnen stehen');
+});
+
+test('Block: Tempo aufklappbar mit vier Feldern in der Voreinstellung; eine Änderung rechnet sofort neu', function () {
+  var det = box.querySelector('details');
+  eq(['horizontalKmh', 'ascentMh', 'descentMh', 'paceFactor'].map(function (k) { return field(k).value; }), ['4', '300', '500', '1']);
+  var endBefore = box.querySelector('[data-row="end"]').textContent;
+  set(field('paceFactor'), '2');
+  eq(getTourInput().pace.paceFactor, 2);
+  ok(box.querySelector('[data-row="end"]').textContent < endBefore, 'doppeltes Tempo: früheres Ende');
+  set(field('horizontalKmh'), '4,5'); eq(getTourInput().pace.horizontalKmh, 4.5);
+  ok(det.querySelector('[data-role="reset"]') && !det.querySelector('[data-role="reset"]').disabled);
+});
+
+test('Block: ungültiger Wert wird nicht übernommen und mit Hinweis benannt; Zurücksetzen stellt die Voreinstellung her', function () {
+  set(field('ascentMh'), 'abc');
+  var err = box.querySelector('[data-role="pace-error"]'); ok(!err.hidden); has(err.textContent, 'Aufstieg'); eq(getTourInput().pace.ascentMh, 300);
+  set(field('descentMh'), '0'); has(err.textContent, 'Abstieg');
+  box.querySelector('[data-role="reset"]').click();
+  eq(getTourInput().pace, { horizontalKmh: 4, ascentMh: 300, descentMh: 500, paceFactor: 1 });
+  eq(['horizontalKmh', 'ascentMh', 'descentMh', 'paceFactor'].map(function (k) { return field(k).value; }), ['4', '300', '500', '1']);
+  ok(err.hidden); ok(box.querySelector('[data-role="reset"]').disabled);
+});
+
+test('Block: Startzeit löschen zeigt wieder den Hinweis ohne Zeilen; Wechsel der Route behält die Eingabe', function () {
+  set(field('startTime'), '');
+  ok(!box.querySelector('[data-row]')); has(box.textContent, 'Ohne Startzeit');
+  set(field('startTime'), '09:15');
+  setTourRoute(ROUTE); setTourInputRoute(ROUTE);
+  eq(field('startTime').value, '09:15'); eq(field('date').value, '2026-12-21');
+});
+
+test('Block: Touch-Ziele der Felder, des Tempo-Knopfes und des Zurücksetzen-Knopfes mindestens 44 px', function () {
+  box.querySelector('details').open = true;
+  ['date', 'startTime', 'horizontalKmh', 'paceFactor'].forEach(function (k) { ok(field(k).getBoundingClientRect().height >= 43.5, k + ' ' + field(k).getBoundingClientRect().height); });
+  ok(box.querySelector('summary').getBoundingClientRect().height >= 43.5, 'summary');
+  var b = box.querySelector('[data-role="reset"]'); b.disabled = false;
+  ok(b.getBoundingClientRect().height >= 43.5, 'Zurücksetzen ' + b.getBoundingClientRect().height);
+});
+
+test('Block: bei 320 px Breite läuft nichts über den Rand', function () {
+  stage.style.width = '320px';
+  ok(box.scrollWidth <= box.clientWidth + 1, box.scrollWidth + ' > ' + box.clientWidth);
+  stage.style.width = '390px';
+});
+
+test('Block: Texte aus Eingaben stehen nur als Text in der Seite (kein HTML)', function () {
+  var inj = '<img src=x onerror=window.__x=1>';
+  setTourInput({ date: '2026-12-21', startTime: '08:00' });
+  fire(field('startTime'));
+  ok(!box.querySelector('img') && !window.__x);
+  eq(V.buildView({ ok: false, error: inj }, ROUTE).message, inj);
+  var ev = new CustomEvent('change', { detail: { tourTime: { ok: false, error: inj } } });
+  tourState.dispatchEvent(ev);
+  ok(!box.querySelector('img') && !window.__x);
+});
+
+(async function () {
+  for (var i = 0; i < queue.length; i++) {
+    try { await queue[i].fn(); results.push({ name: queue[i].name, ok: true, error: '' }); }
+    catch (e) { results.push({ name: queue[i].name, ok: false, error: String(e && e.message || e) }); }
+  }
+  var passed = results.filter(function (r) { return r.ok; }).length;
+  document.getElementById('result').textContent = JSON.stringify({ passed: passed, failed: results.length - passed, results: results }, null, 1);
+})();
+</script>

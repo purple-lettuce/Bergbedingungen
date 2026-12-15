@@ -16,6 +16,8 @@ export const HINT = 'Berechnete Hangbesonnung aus Sonnenstand und Gelände, nur 
 export const IDLE_TEXT = 'Welche Abschnitte der Route liegen an einem gewählten Tag zu einer Uhrzeit oder in einem Zeitfenster in der Sonne und welche im Schatten? Die Berechnung startet auf Knopfdruck.';
 export const PRIVACY_NOTE = 'Beim Berechnen lädt der Browser Kacheln des Höhenmodells (Copernicus GLO-30 über OpenTopography, ersatzweise AWS Terrain Tiles). Abgerufen wird nach Kachel, nicht nach Streckenverlauf; die GPX-Datei wird nicht übertragen. Datum und Uhrzeit lassen sich danach ohne neuen Abruf ändern.';
 export const TIME_NOTE = 'Die gewählte Uhrzeit gilt für die ganze Route, es gibt keine Gehzeitprognose. Zeiten aus der GPX-Datei werden nicht verwendet.';
+export const TOUR_NOTE = 'Je Abschnitt gilt die Uhrzeit, zu der die Tourzeit („Wann gehst du?“, Annahme des Nutzers, keine Prognose) den Kilometer erreicht. Wetter und Schneelage fließen nicht ein.';
+export const TOUR_FIELDS_NOTE = 'Die Uhrzeit je Kilometer kommt aus „Wann gehst du?“. Ohne Startzeit dort gilt die feste Uhrzeit oder das Zeitfenster.';
 export const NO_DATA_NOTE = 'Das heißt nicht, dass dort Sonne oder Schatten herrscht.';
 
 // Die Methode steht in docs/METHODEN.md; wird der Abschnitt umbenannt, muss dieser Link (Anker) mitgezogen werden.
@@ -73,6 +75,15 @@ export function toQuery(input, tz) {
   return q;
 }
 
+// Anfrage an sunFromAspect aus der Tourzeit (createTourTime, ok): Zeitpunkt des Starts; die Uhrzeit je Kilometer kommt über opts.etaAt (tourOptions). null ohne gültige Tourzeit.
+export function tourQuery(tourTime) {
+  if (!tourTime || !tourTime.ok) return null;
+  var q = { at: tourTime.startMs };
+  if (tourTime.timeZone && tourTime.timeZone.source === 'given') q.timeZone = tourTime.timeZoneId;
+  return q;
+}
+export function tourOptions(tourTime) { return tourTime && tourTime.ok ? { etaAt: tourTime.etaAt } : null; }
+
 // Beschreibung der Zeitzone zur Eingabe, auch vor der Berechnung (die Zeitzone steht neben der Zeitwahl): { id, source, utcOffsetMinutes, offsetText, dst }
 // oder null bei ungültiger Eingabe.
 export function timeZoneFor(input, tz) {
@@ -94,9 +105,10 @@ export function localStatusNote(status) {
   return '';
 }
 
-// Zeitangabe zur Eingabe: "am 04.12.2026 um 12:00" bzw. "am 04.12.2026 von 09:00 bis 15:00".
+// Zeitangabe zur Eingabe: "am 04.12.2026 um 12:00", "am 04.12.2026 von 09:00 bis 15:00" bzw. mit Tourzeit "am 04.12.2026 ab 08:30 nach Tourzeit".
 export function whenText(query) {
   if (!query) return '';
+  if (query.kind === 'tour') return 'am ' + formatDate(query.date) + ' ab ' + query.time + ' nach Tourzeit';
   return 'am ' + formatDate(query.date) + (query.kind === 'window' ? ' von ' + query.from + ' bis ' + query.to : ' um ' + query.time);
 }
 
@@ -153,10 +165,21 @@ export function runItem(run, query) {
       var wl = windowSpan(known);
       if (wl) lines.push(wl);
     }
+    if (query && query.kind === 'tour') {
+      var tl = tourSpan(secs);
+      if (tl) lines.push(tl);
+    }
     var first = timeSpan(known, 'firstLight', 'firstLightLocal'), last = timeSpan(known, 'lastLight', 'lastLightLocal');
     if (first && last) lines.push('Erste Besonnung ' + first + ' · letzte Besonnung ' + last);
   }
   return { state: run.state, id: stateId(run.state), title: stateLabel(run.state), range: formatRange(run.fromKm, run.toKm), fromKm: run.fromKm, toKm: run.toKm, lines: lines };
+}
+
+// Uhrzeit auf dem Abschnitt nach der Tourzeit: "Auf der Strecke etwa 09:10 bis 09:40 (Annahme)"; null ohne Zeiten.
+function tourSpan(secs) {
+  var first = secs[0] && secs[0].arrival, last = secs[secs.length - 1] && secs[secs.length - 1].arrival;
+  if (!first || !last) return null;
+  return 'Auf der Strecke etwa ' + spanText(first.fromLocal, last.toLocal) + ' (Annahme der Tourzeit)';
 }
 
 // Im Zeitfenster besonnte Zeit der Abschnitte: "Im Zeitfenster besonnt: 3 h 40 min bis 4 h von 6 h mit Sonne über dem Horizont".
@@ -221,7 +244,7 @@ export function buildView(state, result) {
   if (sum.unknownSamples) view.notes.push(sum.unknownSamples.toLocaleString('de-DE') + ' von ' + sum.samples.toLocaleString('de-DE') + ' Proben ohne Wert aus dem Höhenmodell (unbekannt, nicht schattig).');
   var ln = localStatusNote(result.query.localStatus);
   if (ln) view.notes.push(ln);
-  view.notes.push(TIME_NOTE);
+  view.notes.push(result.query.kind === 'tour' ? TOUR_NOTE : TIME_NOTE);
   view.details.push(result.label + '. Schwellen: sonnig ab ' + Math.round(100 * result.thresholds.sunShare) + ' %, schattig bis ' + Math.round(100 * result.thresholds.shadeShare) +
     ' % besonnter Proben im Abschnitt, ganztägig sonnig ab ' + Math.round(100 * result.thresholds.allDayShare) + ' % und überwiegend schattig unter ' + Math.round(100 * result.thresholds.mostlyShadeShare) + ' % der Tageslänge (Startwerte, beschreibend).');
   return view;
@@ -263,7 +286,7 @@ export function sunReadout(result, km) {
   if (!s) return '';
   var q = result.query;
   if (s.state === 'unknown') return ' · Sonne: unbekannt (' + formatRange(s.fromKm, s.toKm) + ')';
-  var text = ' · Sonne: ' + stateLabel(s.state) + ' ' + whenText(q) + ' (' + formatRange(s.fromKm, s.toKm);
+  var text = ' · Sonne: ' + stateLabel(s.state) + ' ' + (q.kind === 'tour' && s.arrival ? 'um etwa ' + spanText(s.arrival.fromLocal, s.arrival.toLocal) + ' nach Tourzeit' : whenText(q)) + ' (' + formatRange(s.fromKm, s.toKm);
   if (s.durationMinutes != null) text += ', besonnt ' + formatDuration(s.durationMinutes) + (s.firstLightLocal ? ', ' + s.firstLightLocal + ' bis ' + s.lastLightLocal : '');
   return text + ')';
 }

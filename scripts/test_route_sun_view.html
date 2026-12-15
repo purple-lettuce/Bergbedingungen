@@ -13,7 +13,8 @@ import { sunFromAspect } from '../js/route_sun_logic.js';
 import { routeAspect } from '../js/route_aspect_logic.js';
 import { routeSlope } from '../js/route_slope_logic.js';
 import { createRoute } from '../js/route_model.js';
-import { initRouteSun, setRouteSun } from '../js/route_sun_view.js';
+import { initRouteSun, setRouteSun, setSunTourTime } from '../js/route_sun_view.js';
+import { createTourTime } from '../js/tour_time_logic.js';
 import { createProfile } from '../js/elevation_profile.js';
 
 var results = [], queue = [];
@@ -249,6 +250,7 @@ function setField(box, name, value) {
   inp.value = value;
   inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
+function ok2(res) { if (!res.ok) throw new Error('Fehler: ' + res.error); return res; }
 async function done(box) { for (var i = 0; i < 60 && !box.querySelector('.mr-sun__list'); i++) await wait(50); }
 
 test('Block: ohne Route verborgen; mit Route Zeitwahl, Zeitzone, Hinweis und Angebot, es wird nichts abgerufen', function () {
@@ -265,6 +267,85 @@ test('Block: ohne Route verborgen; mit Route Zeitwahl, Zeitzone, Hinweis und Ang
   eq(box.querySelector('[data-role=hint]').textContent, HINT_PLAN);   // dauerhaft sichtbar, schon vor der Berechnung
   eq(box.querySelector('[data-role=compute]').textContent, 'Sonne und Schatten berechnen');
   eq(d.calls, 0); eq(box.querySelectorAll('li').length, 0);
+  setRouteSun(null);
+});
+
+// ---------- Tourzeit (TV-2) ----------
+
+function tourOf(date, start) {
+  var samples = ROUTE.points.map(function (p) { return { km: p.dist / 1000, ele: p.ele, time: null }; });
+  var t = createTourTime({ samples: samples, date: date, startTime: start });
+  if (!t.ok) throw new Error(t.error);
+  return t;
+}
+
+test('Tourzeit, Texte: tourQuery nennt den Start, tourOptions etaAt; whenText und Zeitzone zur Tourzeit; ohne Tourzeit null', function () {
+  var t = tourOf('2026-12-21', '12:00'), q = V.tourQuery(t);
+  eq([q.at, q.timeZone], [t.startMs, undefined]);
+  eq(typeof V.tourOptions(t).etaAt, 'function'); eq([V.tourQuery(null), V.tourOptions(null), V.tourQuery({ ok: false })], [null, null, null]);
+  eq(V.whenText({ kind: 'tour', date: '2026-12-21', time: '08:30' }), 'am 21.12.2026 ab 08:30 nach Tourzeit');
+  has(V.TOUR_NOTE, 'Annahme des Nutzers, keine Prognose'); lacks(V.TOUR_NOTE, 'keine Gehzeitprognose');
+  eq(V.tourQuery(createTourTime({ samples: [{ km: 0, ele: 1 }, { km: 1, ele: 1 }], date: '2026-12-21', startTime: '08:00', timeZone: 'UTC' })).timeZone, 'UTC');
+});
+
+test('Tourzeit, Liste: Abschnitte mit Uhrzeit auf der Strecke und Zustand zur Uhrzeit des Kilometers; Hinweis nennt die Tourzeit statt der festen Uhrzeit', async function () {
+  var t = tourOf('2026-12-21', '12:00'), res = ok2(sunFromAspect(await aspect(), V.tourQuery(t), V.tourOptions(t)));
+  eq(res.query.kind, 'tour');
+  var view = V.buildView('done', res);
+  has(view.headline, 'Am 21.12.2026 ab 12:00 nach Tourzeit'); has(view.notes.join(' '), 'Tourzeit („Wann gehst du?“'); lacks(view.notes.join(' '), 'keine Gehzeitprognose');
+  has(view.items[0].lines.join(' '), 'Auf der Strecke etwa 12:00');
+  has(V.sunReadout(res, 0.2), 'nach Tourzeit'); has(V.legendText(res), 'ab 12:00 nach Tourzeit');
+  eq(V.sunStatus('done', res).state, 'ok'); has(V.sunStatus('done', res).text, 'nach Tourzeit');
+});
+
+test('Block mit Tourzeit: Datum, Uhrzeit und Zeitfenster entfallen, es gilt die Uhrzeit je Kilometer; neue Startzeit rechnet ohne Abruf neu; ohne Tourzeit wieder die feste Uhrzeit', async function () {
+  var box = mount(), d = dem(terrain), seen = [];
+  initRouteSun(box, { onResult: function (r) { seen.push(r); }, elevationsAlong: d, now: function () { return NOW; } });
+  setSunTourTime(tourOf('2026-12-21', '12:00'));
+  setRouteSun(ROUTE);
+  ok(box.querySelector('.mr-segment').hidden && box.querySelector('.mr-sun__fields').hidden, 'Zeitwahl sichtbar trotz Tourzeit');
+  ok(!box.querySelector('[data-role=tour-note]').hidden); has(box.querySelector('[data-role=tour-note]').textContent, '„Wann gehst du?“');
+  has(box.querySelector('[data-role=timezone]').textContent, 'Ortszeit Europe/Vienna');
+  box.querySelector('[data-role=compute]').click();
+  await done(box);
+  var first = seen[seen.length - 1];
+  eq(first.query.kind, 'tour'); has(box.textContent, 'ab 12:00 nach Tourzeit'); has(box.textContent, 'Auf der Strecke etwa 12:00');
+  var calls = d.calls, late = seen.length;
+  setSunTourTime(tourOf('2026-12-21', '15:30'));
+  eq(d.calls, calls);   // kein neuer Abruf
+  ok(seen.length > late, 'Band nicht aktualisiert');
+  var later = seen[seen.length - 1];
+  eq(later.query.time, '15:30'); has(box.textContent, 'ab 15:30 nach Tourzeit');
+  ok(JSON.stringify(later.sections.map(function (s) { return s.state; })) !== JSON.stringify(first.sections.map(function (s) { return s.state; })), 'Zustand folgt der Startzeit nicht');
+  setSunTourTime(null);
+  eq(d.calls, calls);
+  ok(!box.querySelector('.mr-sun__fields').hidden && box.querySelector('[data-role=tour-note]').hidden, 'feste Zeitwahl nicht zurück');
+  eq(seen[seen.length - 1].query.kind, 'instant'); has(box.textContent, 'um 12:00');
+  setRouteSun(null);
+});
+
+test('Block mit Tourzeit: eine Tourzeit, die erst nach der Route gesetzt wird, schaltet den offenen Block um, ohne dass der Fokus verloren geht', async function () {
+  var box = mount(), d = dem(terrain);
+  initRouteSun(box, { elevationsAlong: d, now: function () { return NOW; } });
+  setRouteSun(ROUTE);
+  ok(!box.querySelector('.mr-sun__fields').hidden);
+  setSunTourTime(tourOf('2026-12-21', '09:00'));
+  ok(box.querySelector('.mr-sun__fields').hidden);
+  eq(d.calls, 0);   // vor dem Berechnen wird nichts abgerufen
+  has(box.querySelector('[data-role=compute]').textContent, 'berechnen');
+  setSunTourTime({ ok: false, error: 'x' });   // ungültige Tourzeit zählt nicht als Tourzeit
+  ok(!box.querySelector('.mr-sun__fields').hidden);
+  setRouteSun(null);
+});
+
+test('Block mit Tourzeit: Datum und Uhrzeit der festen Zeitwahl bleiben beim Wechsel erhalten', async function () {
+  var box = mount(), d = dem(terrain);
+  initRouteSun(box, { elevationsAlong: d, now: function () { return NOW; } });
+  setSunTourTime(null);
+  setRouteSun(ROUTE);
+  setField(box, 'time', '10:30');
+  setSunTourTime(tourOf('2026-12-21', '09:00')); setSunTourTime(null);
+  eq(box.querySelector('input[data-field="time"]').value, '10:30');
   setRouteSun(null);
 });
 
